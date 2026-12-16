@@ -206,11 +206,11 @@ if [[ -f "$REPO_PATH/package.json" ]]; then
       if (!pkg.engines || pkg.engines.node !== ">=26" || pkg.engines.npm !== ">=11 <12") {
         errors.push("engines must be node >=26 and npm >=11 <12");
       }
-      if (!pkg.devDependencies || pkg.devDependencies.mystmd !== "1.12.0") {
-        errors.push("devDependencies.mystmd must be exactly 1.12.0");
+      if (!pkg.devDependencies || pkg.devDependencies.mystmd !== "1.15.0") {
+        errors.push("devDependencies.mystmd must be exactly 1.15.0");
       }
-      if (pkg.devDependencies && Object.prototype.hasOwnProperty.call(pkg.devDependencies, "sharp") && pkg.devDependencies.sharp !== "0.35.5") {
-        errors.push("devDependencies.sharp must be exactly 0.35.5");
+      if (pkg.devDependencies && Object.prototype.hasOwnProperty.call(pkg.devDependencies, "sharp") && pkg.devDependencies.sharp !== "0.35.6") {
+        errors.push("devDependencies.sharp must be exactly 0.35.6");
       }
       if (pkg.dependencies && Object.prototype.hasOwnProperty.call(pkg.dependencies, "mystmd")) {
         errors.push("mystmd must not be listed under dependencies");

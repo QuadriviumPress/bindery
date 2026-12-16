@@ -27,8 +27,8 @@ Optional keys may follow, only in this order: `dependencies`, `keywords`,
 `repository`, `bugs`, `homepage`, `overrides`. Name every optional key in
 `AGENTS.md`.
 
-`mystmd` is an exact `devDependencies` pin at `1.12.0`. When the book uses
-them, `sharp` stays at `0.35.5` and `yaml` at `2.9.1`. DevDependency order is
+`mystmd` is an exact `devDependencies` pin at `1.15.0`. When the book uses
+them, `sharp` stays at `0.35.6` and `yaml` at `2.9.1`. DevDependency order is
 `mystmd`, `sharp`, `yaml`, then any other packages alphabetically.
 
 ## Scripts
