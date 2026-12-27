@@ -1,0 +1,269 @@
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import myst_drift as drift
+
+
+class DriftTest(unittest.TestCase):
+    def setUp(self):
+        self.base, self.profiles = drift.contract()
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.ref = self.root / "template"
+        self.book = self.root / "book"
+        for path, spec in self.base["files"].items():
+            data = b"theme #315c8c" if path == drift.PWA else b"sample"
+            if path == drift.STYLE:
+                data = drift.READING.read_bytes()
+            if path.startswith(".github/workflows/"):
+                data = f"jobs:\n  call:\n    uses: QuadriviumPress/bindery/{path}@main\n".encode()
+            spec["sha256"] = drift.sha(data)
+            for directory in (self.book, self.ref):
+                target = directory / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+        self.base["files"][drift.DEPLOY]["previous"] = [drift.sha(b"legacy")]
+        self.target = self.book / drift.DEPLOY
+        self.target.write_bytes(b"legacy")
+        pkg = {key: self.base[key] for key in ("engines", "packageManager")}
+        pkg.update(private=True, scripts={**self.base["commands"], "verify": "node scripts/verify-myst.mjs && custom", "extra": "local"},
+                   devDependencies={"mystmd": self.base["pins"]["mystmd"]})
+        (self.book / "package.json").write_text(json.dumps(pkg))
+        (self.book / "package-lock.json").write_text(json.dumps({"packages": {
+            "": pkg, "node_modules/mystmd": {"version": self.base["pins"]["mystmd"]}}}))
+        for file in ("README.md", "SOURCES.md", "AGENTS.md", "index.md"):
+            (self.book / file).write_text("sample")
+        (self.book / "myst.yml").write_text("""project:
+  title: Book
+  short_title: B
+  license: MIT
+  github: example/book
+  open_access: true
+  toc:
+    - file: index.md
+  error_rules:
+    - {rule: link-resolves, severity: ignore, keys: ['{http,https}://**']}
+    - {rule: doi-link-valid, severity: ignore}
+site:
+  template: book-theme
+  options: {style: css/custom.css}
+""")
+        for file in (".nvmrc", ".node-version"):
+            (self.book / file).write_text(self.base["engines"]["node"].removeprefix(">="))
+        self.profile = {"capabilities": ["pwa"]}
+
+    def audit(self):
+        return drift.audit(self.book, self.base, self.profile, self.ref)
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", self.book, *args], check=True, capture_output=True)
+
+    def test_deployment_migration(self):
+        self.git("init")
+        self.git("add", ".")
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "fixture")
+        before = {p: p.read_bytes() for p in self.book.rglob("*") if p.is_file()
+                  and ".git" not in p.parts and p != self.target}
+        row = self.audit()
+        self.assertIn("-legacy", drift.sync(self.book, self.ref, row))
+        self.assertEqual(self.target.read_bytes(), b"legacy")
+        drift.sync(self.book, self.ref, row, True)
+        self.assertEqual(self.audit()["changes"], [])
+        self.assertEqual(self.audit()["errors"], [])
+        for path, original in before.items():
+            self.assertEqual(path.read_bytes(), original)
+
+    def test_custom_workflow_is_protected(self):
+        row = self.audit()
+        self.target.write_bytes(b"jobs: {}")
+        with self.assertRaises(ValueError):
+            drift.sync(self.book, self.ref, row, True)
+        self.assertFalse(self.audit()["changes"])
+        self.assertTrue(self.audit()["errors"])
+
+    def test_untracked_workflow_is_protected(self):
+        self.git("init")
+        with self.assertRaises(ValueError):
+            drift.sync(self.book, self.ref, self.audit(), True)
+        self.assertEqual(self.target.read_bytes(), b"legacy")
+
+    def test_branding_and_exception_are_exact(self):
+        self.profile["themeColor"] = "#abcdef"
+        path = self.book / drift.PWA
+        path.write_text("theme #abcdef")
+        self.assertEqual(self.audit()["errors"], [])
+        path.write_text("custom")
+        self.assertTrue(self.audit()["errors"])
+        self.profile["exceptions"] = {"pwa": {"expected": drift.sha(b"custom"), "reason": "Custom icons"}}
+        self.assertEqual(self.audit()["errors"], [])
+        path.write_text("unknown")
+        self.assertTrue(self.audit()["errors"])
+
+    def test_capability_loss_and_stale_lock(self):
+        self.profile["capabilities"].append("h5p")
+        path = self.book / "package-lock.json"
+        path.write_text(path.read_text().replace(self.base["pins"]["mystmd"], "0.0.0"))
+        errors = self.audit()["errors"]
+        self.assertTrue(any("capabilities" in e for e in errors))
+        self.assertTrue(any("package-lock" in e for e in errors))
+
+    def test_profile_preserves_custom_inputs_and_rejects_drift(self):
+        source = (self.ref / drift.DEPLOY).read_text() + "    with:\n      pre-build-command: npm run verify\n      build-command: npm run build\n"
+        (self.ref / drift.DEPLOY).write_text(source)
+        self.profile["workflows"] = {"deploy": {"pre-build-command": None, "build-command": "npm run check",
+                                                "install-ipykernel": True}}
+        expected = drift.render(drift.DEPLOY, source, self.profile)
+        self.assertNotIn("pre-build-command", expected)
+        self.assertIn("install-ipykernel: true", expected)
+        self.assertIn("npm run check", expected)
+        self.target.write_text(expected)
+        self.assertFalse(self.audit()["errors"])
+        self.target.write_text(source)
+        self.assertTrue(self.audit()["errors"])
+
+    def test_python_dependencies_need_pip_updates(self):
+        (self.book / "requirements-figures.txt").touch()
+        self.assertTrue(self.audit()["errors"])
+        self.profile["pip"] = True
+        self.assertTrue(self.audit()["errors"])
+        path = drift.DEPENDABOT
+        (self.book / path).write_text(drift.render(path, (self.ref / path).read_text(), self.profile))
+        self.assertFalse(self.audit()["errors"])
+
+    def test_local_node_major_is_checked(self):
+        (self.book / ".node-version").write_text("18")
+        self.assertTrue(any(".node-version" in e for e in self.audit()["errors"]))
+
+    def test_skipping_tests_requires_coverage_in_verify(self):
+        self.profile["workflows"] = {"ci": {"run-tests": False}}
+        path = ".github/workflows/ci.yml"
+        source = (self.ref / path).read_text() + "    with:\n      build-command: npm run check\n"
+        (self.ref / path).write_text(source)
+        (self.book / path).write_text(drift.render(path, source, self.profile))
+        pkg = self.book / "package.json"
+        data = json.loads(pkg.read_text())
+        data["scripts"]["test"] = "node --test"
+        pkg.write_text(json.dumps(data))
+        self.assertTrue(any("verify must run tests" in e for e in self.audit()["errors"]))
+        data["scripts"]["verify"] += " && npm test"
+        pkg.write_text(json.dumps(data))
+        self.assertFalse(self.audit()["errors"])
+
+    def test_tool_migration_renders_branding_and_preflights_every_target(self):
+        path = self.book / drift.PWA
+        self.profile["themeColor"] = "#abcdef"
+        self.base["files"][drift.PWA]["previous"] = [drift.sha(b"original")]
+        path.write_bytes(b"original")
+        self.git("init")
+        self.git("add", ".")
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "fixture")
+        row = self.audit()
+        self.assertEqual(set(row["changes"]), {drift.PWA, drift.DEPLOY})
+        preview = drift.sync(self.book, self.ref, row, False, self.base, self.profile)
+        self.assertIn("+theme #abcdef", preview)
+        self.assertEqual(path.read_bytes(), b"original")
+        path.write_bytes(b"local work")
+        with self.assertRaises(ValueError):
+            drift.sync(self.book, self.ref, row, True, self.base, self.profile)
+        self.assertEqual(self.target.read_bytes(), b"legacy")
+        path.write_bytes(b"original")
+        drift.sync(self.book, self.ref, row, True, self.base, self.profile)
+        self.assertEqual(path.read_bytes(), b"theme #abcdef")
+        self.assertFalse(self.audit()["changes"])
+        self.assertFalse(self.audit()["errors"])
+
+    def test_custom_verifier_cannot_bypass_shared_checks(self):
+        pkg = self.book / "package.json"
+        data = json.loads(pkg.read_text())
+        data["scripts"]["verify"] = "node scripts/verify-book.mjs"
+        pkg.write_text(json.dumps(data))
+        wrapper = self.book / "scripts/verify-book.mjs"
+        wrapper.write_text("console.log('ok')")
+        self.assertTrue(self.audit()["errors"])
+        wrapper.write_text("import { pages } from './verify-myst.mjs';")
+        self.assertFalse(self.audit()["errors"])
+
+    def test_worker_keeps_existing_cache_identity(self):
+        source = "const VERSION = 'v1';\nconst bookSlug = dynamic();\n"
+        result = drift.render_tool("pwa/service-worker.js", source, self.base,
+                                   {"cacheSlug": "my-book", "cacheVersion": "v2"})
+        self.assertEqual(result, "const VERSION = 'v2';\nconst bookSlug = 'my-book';\n")
+
+    def test_shared_style_migration_preserves_local_suffix(self):
+        path = self.book / drift.STYLE
+        old = b"/* older styles */\n" + drift.END_STYLE
+        local = b"\n.player { aspect-ratio: 16 / 9; }\n"
+        self.base["files"][drift.STYLE]["previous"] = [drift.sha(old)]
+        path.write_bytes(old + local)
+        self.git("init")
+        self.git("add", ".")
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "fixture")
+        row = self.audit()
+        self.assertIn(drift.STYLE, row["changes"])
+        drift.sync(self.book, self.ref, row, True, self.base, self.profile)
+        self.assertEqual(path.read_bytes(), drift.READING.read_bytes() + local)
+        self.assertFalse(self.audit()["changes"])
+        self.assertFalse(self.audit()["errors"])
+
+    def test_style_guard_rejects_edited_prefix_or_disconnected_file(self):
+        path = self.book / drift.STYLE
+        path.write_bytes(b"/* unrecognized */\n" + drift.END_STYLE)
+        self.assertTrue(self.audit()["errors"])
+        path.write_bytes(drift.READING.read_bytes() + drift.END_STYLE)
+        self.assertTrue(self.audit()["errors"])
+        path.write_bytes(drift.READING.read_bytes())
+        config = self.book / "myst.yml"
+        config.write_text(config.read_text().replace(drift.STYLE, "unused.css"))
+        self.assertTrue(self.audit()["errors"])
+
+    def ci(self):
+        output = StringIO()
+        with redirect_stdout(output):
+            status = drift.ci_report([self.audit()], self.base["version"])
+        return status, output.getvalue()
+
+    def test_ci_blocks_migration_and_unknown_drift_without_writing(self):
+        status, summary = self.ci()
+        self.assertEqual(status, 1)
+        self.assertIn("Pending migration for " + drift.DEPLOY, summary)
+        self.assertEqual(self.target.read_bytes(), b"legacy")
+        self.target.write_text((self.ref / drift.DEPLOY).read_text() + "# custom\n")
+        status, summary = self.ci()
+        self.assertEqual(status, 1)
+        self.assertIn("differs from the template", summary)
+
+    def test_ci_reports_missing_text_and_unmatched_solution_with_locations(self):
+        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
+        (self.book / "index.md").write_text("""![](plot.png)
+:::{solution} ex:missing
+:class: dropdown
+:::
+""")
+        status, summary = self.ci()
+        self.assertEqual(status, 1)
+        self.assertIn("Fix index.md:1 image-missing-alt", summary)
+        self.assertIn("Fix index.md:2 Unknown exercise target 'ex:missing'", summary)
+
+    def test_ci_keeps_editorial_judgment_advisory(self):
+        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
+        (self.book / "index.md").write_text(""":::{figure} plot.png
+:alt: Figure
+:::
+:::{exercise}
+:label: ex:one
+:::
+:::{solution} ex:one
+:::
+""")
+        status, summary = self.ci()
+        self.assertEqual(status, 0)
+        self.assertIn("Review index.md:2 figure-weak-alt", summary)
+        self.assertIn("Review index.md:7 Check visibility", summary)

@@ -22,8 +22,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install jsonschema
-        run: pip install jsonschema
+      - name: Install validation dependencies
+        run: pip install jsonschema PyYAML
 
       - name: Validate catalog
         run: scripts/check-repos-catalog.sh
@@ -36,7 +36,7 @@ jobs:
             bash -n "$f"
           done
 
-      - name: Proofreader unit tests
+      - name: Bindery unit tests
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
       - name: Validate Claude plugin marketplace

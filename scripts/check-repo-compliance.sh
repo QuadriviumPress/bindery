@@ -202,20 +202,20 @@ if [[ -f "$REPO_PATH/package.json" ]]; then
         errors.push("optional keys must follow in this order only: " + optional.join(", ") + " (found " + (rest.join(", ") || "none") + ")");
       }
       if (pkg.private !== true) errors.push("private must be true");
-      if (pkg.packageManager !== "npm@11.20.0") errors.push("packageManager must be npm@11.20.0");
-      if (!pkg.engines || pkg.engines.node !== ">=26" || pkg.engines.npm !== ">=11 <12") {
-        errors.push("engines must be node >=26 and npm >=11 <12");
+      const baseline = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+      if (pkg.packageManager !== baseline.packageManager) errors.push("packageManager must be " + baseline.packageManager);
+      for (const [key, value] of Object.entries(baseline.engines)) {
+        if (pkg.engines?.[key] !== value) errors.push("engines." + key + " must be " + value);
       }
-      if (!pkg.devDependencies || pkg.devDependencies.mystmd !== "1.15.0") {
-        errors.push("devDependencies.mystmd must be exactly 1.15.0");
-      }
-      if (pkg.devDependencies && Object.prototype.hasOwnProperty.call(pkg.devDependencies, "sharp") && pkg.devDependencies.sharp !== "0.35.6") {
-        errors.push("devDependencies.sharp must be exactly 0.35.6");
+      for (const [key, value] of Object.entries(baseline.pins)) {
+        if ((key === "mystmd" || key in (pkg.devDependencies || {})) && pkg.devDependencies?.[key] !== value) {
+          errors.push("devDependencies." + key + " must be exactly " + value);
+        }
       }
       if (pkg.dependencies && Object.prototype.hasOwnProperty.call(pkg.dependencies, "mystmd")) {
         errors.push("mystmd must not be listed under dependencies");
       }
-      for (const script of ["start", "build", "verify", "check"]) {
+      for (const script of baseline.requiredScripts) {
         if (typeof pkg.scripts?.[script] !== "string" || pkg.scripts[script].length === 0) {
           errors.push("scripts." + script + " must be a non-empty string");
         }
@@ -228,7 +228,7 @@ if [[ -f "$REPO_PATH/package.json" ]]; then
         console.error(errors.join("\n"));
         process.exit(1);
       }
-    ' "$REPO_PATH/package.json"; then
+    ' "$REPO_PATH/package.json" "$ROOT_DIR/config/myst/baseline.json"; then
       pass "package.json matches the MyST baseline"
     else
       fail "package.json does not match doc/myst-baseline.md"

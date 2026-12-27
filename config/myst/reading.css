@@ -1,0 +1,168 @@
+/* QuadriviumPress reading styles. Managed by Bindery. */
+@media screen {
+  .myst-top-nav-bar > div:first-child { min-width: 0; flex-shrink: 1; }
+  .myst-top-nav-bar .myst-home-link { min-width: 0; }
+  .myst-top-nav-bar .myst-home-link-logo { flex: none; }
+  .myst-top-nav-bar .myst-home-link > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  article.content {
+    --qp-accent: color-mix(in srgb, var(--book-accent, #315c8c) 88%, black);
+    --qp-caption: #48586b;
+    --qp-rule: #ced7e1;
+    --qp-green: #196752;
+    --qp-amber: #894509;
+    --qp-violet: #63419a;
+    --qp-red: #a13631;
+    --qp-tint: 8%;
+    font-family: system-ui, sans-serif;
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+    line-height: 1.7;
+  }
+
+  html.dark article.content {
+    --qp-accent: color-mix(in srgb, var(--book-accent, #315c8c) 32%, white);
+    --qp-caption: #c3cedb;
+    --qp-rule: #526075;
+    --qp-green: #87dbbd;
+    --qp-amber: #ffca83;
+    --qp-violet: #d2baff;
+    --qp-red: #ffaaa3;
+    --qp-tint: 13%;
+  }
+
+  article.content :where(p, li, th, td, figcaption) {
+    overflow-wrap: anywhere;
+  }
+
+  article.content :is(h1, h2, h3, h4) {
+    line-height: 1.22;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    letter-spacing: -0.017em;
+  }
+
+  article.content h1.myst-fm-block-title {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(2rem, 1.48rem + 2.2vw, 3.25rem);
+    line-height: 1.12;
+    color: inherit;
+  }
+
+  article.content h1.myst-fm-block-title::before {
+    content: '';
+    display: block;
+    width: 3.25rem;
+    height: 0.24rem;
+    margin-bottom: 1rem;
+    background: var(--qp-accent);
+  }
+
+  /* Reserve space for the zero-width permalink MyST reveals on focus. */
+  article.content :is(h2, h3, h4, h5, h6).group { padding-inline-end: 1.25em; }
+
+  article.content .myst-fm-block-date-doi { flex-wrap: wrap; row-gap: 0.25rem; }
+  article.content .myst-fm-doi-badge { max-width: 100%; overflow-wrap: anywhere; }
+
+  article.content > h2 {
+    font-size: clamp(1.45rem, 1.2rem + 1vw, 1.95rem);
+    margin-block: 1.65em 0.45em;
+    padding-bottom: 0.35em;
+    border-bottom: 1px solid var(--qp-rule);
+  }
+
+  article.content :is(p, li, figcaption) a:not(.no-underline) {
+    color: var(--qp-accent);
+    text-decoration: underline;
+    text-decoration-thickness: 0.075em;
+    text-underline-offset: 0.18em;
+  }
+
+  html.dark article.content :not(pre) > code { color: #f4aac7; }
+
+  article.content :is(summary, a, button):focus-visible {
+    outline: 3px solid var(--qp-accent);
+    outline-offset: 2px;
+  }
+
+  article.content :is(.myst-admonition, .myst-exercise) {
+    --qp-role: var(--qp-accent);
+    border: 1px solid var(--qp-rule);
+    border-inline-start: 0.28rem solid var(--qp-role);
+    border-radius: 0.55rem;
+    box-shadow: none;
+    min-width: 0;
+    margin-block: 1.35em;
+  }
+
+  article.content :is(.myst-admonition-tip, .myst-admonition-hint, details.myst-exercise) {
+    --qp-role: var(--qp-green);
+  }
+
+  article.content :is(.myst-admonition-important, aside.myst-exercise) {
+    --qp-role: var(--qp-violet);
+  }
+
+  article.content :is(.myst-admonition-warning, .myst-admonition-caution) {
+    --qp-role: var(--qp-amber);
+  }
+
+  article.content :is(.myst-admonition-danger, .myst-admonition-error) {
+    --qp-role: var(--qp-red);
+  }
+
+  article.content :is(.myst-admonition-header, .myst-exercise-header) {
+    background: color-mix(in srgb, var(--qp-role) var(--qp-tint), transparent);
+    color: var(--qp-role);
+    border: 0;
+    font-size: 1rem;
+    font-weight: 650;
+    min-height: 2.8rem;
+    padding-block: 0.45rem;
+  }
+
+  article.content :is(.myst-admonition-header-text, .myst-admonition-header-icon, .myst-exercise-title) {
+    color: inherit;
+  }
+
+  article.content summary:focus-visible { outline-offset: -3px; }
+  article.content summary:hover { --qp-tint: 17%; }
+
+  article.content figcaption,
+  article.content figcaption p {
+    color: var(--qp-caption);
+    font-size: 0.94rem;
+    line-height: 1.5;
+  }
+
+  article.content :where(iframe, img, video, audio) { max-width: 100%; }
+  article.content :where(figure, pre, .myst-admonition-body, .myst-exercise-body) { min-width: 0; }
+  /* Long single-line formulas after a hard break scroll independently. */
+  article.content br + span:has(> .katex) {
+    display: inline-block;
+    vertical-align: middle;
+    max-width: 100%;
+    overflow-x: auto;
+    padding-block: 0.15em;
+  }
+  article.content :is(.math-display, pre) { overflow-x: auto; }
+  article.content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  article.content :is(td, th) { border-color: var(--qp-rule); }
+  article.content th { text-align: start; }
+
+  @media (max-width: 42rem) {
+    article.content :is(.myst-admonition-body, .myst-exercise-body) { padding-inline: 0.8rem; }
+    article.content .myst-footer-links { flex-wrap: wrap; gap: 0.65rem; }
+    article.content .myst-footer-link { flex-basis: 100%; margin: 0; }
+  }
+}
+/* End QuadriviumPress reading styles. */

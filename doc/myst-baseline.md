@@ -1,5 +1,7 @@
 # MyST baseline
 
+The [machine-readable contract](../config/myst/baseline.json) supplies pins and command defaults. See the [drift audit guide](myst-drift.md) and [fleet inventory](myst-inventory.md).
+
 Shared tooling and presentation contract for every QuadriviumPress MyST book.
 Structural rules that apply to every repo still live in [`../CONVENTIONS.md`](../CONVENTIONS.md).
 Start a new book from [`opiniatedMystmdBookTemplate`](https://github.com/QuadriviumPress/opiniatedMystmdBookTemplate),
@@ -28,8 +30,21 @@ Optional keys may follow, only in this order: `dependencies`, `keywords`,
 `AGENTS.md`.
 
 `mystmd` is an exact `devDependencies` pin at `1.15.0`. When the book uses
-them, `sharp` stays at `0.35.6` and `yaml` at `2.9.1`. DevDependency order is
+them, `sharp` stays at `0.35.6` and `yaml` at `2.9.1`. The shared optional packages `fflate`, `jsdom` and `vexflow` also use exact pins from the contract. DevDependency order is
 `mystmd`, `sharp`, `yaml`, then any other packages alphabetically.
+
+The Node major in `.nvmrc` and `.node-version` matches the engine floor
+and both reusable workflow defaults.
+
+## Infrastructure
+
+Each book calls Bindery for CI and Pages. The template supplies both callers.
+[Book profiles](../config/myst/profiles.json) declare the inputs that differ.
+CI runs `npm run check`. Set `run-tests` to false only if the verification
+chain already runs the tests or the test script is an alias for the check.
+Deployment must retain verification, the book's HTML build and offline setup.
+Books with root `requirements*.txt` files include the shared pip update block
+in addition to the template's npm and GitHub Actions updates.
 
 ## Scripts
 
@@ -38,7 +53,7 @@ These four names exist in every book. Command bodies match the template unless
 
 - `start` — `myst start`
 - `build` — `myst build --html && node scripts/setup-pwa.mjs` when the book has the PWA step
-- `verify` — book-specific fast checks. Do not merge verifiers across books.
+- `verify` — run the [shared verifier](myst-drift.md#shared-verifier-and-offline-tools) and keep book-specific checks in the book.
 - `check` — `npm run verify && myst build --html --strict --check-links`
 
 `myst.yml` keeps that check, and stops remote fetches from failing it. CI hosts
@@ -82,7 +97,13 @@ Every MyST book has a root `AGENTS.md` with these headings:
 
 ## Presentation
 
+The [shared reading styles](myst-drift.md#reading-styles-and-layout-checks)
+control screen typography, section headings, captions, tables, callouts,
+exercises, focus indicators and narrow navigation. Keep book-specific CSS
+below the managed section, including media sizing and print fallbacks.
+
 New chapters follow [`../skills/quadrivium-myst-presentation/SKILL.md`](../skills/quadrivium-myst-presentation/SKILL.md).
-The template sample chapters are the copy to imitate. Existing textbooks are
-not rewritten to that markup in the tooling pass; each book's **Presentation
-gap** section says what still differs and why.
+The template sample chapters are the copy to imitate. Migrate existing chapters
+in batches using the [editorial review](myst-drift.md#editorial-review).
+Preserve numbering, working references, answer visibility and attribution.
+Each book’s **Presentation gap** section records its remaining differences.

@@ -1,5 +1,10 @@
 # Adding a book to the catalog
 
+For an active MyST book, also register its [capabilities and exceptions](myst-drift.md#maintain-the-contract) in the same change.
+Run `python3 scripts/myst_drift.py --book NAME --ci` from Bindery with
+the new checkout and template alongside it. Once the catalog and profile are
+on main, the reusable CI and weekly checks select the book automatically.
+
 1. **Add an entry to [`structure/repos.json`](../structure/repos.json)** following
    [`repos.schema.json`](../structure/repos.schema.json). At minimum: `name`, `displayName`,
    `type` (`book` or `bundle`), `isBook: true`, `lineage`, `source` (or `null` if original),

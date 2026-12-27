@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
       - id: list
         run: |
-          repos="$(jq -c '[.repos[] | select(.status == "active") | .name]' structure/repos.json)"
+          repos="$(jq -c '[.repos[] | select(.status == "active" or (.format == "myst" and .status == "template")) | .name]' structure/repos.json)"
           echo "repos=$repos" >> "$GITHUB_OUTPUT"
 
   check:
@@ -40,10 +40,18 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: QuadriviumPress/${{ matrix.repo }}
-          path: target
+          path: targets/${{ matrix.repo }}
+          persist-credentials: false
+
+      - uses: ./bindery/.github/actions/myst-drift
+        with:
+          repo: ${{ matrix.repo }}
 
       - name: Run compliance check
-        run: bindery/scripts/check-repo-compliance.sh target --catalog bindery/structure/repos.json
+        if: ${{ !cancelled() }}
+        env:
+          REPO: ${{ matrix.repo }}
+        run: bindery/scripts/check-repo-compliance.sh "targets/$REPO"
 
   report:
     needs: check

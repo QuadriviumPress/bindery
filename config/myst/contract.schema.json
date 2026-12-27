@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["baseline", "profiles"],
+  "properties": {
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "template", "packageManager", "engines", "pins", "requiredScripts", "commands", "themeColor", "files"],
+      "properties": {
+        "version": {"pattern": "^[0-9]+[.][0-9]+[.][0-9]+$", "type": "string"},
+        "template": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+        "packageManager": {"type": "string", "pattern": "^npm@[0-9]+[.][0-9]+[.][0-9]+$"},
+        "engines": {"$ref": "#/$defs/map", "required": ["node", "npm"]},
+        "pins": {"$ref": "#/$defs/map", "required": ["mystmd"]},
+        "requiredScripts": {"type": "array", "uniqueItems": true, "items": {"type": "string"}, "minItems": 4},
+        "commands": {"$ref": "#/$defs/map", "required": ["start", "build", "check"]},
+        "themeColor": {"$ref": "#/$defs/color"},
+        "files": {
+          "type": "object",
+          "propertyNames": {"pattern": "^([.]?[-a-zA-Z0-9_]+/)*[-a-zA-Z0-9_]+[.][-a-z]+$"},
+          "required": [".github/workflows/deploy.yml", "scripts/setup-pwa.mjs"],
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false,
+            "required": ["sha256", "ownership"],
+            "properties": {
+              "sha256": {"$ref": "#/$defs/hash"},
+              "ownership": {"enum": ["managed", "parameterized", "prefix", "review"]},
+              "previous": {"type": "array", "items": {"$ref": "#/$defs/hash"}}
+            }
+          }
+        }
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["capabilities"],
+        "properties": {
+          "capabilities": {
+            "type": "array", "uniqueItems": true,
+            "items": {"enum": ["pwa", "pdf", "docx", "execution", "h5p", "notation", "audio", "animations", "rendered"]}
+          },
+          "themeColor": {"$ref": "#/$defs/color"},
+          "stylesheet": {"type": "string", "pattern": "^[-A-Za-z0-9_]+/[-A-Za-z0-9_]+[.]css$"},
+          "cacheSlug": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+          "cacheVersion": {"type": "string", "pattern": "^v[0-9]+$"},
+          "customPwa": {
+            "type": "object", "additionalProperties": false,
+            "required": ["pwa/service-worker.js", "pwa/offline.html", "scripts/build/install-pwa-assets.js"],
+            "properties": {
+              "pwa/service-worker.js": {"$ref": "#/$defs/hash"},
+              "pwa/offline.html": {"$ref": "#/$defs/hash"},
+              "scripts/build/install-pwa-assets.js": {"$ref": "#/$defs/hash"}
+            }
+          },
+          "pip": {"type": "boolean"},
+          "workflows": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "ci": {"$ref": "#/$defs/inputs"},
+              "deploy": {"$ref": "#/$defs/inputs"}
+            }
+          },
+          "exceptions": {
+            "type": "object",
+            "propertyNames": {"enum": ["start", "build", "check", "pwa"]},
+            "additionalProperties": {
+              "type": "object", "additionalProperties": false, "required": ["expected", "reason"],
+              "properties": {
+                "expected": {"type": "string", "minLength": 1},
+                "reason": {"type": "string", "minLength": 10}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "inputs": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "pre-build-command": {"type": ["string", "null"]},
+        "build-command": {"type": "string", "minLength": 1},
+        "post-build-command": {"type": "string"},
+        "node-options": {"type": "string"},
+        "install-hunspell": {"type": "boolean"},
+        "install-ipykernel": {"type": "boolean"},
+        "setup-typst": {"type": "boolean"},
+        "timeout-minutes": {"type": "integer", "minimum": 1},
+        "run-tests": {"type": "boolean"}
+      }
+    },
+    "map": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+    "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}

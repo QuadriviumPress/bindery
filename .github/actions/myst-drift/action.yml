@@ -1,0 +1,44 @@
+name: MyST drift
+description: Compare a checked-out book with the Bindery contract and template
+inputs:
+  repo:
+    description: Catalog name of the checkout under targets/
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Select active MyST books and the template
+      id: select
+      shell: bash
+      env:
+        BOOK: ${{ inputs.repo }}
+      run: |
+        template=$(jq -er '.template' bindery/config/myst/baseline.json)
+        selected=$(jq -r --arg book "$BOOK" --arg template "$template" '
+          $book == $template or any(.repos[];
+            .name == $book and .format == "myst" and .isBook and .status == "active")
+        ' bindery/structure/repos.json)
+        echo "template=$template" >> "$GITHUB_OUTPUT"
+        echo "selected=$selected" >> "$GITHUB_OUTPUT"
+
+    - name: Check out the reference template
+      if: steps.select.outputs.selected == 'true' && inputs.repo != steps.select.outputs.template
+      uses: actions/checkout@v7
+      with:
+        repository: QuadriviumPress/${{ steps.select.outputs.template }}
+        path: targets/${{ steps.select.outputs.template }}
+        persist-credentials: false
+
+    - uses: actions/setup-python@v7
+      if: steps.select.outputs.selected == 'true'
+      with:
+        python-version: "3.12"
+
+    - name: Check MyST contract
+      if: steps.select.outputs.selected == 'true'
+      shell: bash
+      env:
+        BOOK: ${{ inputs.repo }}
+      run: |
+        python3 -m pip install PyYAML jsonschema
+        python3 bindery/scripts/myst_drift.py --root targets --book "$BOOK" --ci | tee -a "$GITHUB_STEP_SUMMARY"

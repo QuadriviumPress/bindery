@@ -18,8 +18,39 @@ TOC_FILE = re.compile(r"(?m)^\s*-?\s*file:\s*['\"]?([^'\"\n#]+?)['\"]?\s*$")
 FIGURE_OPEN = re.compile(r"^\s*(`{3,}|:{3,})\{figure\}\s+(\S+)")
 MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 HTML_IMAGE = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
-ROLE = re.compile(r"\{(exercise|solution|prf:example|note|important|tip|warning)\}")
 WORD = re.compile(r"\b[\w]+(?:[’'-][\w]+)*\b", re.UNICODE)
+DIRECTIVE = re.compile(r"^\s*(?:`{3,}|:{3,})\{([\w:-]+)\}\s*(.*)$")
+ROLES = ("exercise", "solution", "prf:example", "note", "important", "tip", "warning")
+PLACEHOLDER = re.compile(
+    r"image|figure|image of the figure|chapter opening illustration|"
+    r"illustration from the original text|figure [\d.]+ from the source textbook", re.I
+)
+# Count pages with recognizable structures. A page can use several formats.
+ELEMENTS = {
+    "objectives": r"(?:learning )?(?:objectives?|goals?)$",
+    "examples": r"(?:worked |sample )?examples?\b|sample problem\b",
+    "exercises": r"(?:(?:practice|conceptual|review|skill building|concept review) )?(?:problems?|exercises?)\b",
+    "solutions": r"(?:solutions?|answers?)\b",
+    "summaries": r"(?:(?:chapter |executive )?summary|key takeaways?|in summary|big ideas)\b",
+}
+DIRECTIVE_ELEMENTS = {"exercise": "exercises", "solution": "solutions", "prf:example": "examples"}
+
+
+def named_element(line: str, directive: re.Match | None) -> str | None:
+    if directive:
+        kind, title = directive.groups()
+        if kind in DIRECTIVE_ELEMENTS:
+            return DIRECTIVE_ELEMENTS[kind]
+        if kind not in {"admonition", "note", "important", "tip", "dropdown"}:
+            return None
+    elif match := re.match(r"^\s*(?:#{1,6}\s+|\*\*)(.+)", line):
+        title = match[1]
+    else:
+        return None
+    if suffix := re.search(r"\((Exercises|Summary)\)$", title, re.I):
+        title = suffix[1]
+    title = re.sub(r"^\d+[.\d]*[:.)]?\s+", "", title).strip(" *:")
+    return next((key for key, pattern in ELEMENTS.items() if re.match(pattern, title, re.I)), None)
 
 
 def toc_paths(config: str) -> list[str]:
@@ -34,13 +65,51 @@ def inspect_page(path: Path, root: Path) -> dict:
     lines = path.read_text(encoding="utf-8").splitlines()
     findings: list[dict] = []
     roles: dict[str, int] = {}
+    elements = set()
+    exercises = []
+    solutions = []
     in_figure = False
     figure_fence = ""
     figure_line = 0
     figure_alt = False
+    literal = None
+    directive_fences = []
     for number, line in enumerate(lines, 1):
-        for role in ROLE.findall(line):
+        if literal:
+            if re.fullmatch(rf"\s*{literal[0]}{{{len(literal)},}}\s*", line):
+                literal = None
+            continue
+        directive = DIRECTIVE.match(line)
+        if block := re.match(r"^\s*(`{3,}|~{3,}|:{3,})(.*)$", line):
+            fence, rest = block.groups()
+            if directive and directive[1] in {"code", "code-block", "code-cell", "literalinclude"}:
+                literal = fence
+                continue
+            if fence[0] != ":":
+                if directive:
+                    directive_fences.append(fence)
+                elif not rest.strip() and directive_fences and directive_fences[-1] == fence:
+                    directive_fences.pop()
+                else:
+                    literal = fence
+                    continue
+        if element := named_element(line, directive):
+            elements.add(element)
+        if directive and directive[1] in ROLES:
+            role, argument = directive.groups()
             roles[role] = roles.get(role, 0) + 1
+            if role in ("exercise", "solution"):
+                options = {}
+                for index in range(number, len(lines)):
+                    option = re.match(r"^\s*:([\w-]+):\s*(.*)$", lines[index])
+                    if not option:
+                        break
+                    options[option[1]] = option[2].strip()
+                if role == "exercise" and (label := options.get("label") or options.get("name")):
+                    exercises.append(label)
+                elif role == "solution":
+                    solutions.append({"line": number, "target": argument.strip(),
+                                      "dropdown": "dropdown" in options.get("class", "").split()})
         if not in_figure:
             match = FIGURE_OPEN.match(line)
             if match:
@@ -55,7 +124,7 @@ def inspect_page(path: Path, root: Path) -> dict:
         elif match := re.match(r"^\s*:alt:\s*(\S.*)", line):
             figure_alt = True
             alt = match.group(1).strip()
-            if alt.endswith("...") or alt.casefold() in {"image", "figure", "image of the figure"}:
+            if alt.endswith(("...", "…")) or PLACEHOLDER.fullmatch(alt):
                 findings.append({"line": number, "kind": "figure-weak-alt"})
         for match in MARKDOWN_IMAGE.finditer(line):
             if not match.group(1).strip():
@@ -71,6 +140,9 @@ def inspect_page(path: Path, root: Path) -> dict:
         "lines": len(lines),
         "approx_words": len(WORD.findall(content)),
         "roles": roles,
+        "elements": sorted(elements),
+        "exercise_labels": exercises,
+        "solutions": solutions,
         "findings": findings,
     }
 
@@ -80,6 +152,8 @@ def inspect_book(root: Path, name: str) -> dict:
     config = (book / "myst.yml").read_text(encoding="utf-8")
     paths = toc_paths(config)
     pages = [inspect_page(book / path, book) for path in paths if (book / path).is_file()]
+    labels = {label for page in pages for label in page["exercise_labels"]}
+    solutions = [{"path": page["path"], **sol} for page in pages for sol in page["solutions"]]
     missing = [path for path in paths if not (book / path).is_file()]
     source_files = {str(p.relative_to(book)) for directory in CONTENT_DIRS
                     for p in (book / directory).rglob("*.md") if p.is_file()}
@@ -102,7 +176,10 @@ def inspect_book(root: Path, name: str) -> dict:
         "unlisted_content_files": sorted(source_files.difference(paths)),
         "capabilities": capabilities,
         "roles": {key: sum(p["roles"].get(key, 0) for p in pages)
-                  for key in ("exercise", "solution", "prf:example", "note", "important", "tip", "warning")},
+                  for key in ROLES},
+        "element_pages": {key: sum(key in page["elements"] for page in pages) for key in ELEMENTS},
+        "solution_review": [{**sol, "linked": sol["target"] in labels} for sol in solutions
+                            if sol["target"] not in labels or not sol["dropdown"]],
         "findings": [{"path": p["path"], **finding} for p in pages for finding in p["findings"]],
         "pages": pages,
     }

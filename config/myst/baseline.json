@@ -1,0 +1,97 @@
+{
+  "version": "1.3.0",
+  "template": "opiniatedMystmdBookTemplate",
+  "packageManager": "npm@11.20.0",
+  "engines": {
+    "node": ">=26",
+    "npm": ">=11 <12"
+  },
+  "pins": {
+    "mystmd": "1.15.0",
+    "sharp": "0.35.6",
+    "yaml": "2.9.1",
+    "fflate": "0.8.4",
+    "jsdom": "31.3.0",
+    "vexflow": "5.12.0"
+  },
+  "requiredScripts": [
+    "start",
+    "build",
+    "verify",
+    "check"
+  ],
+  "commands": {
+    "start": "myst start",
+    "build": "myst build --html && node scripts/setup-pwa.mjs",
+    "check": "npm run verify && myst build --html --strict --check-links"
+  },
+  "themeColor": "#315c8c",
+  "files": {
+    ".github/workflows/ci.yml": {
+      "sha256": "43b93f2ba99fe5a12fd635e99faab149e6049ede3b52d945a7ee6c67efbe954e",
+      "ownership": "parameterized"
+    },
+    ".github/workflows/deploy.yml": {
+      "sha256": "15703f6f0290111db813e9478e0dbf7e53e06f0b741dd3a9515afb1085c5c99c",
+      "ownership": "managed",
+      "previous": [
+        "6674fa9ac7b6e09a9009d71756e0a11293d274d39d91d42d73cd850525977d88"
+      ]
+    },
+    ".github/dependabot.yml": {
+      "sha256": "199ad2e60d87aca753988f211b52486d165486ef8f75eb95a79dac2ef7088d9c",
+      "ownership": "parameterized"
+    },
+    "scripts/setup-pwa.mjs": {
+      "sha256": "1739a7d17bd0d34f6d70227648be8eac396bf21be70015a45ca694f94968fd7f",
+      "ownership": "parameterized",
+      "previous": [
+        "2b7f435eb2a8117960926c921c585bdd49b9d35ae83a386f61eda9c368a28d24",
+        "53027fea617f026b4b978ae04b1535652f592f9af7298b77b721d402a23a7355",
+        "6b1c16791bf6b6c0266263f9c0797a84fba89af92372b5b31978294345a7f8a4",
+        "7ffdee99d5bb454b0fc89f91fd3af730eb7bcb1f1e4b1b0b4087403c4f7a1683",
+        "82f0f1bc8987b9cfd38ce9402d340ce49aa2af3603a6baff2364f0038065eca9",
+        "a59dc89bcb9b6b57c63ca1cfa8d7ed6a4b4d820b95e7473b4f8a17c2be6168ea",
+        "b1059be64cabab76407f45d93e83ec5632403be58209c1c0afad7e2895011f2f"
+      ]
+    },
+    "pwa/offline.html": {
+      "sha256": "e732e7b506ba2e9d0be9580b599dbb8714f010bab2ce7af1544b1bedc8859b60",
+      "ownership": "parameterized",
+      "previous": [
+        "e732e7b506ba2e9d0be9580b599dbb8714f010bab2ce7af1544b1bedc8859b60"
+      ]
+    },
+    "pwa/service-worker.js": {
+      "sha256": "7feba241c76263121160a24e1bfc08e93690c0d38667907eb9a22ec6d8bb935e",
+      "ownership": "parameterized",
+      "previous": [
+        "03389d0b824d768ef50ca0fb557ec6d49cbd0b87aaf90d192420f0df25ec18e8",
+        "25e523a4a3145fe722bc48808eec9e455df716119217d4696896cc8206f088aa",
+        "2edea197d2c714c962b552df32c81a38b8b5a46425819a0e3fbe6c8d18057414",
+        "41e700cc6b953bed1f79d17c18d704ae003fba2f1bafd8ac9308d948f4baebaa",
+        "49afd8189ad85cca33a504b8e0c8b7c7da9615000a299e237e7627a3ac07e013",
+        "4deabf4bc1c53a63463464b8a0e369fd3f577a214637df814893fe548f5eae35",
+        "56585014edfd8dafd0e1bdcd33a467c2d75e78323192d18b6cb88c02d1cb411c",
+        "56e0cd7b744653296903dc3e903d80dd356eef483e3a70aa227b239461379a1e",
+        "596215cbddf4981aad0693ee41ddfbbea0b3118f281b462a47cd7d544ca52b20",
+        "9d833eab084e5c88a7b81badee2652beb00784cdc0b4451207a9aee576c55d5e",
+        "b2b5a98328e7baf60e580121cb93bdafe80814bba3d75757e0dffcf469984006",
+        "b6598088c43e4976be101360cd257b7a7b94f06931d3914ce19db363fea29fe1",
+        "b84d30ddd6280f2147e46a001345aacd6dee354ef65609be969d0410b1015ec1",
+        "d2e6bc1d736afb60b1fe6127cfaf4775b6991a88817b26388c607c6d868bc512",
+        "dfc8ed84ff8aab7f4dbb5745c84b6f5348e6c4048875293e575e086e53b64bc7",
+        "e39137770d4f22eeec2c7734da5a60b93c0ddd505a318a97e6774310b1ebcf2a",
+        "fb17e5f05bfcc412b5c538137d0a43c90434407857a55568bce4fdafc7733269"
+      ]
+    },
+    "css/custom.css": {
+      "ownership": "prefix",
+      "sha256": "4363e379e21ad93f3b35773d09d365de4d83e9341a3a5522c1219463cb02c5c7"
+    },
+    "scripts/verify-myst.mjs": {
+      "ownership": "parameterized",
+      "sha256": "cf38bc94965e18f78e4650c9fc404310fa665b893a2a62692446728ff2d640b2"
+    }
+  }
+}

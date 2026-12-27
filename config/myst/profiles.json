@@ -1,0 +1,320 @@
+{
+  "atomicPhysicsForEveryone": {
+    "capabilities": [
+      "pwa"
+    ],
+    "cacheSlug": "atomic-physics-for-everyone"
+  },
+  "beginningStatistics": {
+    "capabilities": [
+      "pwa",
+      "rendered"
+    ],
+    "exceptions": {
+      "build": {
+        "expected": "myst build --html && python3 scripts/verify_rendered.py && node scripts/setup-pwa.mjs",
+        "reason": "Validate rendered HTML after MyST builds."
+      },
+      "check": {
+        "expected": "npm run verify && myst build --html --strict --check-links && python3 scripts/verify_rendered.py && node scripts/setup-pwa.mjs",
+        "reason": "Validate rendered HTML after MyST builds."
+      }
+    },
+    "workflows": {
+      "deploy": {
+        "pre-build-command": null,
+        "build-command": "npm run check"
+      }
+    }
+  },
+  "dynamicsTextbook": {
+    "capabilities": [
+      "pwa"
+    ],
+    "pip": true,
+    "cacheSlug": "dynamics-textbook",
+    "stylesheet": "styles/book.css"
+  },
+  "energyAndHumanAmbitions": {
+    "capabilities": [
+      "pwa"
+    ],
+    "cacheSlug": "energy-and-human-ambitions"
+  },
+  "generalChemistry": {
+    "capabilities": [
+      "pwa",
+      "rendered"
+    ],
+    "exceptions": {
+      "build": {
+        "expected": "myst build --html && python3 scripts/verify_rendered.py && node scripts/setup-pwa.mjs",
+        "reason": "Validate rendered HTML after MyST builds."
+      },
+      "check": {
+        "expected": "npm run verify && myst build --html --strict --check-links && python3 scripts/verify_rendered.py",
+        "reason": "Validate rendered HTML after MyST builds."
+      }
+    },
+    "pip": true,
+    "workflows": {
+      "deploy": {
+        "node-options": "--max-old-space-size=6144"
+      }
+    }
+  },
+  "generalOrganicBiologicalChemistry": {
+    "capabilities": [
+      "pwa",
+      "rendered"
+    ],
+    "exceptions": {
+      "build": {
+        "expected": "myst build --html && python3 scripts/verify_rendered.py && node scripts/setup-pwa.mjs",
+        "reason": "Validate rendered HTML after MyST builds."
+      },
+      "check": {
+        "expected": "npm run verify && myst build --html --strict --check-links && python3 scripts/verify_rendered.py && node scripts/setup-pwa.mjs",
+        "reason": "Validate rendered HTML after MyST builds."
+      }
+    },
+    "workflows": {
+      "deploy": {
+        "pre-build-command": null,
+        "build-command": "npm run check"
+      }
+    }
+  },
+  "introductoryChemistry": {
+    "capabilities": [
+      "pwa"
+    ],
+    "themeColor": "#1d6a4f"
+  },
+  "modernClassicalMechanics": {
+    "capabilities": [
+      "pwa",
+      "pdf",
+      "docx",
+      "execution"
+    ],
+    "exceptions": {
+      "build": {
+        "expected": "myst build --html --execute --strict && node scripts/setup-pwa.mjs",
+        "reason": "Execute notebooks during the strict build."
+      },
+      "check": {
+        "expected": "npm run verify && myst build --html --execute --strict --check-links && node scripts/setup-pwa.mjs",
+        "reason": "Execute notebooks during the strict build."
+      }
+    },
+    "pip": true,
+    "workflows": {
+      "ci": {
+        "pre-build-command": "python -m ipykernel install --user --name python3 --display-name \"Python 3\""
+      },
+      "deploy": {
+        "pre-build-command": "bash scripts/fetch-exports.sh",
+        "build-command": "npm run check",
+        "install-ipykernel": true
+      }
+    },
+    "cacheSlug": "modern-classical-mechanics"
+  },
+  "modernPhysics": {
+    "capabilities": [
+      "pwa",
+      "animations",
+      "h5p",
+      "pdf",
+      "docx"
+    ],
+    "exceptions": {},
+    "pip": true,
+    "workflows": {
+      "ci": {
+        "run-tests": false
+      },
+      "deploy": {
+        "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify",
+        "build-command": "myst build --html --check-links && node scripts/setup-pwa.mjs"
+      }
+    },
+    "cacheSlug": "modern-physics",
+    "cacheVersion": "v2",
+    "stylesheet": "plugins/simulation.css"
+  },
+  "modernPhysicsLab": {
+    "capabilities": [
+      "pwa"
+    ],
+    "pip": true,
+    "workflows": {
+      "deploy": {
+        "pre-build-command": null,
+        "build-command": "npm run check",
+        "post-build-command": "node scripts/setup-pwa.mjs"
+      }
+    },
+    "cacheSlug": "modern-physics-lab"
+  },
+  "musicTheory": {
+    "capabilities": [
+      "pwa",
+      "audio"
+    ],
+    "themeColor": "#7a3553",
+    "cacheSlug": "music-theory"
+  },
+  "opticsTextbook": {
+    "capabilities": [
+      "pwa",
+      "pdf",
+      "docx"
+    ],
+    "exceptions": {
+      "build": {
+        "expected": "myst build --html && npm run copy-exports && npm run inject-scripts && npm run setup-pwa",
+        "reason": "Copy exports and inject scripts before the custom PWA installer."
+      },
+      "pwa": {
+        "expected": "absent",
+        "reason": "Use the custom npm setup-pwa installer."
+      }
+    },
+    "workflows": {
+      "ci": {
+        "run-tests": false
+      },
+      "deploy": {
+        "build-command": "bash scripts/deploy-site.sh",
+        "setup-typst": true,
+        "timeout-minutes": 45,
+        "node-options": "--max-old-space-size=8192"
+      }
+    },
+    "customPwa": {
+      "pwa/offline.html": "541b8ebc51dbf6d7a1ff600c6ad7a95c8267f2e78ca18a52f6d4fbd798802848",
+      "pwa/service-worker.js": "ffe0a17da9e26912f52363a33a414d54268355666acf873f2d25ad5e22848974",
+      "scripts/build/install-pwa-assets.js": "b65d52250e23b76c18f092d3ca6d4e909e781a2cf438e932303bb2f03415936f"
+    }
+  },
+  "physicsOfMusic": {
+    "capabilities": [
+      "pwa",
+      "audio",
+      "notation",
+      "animations",
+      "h5p",
+      "pdf",
+      "docx"
+    ],
+    "exceptions": {
+      "start": {
+        "expected": "node scripts/run-myst.mjs start",
+        "reason": "Run MyST through the book wrapper."
+      },
+      "build": {
+        "expected": "node scripts/run-myst.mjs build --html && node scripts/setup-pwa.mjs",
+        "reason": "Run MyST through the book wrapper."
+      },
+      "check": {
+        "expected": "npm run verify && node scripts/run-myst.mjs build --html --strict --check-links",
+        "reason": "Run MyST through the book wrapper."
+      }
+    },
+    "pip": true,
+    "workflows": {
+      "ci": {
+        "run-tests": false
+      },
+      "deploy": {
+        "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify",
+        "build-command": "node scripts/run-myst.mjs build --html --check-links && node scripts/setup-pwa.mjs"
+      }
+    },
+    "cacheSlug": "physics-of-music",
+    "cacheVersion": "v2"
+  },
+  "physicsOfWaves": {
+    "capabilities": [
+      "pwa"
+    ],
+    "cacheSlug": "physics-of-waves",
+    "stylesheet": "css/chapter-callouts.css"
+  },
+  "principlesOfMechanics": {
+    "capabilities": [
+      "pwa"
+    ],
+    "cacheSlug": "principles-of-mechanics"
+  },
+  "quantumComputingForTheQuantumCurious": {
+    "capabilities": [
+      "pwa",
+      "pdf"
+    ],
+    "cacheSlug": "quantum-computing-for-the-quantum-curious"
+  },
+  "quantumMechanics": {
+    "capabilities": [
+      "pwa",
+      "animations",
+      "h5p",
+      "pdf",
+      "docx"
+    ],
+    "exceptions": {},
+    "pip": true,
+    "workflows": {
+      "ci": {
+        "run-tests": false
+      },
+      "deploy": {
+        "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify",
+        "build-command": "myst build --html --check-links && node scripts/setup-pwa.mjs"
+      }
+    },
+    "cacheSlug": "quantum-mechanics",
+    "cacheVersion": "v2"
+  },
+  "thermodynamics": {
+    "capabilities": [
+      "pwa"
+    ],
+    "workflows": {
+      "ci": {
+        "install-hunspell": true
+      },
+      "deploy": {
+        "install-hunspell": true
+      }
+    },
+    "cacheSlug": "thermodynamics"
+  },
+  "understandingMusicTheory": {
+    "capabilities": [
+      "pwa",
+      "notation"
+    ],
+    "themeColor": "#7b3f52",
+    "workflows": {
+      "ci": {
+        "run-tests": false
+      }
+    },
+    "cacheSlug": "understanding-music-theory"
+  },
+  "universityPhysicsIClassicalMechanics": {
+    "capabilities": [
+      "pwa"
+    ],
+    "cacheSlug": "university-physics-i-classical-mechanics"
+  },
+  "variationalPrinciples": {
+    "capabilities": [
+      "pwa"
+    ],
+    "cacheSlug": "variational-principles"
+  }
+}

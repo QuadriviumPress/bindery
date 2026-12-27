@@ -1,0 +1,24 @@
+"""Render the infrastructure files owned by the MyST contract."""
+from pathlib import Path
+
+DEPENDABOT = ".github/dependabot.yml"
+PIP = Path(__file__).resolve().parents[2] / "config/dependabot-pip.yml"
+WORKFLOWS = {f".github/workflows/{kind}.yml": kind for kind in ("ci", "deploy")}
+
+
+def render(path, template, profile):
+    if path == DEPENDABOT and profile.get("pip"):
+        return template + PIP.read_text().split("updates:\n", 1)[1]
+    kind = WORKFLOWS.get(path)
+    options = profile.get("workflows", {}).get(kind)
+    if not options:
+        return template
+    # These two template callers end with a flat, single-job input mapping.
+    header, inputs = template.rsplit("    with:\n", 1)
+    defaults = dict(line.strip().split(": ", 1) for line in inputs.splitlines())
+    for name, value in options.items():
+        if value is None:
+            del defaults[name]
+        else:
+            defaults[name] = str(value).lower() if isinstance(value, bool) else str(value)
+    return header + "    with:\n" + "".join(f"      {k}: {v}\n" for k, v in defaults.items())

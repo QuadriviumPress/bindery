@@ -44,6 +44,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  myst-drift:
+    name: MyST drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Keep the trusted audit separate from caller install and build commands.
+      - uses: actions/checkout@v7
+        with:
+          repository: QuadriviumPress/bindery
+          ref: main
+          path: bindery
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: targets/${{ github.event.repository.name }}
+          persist-credentials: false
+      - uses: ./bindery/.github/actions/myst-drift
+        with:
+          repo: ${{ github.event.repository.name }}
+
   build:
     name: Build
     runs-on: ubuntu-latest

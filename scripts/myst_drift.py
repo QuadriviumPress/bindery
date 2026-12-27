@@ -1,0 +1,373 @@
+"""Compare local MyST books with the Bindery contract. Read-only by default."""
+import argparse
+import difflib
+import hashlib
+import json
+from pathlib import Path
+import re
+import runpy
+import subprocess
+
+import jsonschema
+import yaml
+
+from lib.myst_tools import PWA, TOOLS, VERIFY, render_tool
+from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
+
+HOME = Path(__file__).resolve().parents[1]
+CONFIG = HOME / "config/myst"
+inspect_book = runpy.run_path(str(HOME / "scripts/audit-myst-fleet.py"))["inspect_book"]
+STYLE = "css/custom.css"
+READING = CONFIG / "reading.css"
+END_STYLE = b"/* End QuadriviumPress reading styles. */\n"
+DEPLOY = ".github/workflows/deploy.yml"
+
+
+def load(path):
+    return json.loads(path.read_text())
+
+
+def contract():
+    base = load(CONFIG / "baseline.json")
+    profiles = load(CONFIG / "profiles.json")
+    jsonschema.validate({"baseline": base, "profiles": profiles}, load(CONFIG / "contract.schema.json"))
+    names = {r["name"] for r in load(HOME / "structure/repos.json")["repos"]
+             if r.get("isBook") and r.get("format") == "myst" and r["status"] == "active"}
+    if names != set(profiles):
+        raise ValueError(f"Catalog/profile mismatch: {sorted(names.symmetric_difference(profiles))}")
+    for path, kind in WORKFLOWS.items():
+        workflow = yaml.load((HOME / path).read_text(), Loader=yaml.BaseLoader)
+        inputs = workflow["on"]["workflow_call"]["inputs"]
+        if inputs["node-version"]["default"] != base["engines"]["node"].removeprefix(">="):
+            raise ValueError(f"{path} default Node version differs from the baseline")
+        for name, profile in profiles.items():
+            options = profile.get("workflows", {}).get(kind, {})
+            unknown = set(options) - inputs.keys()
+            if unknown:
+                raise ValueError(f"{name} unknown {kind} inputs {unknown}")
+    if sha(READING.read_bytes()) != base["files"][STYLE]["sha256"]:
+        raise ValueError("Update the shared reading stylesheet fingerprint")
+    return base, profiles
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def audit(book, base, profile, reference):
+    errors, review, accepted, changes = [], [], [], []
+    files = {}
+    exceptions = profile.get("exceptions", {})
+
+    def compare(path, field, actual, expected):
+        if actual != expected:
+            errors.append(f"{path} {field} expected {expected!r}, found {actual!r}")
+
+    def override(key, default):
+        if key in exceptions:
+            accepted.append(f"{key} — {exceptions[key]['reason']}")
+            return exceptions[key]["expected"]
+        return default
+
+    pkg = load(book / "package.json")
+    scripts = pkg["scripts"]
+    lock = load(book / "package-lock.json")["packages"]
+    for field in ("packageManager", "engines", "private"):
+        compare("package.json", field, pkg.get(field), True if field == "private" else base[field])
+    major = base["engines"]["node"].removeprefix(">=")
+    for path in (".nvmrc", ".node-version"):
+        compare(path, "Node major", (book / path).read_text().strip(), major)
+    compare(DEPENDABOT, "pip coverage", profile.get("pip", False), any(book.glob("requirements*.txt")))
+    dev = pkg.get("devDependencies", {})
+    first = [name for name in ("mystmd", "sharp", "yaml") if name in dev]
+    compare("package.json", "devDependency order", list(dev), first + sorted(set(dev) - set(first)))
+    for key, pin in base["pins"].items():
+        if key == "mystmd" or key in dev or key in pkg.get("dependencies", {}):
+            compare("package.json", key, dev.get(key), pin)
+            compare("package-lock.json", key, lock[""].get("devDependencies", {}).get(key), pin)
+            compare("package-lock.json", key, lock.get("node_modules/" + key, {}).get("version"), pin)
+    for key in base["requiredScripts"]:
+        if not isinstance(scripts.get(key), str) or not scripts[key].strip():
+            errors.append(f"package.json missing script {key}")
+    verify = scripts.get("verify", "").split(" && ")[0]
+    wrapper = book / "scripts/verify-book.mjs"
+    if verify == "node scripts/verify-book.mjs" and wrapper.is_file():
+        if not re.search(r"^import .*['\"]\./verify-myst\.mjs['\"]", wrapper.read_text(), re.M):
+            errors.append("scripts/verify-book.mjs must import the shared verifier")
+    elif verify != f"node {VERIFY}":
+        errors.append("package.json verify must start with the shared verifier")
+    ci = profile.get("workflows", {}).get("ci", {})
+    if ci.get("run-tests") is False and "test" in scripts:
+        if scripts["test"] != "npm run check" and "npm test" not in scripts.get("verify", "").split(" && "):
+            errors.append("package.json verify must run tests when CI skips the separate test step")
+    for key, command in base["commands"].items():
+        compare("package.json", key, scripts.get(key), override(key, command))
+
+    config = yaml.safe_load((book / "myst.yml").read_text())
+    project, site = config["project"], config["site"]
+    for field in ("title", "short_title", "github", "license", "toc"):
+        if not project.get(field):
+            errors.append(f"myst.yml missing project.{field}")
+    compare("myst.yml", "project.open_access", project.get("open_access"), True)
+    compare("myst.yml", "site.template", site.get("template"), "book-theme")
+    rules = {r.get("rule"): r for r in project.get("error_rules", []) if r.get("severity") == "ignore"}
+    if "doi-link-valid" not in rules or "{http,https}://**" not in rules.get("link-resolves", {}).get("keys", []):
+        errors.append("myst.yml missing external link or DOI ignore rule")
+    for path in ("README.md", "SOURCES.md", "AGENTS.md"):
+        if not (book / path).is_file():
+            errors.append(f"Missing {path}")
+    agents = (book / "AGENTS.md").read_text() if (book / "AGENTS.md").exists() else ""
+    for heading in ("Standard", "Commands", "Intentional differences", "Presentation gap"):
+        if not re.search(rf"^## {heading}\s*$", agents, re.M):
+            review.append(f"AGENTS.md missing heading {heading}")
+
+    gap = agents.partition("## Presentation gap")[2].split("\n## ")[0].strip()
+    gap = re.sub(r"\]\((?!https?://)([^)]+)\)", rf"](https://github.com/QuadriviumPress/{book.name}/blob/main/\1)", gap)
+    editorial = inspect_book(book.parent, book.name)
+    if editorial["missing_toc_files"] or not editorial["toc_pages"]:
+        errors.append(f"myst.yml incomplete TOC {editorial['missing_toc_files']}")
+    caps = editorial["capabilities"]
+    caps.update(pwa="pwa" in scripts.get("build", "") and (book / "pwa/service-worker.js").is_file(),
+                rendered="verify_rendered.py" in scripts.get("build", ""))
+    for field in ("animations", "audio", "notation"):
+        caps[field] = any((root / field).is_dir() for root in (book, book / "assets")) or caps.get(field, False)
+    observed = sorted(k for k, v in caps.items() if v)
+    compare("profiles.json", "capabilities", observed, sorted(profile["capabilities"]))
+
+    style = profile.get("stylesheet", STYLE)
+    compare("myst.yml", "site.options.style", site.get("options", {}).get("style"), style)
+    for path, spec in base["files"].items():
+        if path == STYLE:
+            original = (book / style).read_bytes()
+            prefix, marker, local = original.partition(END_STYLE)
+            status = "match"
+            if not marker or END_STYLE in local:
+                errors.append(f"{style} needs one shared reading styles block")
+                status = "error"
+            elif sha(prefix + marker) != spec["sha256"]:
+                if book != reference and sha(prefix + marker) in spec.get("previous", []):
+                    changes.append(style)
+                    status = "migration"
+                else:
+                    errors.append(f"{style} contains unrecognized shared reading styles")
+                    status = "error"
+            files[style] = dict(status=status, sha256=sha(original), expected=sha(READING.read_bytes() + local),
+                                shared=sha(prefix + marker))
+            continue
+        target = book / path
+        actual = sha(target.read_bytes()) if target.is_file() else "absent"
+        expected = spec["sha256"]
+        status = "match"
+        if book != reference and (path in WORKFLOWS or path == DEPENDABOT):
+            expected = sha(render(path, (reference / path).read_text(), profile).encode())
+            if expected != spec["sha256"]:
+                status = "profile"
+                if actual == expected:
+                    accepted.append(f"{path} matches book profile")
+        if path in profile.get("customPwa", {}):
+            expected = profile["customPwa"][path]
+            status = "custom"
+        elif path == PWA and "pwa" in exceptions:
+            expected = override("pwa", expected)
+            status = "exception"
+        elif path in TOOLS and book != reference:
+            source = (reference / path).read_text()
+            expected = sha(render_tool(path, source, base, profile).encode())
+            if expected != spec["sha256"]:
+                status = "profile"
+        if actual != expected:
+            if (book != reference and path in TOOLS and status not in ("custom", "exception")
+                    and actual in spec.get("previous", [])):
+                status = "migration"
+                changes.append(path)
+            elif book == reference or path in TOOLS or (actual == "absent" and path != "css/custom.css"):
+                status = "error"
+                errors.append(f"{path} expected {expected[:12]}, found {actual[:12]}")
+            elif spec["ownership"] == "managed" and actual in spec.get("previous", []) and expected == spec["sha256"]:
+                status = "migration"
+                changes.append(path)
+            elif path in WORKFLOWS or path == DEPENDABOT:
+                status = "error"
+                errors.append(f"{path} differs from the template with declared profile inputs")
+            else:
+                status = "review"
+                review.append(path)
+        files[path] = dict(status=status, sha256=actual, expected=expected)
+    if "customPwa" in profile:
+        path = "scripts/build/install-pwa-assets.js"
+        compare(path, "custom installer", sha((book / path).read_bytes()), profile["customPwa"][path])
+    workflows = {}
+    for kind in ("ci", "deploy"):
+        path = f".github/workflows/{kind}.yml"
+        if not (book / path).exists() or path in changes:
+            continue
+        jobs = yaml.safe_load((book / path).read_text())["jobs"]
+        caller = f"QuadriviumPress/bindery/{path}@main"
+        workflows[kind] = [job.get("with", {}) for job in jobs.values() if job.get("uses") == caller]
+        if not workflows[kind]:
+            errors.append(f"{path} missing {caller}")
+    return dict(book=book.name, errors=errors, review=review, accepted=accepted, changes=changes,
+                files=files, workflow_inputs=workflows, presentation_gap=gap, capabilities=observed, scripts=scripts, style=site.get("options", {}).get("style"),
+                editorial=editorial)
+
+
+def sync(book, reference, result, write=False, base=None, profile=None):
+    """Preflight all files before updating any recognized previous versions."""
+    if not result["changes"] or result["errors"]:
+        raise ValueError(f"{book.name} has no safe migration")
+    updates, diffs = {}, []
+    for name in result["changes"]:
+        is_style = name == (profile or {}).get("stylesheet", STYLE)
+        if not is_style and name not in (*TOOLS, DEPLOY):
+            raise ValueError(f"Not a managed path: {name}")
+        path = book / name
+        if path.resolve() != path.absolute() or path.stat().st_nlink != 1:
+            raise ValueError(f"Refusing linked file {path}")
+        old = path.read_bytes()
+        if is_style:
+            new = READING.read_bytes() + old.partition(END_STYLE)[2]
+        else:
+            new = (reference / name).read_bytes()
+        if name in TOOLS:
+            new = render_tool(name, new.decode(), base, profile).encode()
+        record = result["files"][name]
+        if sha(old) != record["sha256"] or sha(new) != record["expected"]:
+            raise ValueError("Files changed since audit")
+        updates[path] = new
+        diffs.extend(difflib.unified_diff(old.decode().splitlines(True), new.decode().splitlines(True),
+                                         f"a/{book.name}/{name}", f"b/{book.name}/{name}"))
+    if write:
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(book), *args], text=True).strip()
+        if Path(git("rev-parse", "--show-toplevel")) != book.resolve():
+            raise ValueError(f"Not a repository root: {book}")
+        for name in result["changes"]:
+            if git("ls-files", "--", name) != name or git("status", "--porcelain", "--", name):
+                raise ValueError(f"Refusing dirty or untracked {name}")
+        for path, new in updates.items():
+            path.write_bytes(new)
+    return "".join(diffs)
+
+
+def markdown(results, version):
+    print(f"# MyST inventory v{version}\n")
+    print("Local source snapshot. Review counts include harmless file differences. "
+          "Alt findings are candidates for editorial inspection. Builds were not measured.\n")
+    print("| Book | Pages | Alt | Errors | Review | Migrations | Capabilities |")
+    print("|---|---:|---:|---:|---:|---:|---|")
+    for row in results:
+        ed = row.get("editorial", {})
+        print(f"| {row['book']} | {ed.get('existing_pages', '-')}/{ed.get('toc_pages', '-')} "
+              f"| {len(ed.get('findings', []))} | {len(row['errors'])} | {len(row['review'])} "
+              f"| {len(row['changes'])} | {', '.join(row.get('capabilities', []))} |")
+    print("\n## Editorial coverage\n")
+    print("Counts are pages with a recognized heading, bold label or directive. "
+          "A dash means the audit found no matching markup. "
+          "The last column counts solution directives needing a link or visibility review.\n")
+    print("| Book | Objectives | Examples | Exercises | Solutions | Summaries | Solutions to review |")
+    print("|---|---:|---:|---:|---:|---:|---:|")
+    for row in results:
+        ed = row.get("editorial")
+        if ed:
+            counts = " | ".join(str(n or "—") for n in ed["element_pages"].values())
+            print(f"| {row['book']} | {counts} | {len(ed['solution_review'])} |")
+    for row in results:
+        print(f"\n## {row['book']}\n")
+        for key, label in (("errors", "Correct"), ("changes", "Preview migration for"),
+                           ("review", "Review"), ("accepted", "Recognized variation in")):
+            for item in row[key]:
+                print(f"- {label} `{item}`")
+        if "scripts" in row:
+            print(f"- Stylesheet `{row['style'] or 'theme default'}`")
+            for kind, inputs in row["workflow_inputs"].items():
+                if row["files"][f".github/workflows/{kind}.yml"]["status"] in ("review", "profile"):
+                    print(f"- {kind} inputs `{json.dumps(inputs, sort_keys=True)}`")
+            if row["presentation_gap"]:
+                print("- Presentation gap recorded by the book")
+                print("\n".join(("> " + line).rstrip() for line in row["presentation_gap"].splitlines()))
+            print(f"\n- Verification runs `{row['scripts'].get('verify')}`")
+
+
+def ci_report(results, version):
+    """Return a failing status for mechanical drift and list editorial review separately."""
+    print(f"## MyST drift v{version}\n")
+    failed = False
+    for row in results:
+        blocking = list(row["errors"])
+        blocking.extend(f"Pending migration for {path}" for path in row["changes"])
+        review = list(row["review"])
+        editorial = row.get("editorial", {})
+        for issue in editorial.get("findings", []):
+            messages = review if issue["kind"] == "figure-weak-alt" else blocking
+            messages.append(f"{issue['path']}:{issue['line']} {issue['kind']}")
+        for solution in editorial.get("solution_review", []):
+            location = f"{solution['path']}:{solution['line']}"
+            if not solution["linked"]:
+                blocking.append(f"{location} Unknown exercise target {solution['target']!r}")
+            if not solution["dropdown"]:
+                review.append(f"{location} Check visibility of solution {solution['target']!r}")
+        failed |= bool(blocking)
+        print(f"### {row['book']} — {'failed' if blocking else 'passed'}\n")
+        print(f"{editorial.get('existing_pages', 0)} pages, {len(blocking)} blocking, {len(review)} for review\n")
+        for category, messages in (("Fix", blocking), ("Review", review)):
+            # Indent untrusted file contents as code and keep diagnostics on one line.
+            for message in messages[:40]:
+                print(f"    {category} {' '.join(message.split())[:500]}")
+            if len(messages) > 40:
+                print(f"    {len(messages) - 40} more. Run the JSON audit for the full list.")
+        if blocking or review:
+            print()
+        if row["changes"]:
+            print(f"Preview with `python3 scripts/myst_drift.py --book {row['book']} --dry-run`.\n")
+    return int(failed)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=HOME.parent)
+    parser.add_argument("--book")
+    mode = parser.add_mutually_exclusive_group()
+    for arg in ("json", "check", "dry-run", "write"):
+        mode.add_argument("--" + arg, action="store_true")
+    mode.add_argument("--ci", action="store_true",
+                      help="Check structural and accessibility rules with a concise CI summary")
+    args = parser.parse_args()
+    base, profiles = contract()
+    reference = args.root.resolve() / base["template"]
+    profiles = {reference.name: {"capabilities": ["pwa"]}, **profiles}
+    if args.book and args.book not in profiles:
+        parser.error("Unknown book")
+    if args.write and (not args.book or args.book == reference.name):
+        parser.error("--write requires one active --book")
+    results = []
+    for name, profile in profiles.items():
+        if args.book and name not in (args.book, reference.name):
+            continue
+        try:
+            row = audit(reference.parent / name, base, profile, reference)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError) as exc:
+            row = dict(book=name, errors=[str(exc)], changes=[], review=[], accepted=[])
+        results.append(row)
+    if args.ci:
+        return ci_report(results, base["version"])
+    errors = any(row["errors"] for row in results)
+    if args.write and results[-1].get("files", {}).get(DEPLOY, {}).get("status") == "review":
+        parser.error("Unrecognized deployment workflow. Review it manually.")
+    if args.json:
+        print(json.dumps(dict(version=base["version"], results=results), indent=2))
+    elif args.dry_run or args.write:
+        if errors:
+            parser.error(str([(r["book"], r["errors"]) for r in results if r["errors"]]))
+        for row in results:
+            if row["changes"]:
+                try:
+                    print(sync(reference.parent / row["book"], reference, row, args.write, base, profiles[row["book"]]))
+                except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+                    parser.error(str(exc))
+    else:
+        markdown(results, base["version"])
+    return int(errors or (args.check and any(row["changes"] for row in results)))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

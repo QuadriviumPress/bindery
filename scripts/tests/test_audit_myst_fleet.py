@@ -49,6 +49,74 @@ Figure caption.
             {"line": 11, "kind": "figure-weak-alt"},
         ])
 
+    def test_named_elements_and_solution_review(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            book = root / "sample"
+            book.mkdir()
+            (book / "package.json").write_text("{}")
+            (book / "myst.yml").write_text("- file: a.md\n- file: b.md\n")
+            (book / "a.md").write_text(r"""## Learning Goals
+::::{prf:example}
+::::
+## 14.S: Oscillations (Summary)
+```{exercise}
+:label: ex:one
+```
+$\text{solution}$
+````markdown
+```{solution} literal
+```
+````
+""")
+            (book / "b.md").write_text(""":::{solution} ex:one
+:class: dropdown
+:::
+:::{solution} missing
+:class: dropdown
+:::
+:::{solution} ex:one
+:::
+""")
+            report = AUDIT.inspect_book(root, "sample")
+        self.assertEqual(report["element_pages"], dict.fromkeys(
+            ("objectives", "examples", "exercises", "solutions", "summaries"), 1))
+        self.assertEqual(report["roles"]["solution"], 3)
+        self.assertEqual(report["solution_review"], [
+            {"path": "b.md", "line": 4, "target": "missing", "dropdown": True, "linked": False},
+            {"path": "b.md", "line": 7, "target": "ex:one", "dropdown": False, "linked": True},
+        ])
+
+    def test_truncated_and_placeholder_descriptions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page = root / "index.md"
+            page.write_text("".join(f":::{{figure}} x.png\n:alt: {alt}\n:::\n" for alt in (
+                "Chapter opening illustration", "Illustration from the original text",
+                "Figure 5.5 from the source textbook", "Amplitude versus…")))
+            report = AUDIT.inspect_page(page, root)
+        self.assertEqual([entry["line"] for entry in report["findings"]], [2, 5, 8, 11])
+
+    def test_code_samples_do_not_create_blocking_findings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page = root / "index.md"
+            page.write_text("""````{note}
+```
+![](example.png)
+```
+````
+:::{code-block} markdown
+<img src="sample.png">
+:::
+```{code-cell} python
+print('<img src="other.png">')
+```
+![](real.png)
+""")
+            self.assertEqual(AUDIT.inspect_page(page, root)["findings"],
+                             [{"line": 12, "kind": "image-missing-alt"}])
+
 
 if __name__ == "__main__":
     unittest.main()
