@@ -1,5 +1,6 @@
 """Compare local MyST books with the Bindery contract. Read-only by default."""
 import argparse
+from datetime import date
 import json
 from pathlib import Path
 import re
@@ -9,6 +10,7 @@ import subprocess
 import jsonschema
 import yaml
 
+from lib.myst_contract import commands, navigation_errors, transition_review
 from lib.myst_package import RULES, SOURCE, VENDOR, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib.myst_tools import PWA, TOOLS, VERIFY, render_tool
@@ -28,11 +30,17 @@ def contract():
     base = load(CONFIG / "baseline.json")
     profiles = load(CONFIG / "profiles.json")
     jsonschema.validate({"baseline": base, "profiles": profiles}, load(CONFIG / "contract.schema.json"))
+    if release := base.get("transition"):
+        date.fromisoformat(release["reviewDate"])
+        if release["from"] == base["version"] or set(release["previous"]) - targets(base, profiles).keys():
+            raise ValueError("Invalid transition version or book")
     verify_package(base)
     for path in ("pwa/offline.html", "pwa/service-worker.js"):
         if sha((SOURCE / path).read_bytes()) != base["files"][path]["sha256"]:
             raise ValueError(f"Update the shared {path} fingerprint")
     for name, profile in profiles.items():
+        if ("rendered" in profile["capabilities"]) != ("checkPwa" in profile):
+            raise ValueError(f"{name} specify checkPwa only for rendered books")
         if not profile.get("siteCheck") or "pwa" not in profile["capabilities"]:
             raise ValueError(f"{name} must enable the standard site checks and offline assets")
         if set(profile["capabilities"]) - RULES.keys():
@@ -138,11 +146,12 @@ def audit(book, base, profile, reference):
     if ci.get("run-tests") is False and "test" in scripts:
         if scripts["test"] != "npm run check" and "npm test" not in scripts.get("verify", "").split(" && "):
             errors.append("package.json verify must run tests when CI skips the separate test step")
-    for key, command in base["commands"].items():
+    for key, command in commands(base, profile).items():
         expected = override(key, command)
         if profile.get("siteCheck") and key in ("build", "check"):
             expected += " && node scripts/check-site.mjs"
         compare("package.json", key, scripts.get(key), expected)
+    search = {}
     if profile.get("siteCheck"):
         try:
             checks = load(book / "scripts/site-check.json")
@@ -207,7 +216,8 @@ def audit(book, base, profile, reference):
                 errors.append(f"{style} needs one shared reading styles block")
                 status = "error"
             elif sha(prefix + marker) != spec["sha256"]:
-                if book != reference and sha(prefix + marker) in spec.get("previous", []):
+                previous = base.get("transition", {}).get("previous", {}).get(book.name, {})
+                if (book != reference or style in previous) and sha(prefix + marker) in spec.get("previous", []):
                     changes.append(style)
                     status = "migration"
                 else:
@@ -257,7 +267,15 @@ def audit(book, base, profile, reference):
         workflows[kind] = [job.get("with", {}) for job in jobs.values() if job.get("uses") == caller]
         if not workflows[kind]:
             errors.append(f"{path} missing {caller}")
-    return dict(book=book.name, upgrades=upgrades, toolchain=toolchain, errors=errors, review=review, accepted=accepted, changes=changes,
+    nav = navigation_errors(project, site)
+    if profile.get("siteCheck") and search.get("sources") is not False:
+        nav.append("scripts/site-check.json must check sources search exclusion")
+    pending = transition_review(book, base, changes, nav)
+    if pending:
+        review.append(pending)
+    else:
+        errors.extend(nav)
+    return dict(book=book.name, transition=pending, upgrades=upgrades, toolchain=toolchain, errors=errors, review=review, accepted=accepted, changes=changes,
                 files=files, workflow_inputs=workflows, presentation_gap=gap, capabilities=observed, scripts=scripts, style=site.get("options", {}).get("style"),
                 editorial=editorial)
 
@@ -314,7 +332,8 @@ def ci_report(results, version):
     failed = False
     for row in results:
         blocking = list(row["errors"])
-        blocking.extend(f"Pending migration for {path}" for path in row["changes"])
+        if not row.get("transition"):
+            blocking.extend(f"Pending migration for {path}" for path in row["changes"])
         review = list(row["review"])
         editorial = row.get("editorial", {})
         for issue in editorial.get("findings", []):

@@ -69,6 +69,10 @@ async function snapshot(page, key) {
 
 async function open(page, url) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await ready(page);
+}
+
+async function ready(page) {
   await page.locator('article.content').first().waitFor();
   await page.waitForFunction(() => document.documentElement.classList.contains('light') ||
     document.documentElement.classList.contains('dark'));
@@ -114,6 +118,31 @@ async function layout(page, name, slug) {
       if (issues.length) failures.push(key + ': ' + issues.join(', '));
       await snapshot(page, key);
     }
+  }
+}
+
+async function readerHeader(page, url, slug) {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 820 });
+    await open(page, url + slug);
+    const home = page.locator('.myst-home-link:visible').first();
+    assert.equal(await home.evaluate(a => a.href), url);
+    await home.press('Enter');
+    await page.waitForURL(url);
+    await page.goBack();
+    await page.waitForURL(url + slug);
+    await ready(page);
+    const menu = page.locator('.myst-top-nav-menu-button');
+    if (await menu.isVisible()) await menu.press('Enter');
+    const link = name => page.getByRole('link', { name, exact: true }).first();
+    assert.equal(await link('Book catalogue').getAttribute('href'), 'https://quadriviumpress.github.io/');
+    const credits = link('Sources & Attribution');
+    assert.equal(await credits.evaluate(a => a.href), url + 'sources');
+    await credits.press('Enter');
+    await page.waitForURL(url + 'sources');
+    await page.locator('article h1').filter({ hasText: /source|attribution|credit/i }).first().waitFor();
+    await page.goBack();
+    await page.waitForURL(url + slug);
   }
 }
 
@@ -210,6 +239,7 @@ async function check(browser, name) {
       await open(page, server.url + slug);
       await layout(page, name, slug);
     }
+    await readerHeader(page, server.url, sample.pages[0]);
     await navigationAndSearch(page, dir, server.url);
     await interactions(page, server.url, sample, profiles[name] || {capabilities: []});
     await offline(page, server, sample.pages[0]);

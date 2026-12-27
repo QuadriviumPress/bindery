@@ -138,3 +138,19 @@ Keep `--strict --check-links` for local link failures. MyST still makes HTTP
 requests when warnings are suppressed. Weekly fleet health also reports
 external links in a separate Lychee job with a read-only token. Review its
 summary for broken URLs, redirects and sites that block automated requests.
+
+## Reader navigation and rendered checks in 2.2
+
+Keep Book catalogue first in `site.nav`, linked to
+`https://quadriviumpress.github.io/`. Follow it with Sources & Attribution
+at `/sources`, then optional actions such as Image credits or Contribute.
+Omit `logo_url` so MyST resolves the book home under its deployment prefix.
+List `SOURCES.md` once at the top level of the website TOC with
+`searchable: false`. Set `search.sources` to false in the site checker.
+Use stable repository URLs for files that the site does not publish.
+Keep explicit print article lists independent of the website TOC.
+
+The `rendered` capability inserts `python3 scripts/verify_rendered.py`
+after HTML generation in both build and check. Set `checkPwa` explicitly
+for these profiles to indicate whether check also installs offline assets.
+Build always installs them. The shared site check runs last.

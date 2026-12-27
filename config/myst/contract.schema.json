@@ -8,6 +8,22 @@
       "additionalProperties": false,
       "required": ["version", "toolsVersion", "template", "packageManager", "engines", "pins", "requiredScripts", "commands", "themeColor", "files"],
       "properties": {
+        "transition": {
+          "type": "object", "additionalProperties": false,
+          "required": ["from", "owner", "reviewDate", "previous"],
+          "properties": {
+            "from": {"$ref": "#/properties/baseline/properties/version"},
+            "owner": {"type": "string", "minLength": 1},
+            "reviewDate": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+            "previous": {
+              "type": "object", "minProperties": 1,
+              "additionalProperties": {
+                "type": "object", "minProperties": 1,
+                "additionalProperties": {"$ref": "#/$defs/hash"}
+              }
+            }
+          }
+        },
         "previousTools": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/hash"}},
         "toolsVersion": {"$ref": "#/properties/baseline/properties/version"},
         "version": {"pattern": "^[0-9]+[.][0-9]+[.][0-9]+$", "type": "string"},
@@ -65,6 +81,7 @@
           "hiddenPages": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "requiredAssets": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "assetOnly": {"type": "boolean"},
+          "checkPwa": {"type": "boolean"},
           "siteCheck": {"type": "boolean"},
           "webPhotos": {"type": "boolean"},
           "pip": {"type": "boolean"},

@@ -1,31 +1,31 @@
-# MyST inventory v2.1.0
+# MyST inventory v2.2.0
 
 Local source snapshot. Review counts include harmless file differences. Alt findings are candidates for editorial inspection. Builds were not measured.
 
 | Book | Pages | Alt | Errors | Review | Migrations | Capabilities |
 |---|---:|---:|---:|---:|---:|---|
 | opiniatedMystmdBookTemplate | 4/4 | 0 | 0 | 0 | 0 | pwa |
-| atomicPhysicsForEveryone | 15/15 | 0 | 0 | 0 | 0 | pwa |
+| atomicPhysicsForEveryone | 16/16 | 0 | 0 | 0 | 0 | pwa |
 | beginningStatistics | 21/21 | 0 | 0 | 0 | 0 | pwa, rendered |
-| dynamicsTextbook | 28/28 | 0 | 0 | 0 | 0 | pwa |
-| energyAndHumanAmbitions | 33/33 | 0 | 0 | 0 | 0 | pwa |
+| dynamicsTextbook | 29/29 | 0 | 0 | 0 | 0 | pwa |
+| energyAndHumanAmbitions | 34/34 | 0 | 0 | 0 | 0 | pwa |
 | generalChemistry | 38/38 | 0 | 0 | 0 | 0 | pwa, rendered |
 | generalOrganicBiologicalChemistry | 29/29 | 0 | 0 | 0 | 0 | pwa, rendered |
-| introductoryChemistry | 118/118 | 0 | 0 | 0 | 0 | pwa |
-| modernClassicalMechanics | 38/38 | 0 | 0 | 0 | 0 | docx, execution, pdf, pwa |
-| modernPhysics | 19/19 | 0 | 0 | 0 | 0 | animations, docx, h5p, pdf, pwa |
-| modernPhysicsLab | 21/21 | 0 | 0 | 0 | 0 | pwa |
-| musicTheory | 126/126 | 0 | 0 | 0 | 0 | audio, pwa |
-| opticsTextbook | 32/32 | 0 | 0 | 0 | 0 | docx, pdf, pwa |
-| physicsOfMusic | 21/21 | 0 | 0 | 0 | 0 | animations, audio, docx, h5p, notation, pdf, pwa |
-| physicsOfWaves | 17/17 | 0 | 0 | 0 | 0 | pwa |
-| principlesOfMechanics | 12/12 | 0 | 0 | 0 | 0 | pwa |
-| quantumComputingForTheQuantumCurious | 11/11 | 0 | 0 | 0 | 0 | pdf, pwa |
-| quantumMechanics | 13/13 | 0 | 0 | 0 | 0 | animations, docx, h5p, pdf, pwa |
-| thermodynamics | 25/25 | 0 | 0 | 0 | 0 | pwa |
-| understandingMusicTheory | 48/48 | 0 | 0 | 0 | 0 | notation, pwa |
-| universityPhysicsIClassicalMechanics | 15/15 | 0 | 0 | 0 | 0 | pwa |
-| variationalPrinciples | 25/25 | 0 | 0 | 0 | 0 | pwa |
+| introductoryChemistry | 119/119 | 0 | 0 | 0 | 0 | pwa |
+| modernClassicalMechanics | 39/39 | 0 | 0 | 0 | 0 | docx, execution, pdf, pwa |
+| modernPhysics | 20/20 | 0 | 0 | 0 | 0 | animations, docx, h5p, pdf, pwa |
+| modernPhysicsLab | 22/22 | 0 | 0 | 0 | 0 | pwa |
+| musicTheory | 127/127 | 0 | 0 | 0 | 0 | audio, pwa |
+| opticsTextbook | 33/33 | 0 | 0 | 0 | 0 | docx, pdf, pwa |
+| physicsOfMusic | 22/22 | 0 | 0 | 0 | 0 | animations, audio, docx, h5p, notation, pdf, pwa |
+| physicsOfWaves | 18/18 | 0 | 0 | 0 | 0 | pwa |
+| principlesOfMechanics | 13/13 | 0 | 0 | 0 | 0 | pwa |
+| quantumComputingForTheQuantumCurious | 12/12 | 0 | 0 | 0 | 0 | pdf, pwa |
+| quantumMechanics | 14/14 | 0 | 0 | 0 | 0 | animations, docx, h5p, pdf, pwa |
+| thermodynamics | 26/26 | 0 | 0 | 0 | 0 | pwa |
+| understandingMusicTheory | 49/49 | 0 | 0 | 0 | 0 | notation, pwa |
+| universityPhysicsIClassicalMechanics | 16/16 | 0 | 0 | 0 | 0 | pwa |
+| variationalPrinciples | 26/26 | 0 | 0 | 0 | 0 | pwa |
 
 ## Editorial coverage
 
@@ -74,8 +74,6 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## beginningStatistics
 
-- Recognized variation in `build — Validate rendered HTML after MyST builds.`
-- Recognized variation in `check — Validate rendered HTML after MyST builds.`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Stylesheet `css/custom.css`
 - deploy inputs `[{"build-command": "npm run check", "output-dir": "_build/html"}]`
@@ -103,8 +101,6 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## generalChemistry
 
-- Recognized variation in `build — Validate rendered HTML after MyST builds.`
-- Recognized variation in `check — Validate rendered HTML after MyST builds.`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
@@ -118,8 +114,6 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## generalOrganicBiologicalChemistry
 
-- Recognized variation in `build — Validate rendered HTML after MyST builds.`
-- Recognized variation in `check — Validate rendered HTML after MyST builds.`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Stylesheet `css/custom.css`
 - deploy inputs `[{"build-command": "npm run check", "output-dir": "_build/html"}]`
@@ -173,7 +167,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Stylesheet `css/custom.css`
 - deploy inputs `[{"build-command": "npm run check", "output-dir": "_build/html", "post-build-command": "node scripts/setup-pwa.mjs"}]`
 - Presentation gap recorded by the book
-> Experiments use `{exercise}` directives and do not attach a hidden `{solution}` dropdown. Solution markup is deferred.
+> Experiment 5 includes a worked prediction with a dropdown solution. Keep assessed lab answers in the instructor notes. Regenerate the comparison panels with `python3 scripts/slit-comparison.py`.
 
 - Verification runs `node scripts/verify-book.mjs`
 

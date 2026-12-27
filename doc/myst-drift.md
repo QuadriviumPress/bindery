@@ -55,7 +55,7 @@ repository. Use `--json` for full details.
 
 | Condition | CI result |
 |---|---|
-| Contract error, missing TOC target or pending managed migration | Fail |
+| Contract error, missing TOC target or migration outside a reviewed transition | Fail |
 | Missing image description detected by the audit or unclosed figure | Fail |
 | Explicit solution without a matching exercise label | Fail |
 | Weak or truncated description, visible solution, other review item | Request review without failing |
@@ -312,3 +312,34 @@ book before registering a profile. Keep the rationale in the book's
 `AGENTS.md` as well. Bindery's unit tests validate the
 [schema](../config/myst/contract.schema.json) and catalog coverage without
 requiring any sibling checkouts.
+
+## Staged releases
+
+Contract 2.2 uses the optional `transition` in the baseline while navigation
+moves from 2.1 to 2.2. Its `previous` map records SHA-256 hashes of the
+reviewed old files in each checkout. For navigation these are `myst.yml`,
+`scripts/site-check.json` and `SOURCES.md`. Update them together. The template
+and individual books can move independently. The new state must satisfy
+the normal checks. For a managed migration, list every pending path for
+that book, including lockfiles if applicable, and keep the normal migration
+rules. Test the starter separately. The CSS migration uses Bindery's
+canonical stylesheet even while the starter is on the old version.
+
+1. Record the prior version, owner and review date. Test both releases,
+   a partial migration within one book and a rollback. A matching previous
+   set moves only the listed changes to review in CI. Unrelated failures
+   still block. The review date flags overdue work without shutting down
+   deployments.
+2. Land compatibility in Bindery first. Update the starter, pilot books and
+   remaining books in separate changes. Use `scripts/quire myst status`
+   for pending books. The diff command reports manual navigation updates
+   separately from patches. Sync never rewrites credits or book YAML.
+3. Review the weekly CI summaries for pending books. To roll back, restore
+   the complete prior set for the affected book. Once all default branches
+   pass without pending notices, remove the transition and rerun self-check.
+   Never refresh old hashes simply to clear an unexpected difference.
+
+The weekly browser tests exercise the new header even during rollout.
+Build with `BASE_URL=/NAME` and run `npm run myst:browser -- --pages --book NAME`
+from Bindery. The tests activate home and credits with Enter, check browser
+history and inspect the catalogue URL at 320 and 1280 pixels.

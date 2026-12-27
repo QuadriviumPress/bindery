@@ -52,11 +52,15 @@ class DriftTest(unittest.TestCase):
   open_access: true
   toc:
     - file: index.md
+    - {file: SOURCES.md, searchable: false}
   error_rules:
     - {rule: link-resolves, severity: ignore, keys: ['{http,https}://**']}
     - {rule: doi-link-valid, severity: ignore}
 site:
   template: book-theme
+  nav:
+    - {title: Book catalogue, url: https://quadriviumpress.github.io/}
+    - {title: Sources & Attribution, url: /sources}
   options: {style: css/custom.css}
 """)
         for file in (".nvmrc", ".node-version"):
@@ -68,6 +72,76 @@ site:
 
     def git(self, *args):
         subprocess.run(["git", "-C", self.book, *args], check=True, capture_output=True)
+
+    def test_transition_requires_complete_set_and_keeps_editorial_gate(self):
+        style = self.book / drift.STYLE
+        current = style.read_bytes()
+        old = b"/* old */\n" + drift.END_STYLE
+        style.write_bytes(old)
+        self.base["files"][drift.STYLE]["previous"] = [drift.sha(old)]
+        self.base["transition"] = {
+            "from": "2.0.0", "owner": "press", "reviewDate": "2000-01-01",
+            "previous": {"book": {drift.STYLE: drift.sha(old), drift.DEPLOY: drift.sha(b"legacy")}},
+        }
+        status, output = self.ci()
+        self.assertEqual(status, 0)
+        self.assertIn("OVERDUE", output)
+        self.assertIn("-legacy", drift.sync(self.book, self.ref, self.audit()))
+        style.write_bytes(current)
+        self.assertEqual(self.ci()[0], 1)  # mixed release
+        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
+        self.assertEqual(self.ci()[0], 0)
+        self.target.write_bytes(b"legacy")
+        style.write_bytes(old)
+        self.assertEqual(self.ci()[0], 0)  # rollback
+        (self.book / "index.md").write_text(":::{figure} x.png\n:::\n")
+        self.assertEqual(self.ci()[0], 1)
+        (self.book / "index.md").write_text("sample")
+        style.write_bytes(old + b"unknown")
+        self.assertEqual(self.ci()[0], 1)
+        style.write_bytes(old)
+        del self.base["transition"]
+        self.assertEqual(self.ci()[0], 1)
+
+    def test_navigation_transition_and_unknown_edits(self):
+        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
+        config = self.book / "myst.yml"
+        current = config.read_text()
+        old = current.replace("url: /sources", "url: /SOURCES")
+        config.write_text(old)
+        (self.book / "scripts/site-check.json").write_text("{}")
+        previous = {name: drift.sha((self.book / name).read_bytes())
+                    for name in ("SOURCES.md", "myst.yml", "scripts/site-check.json")}
+        self.base["transition"] = {"from": "2.1.0", "owner": "press", "reviewDate": "2027-01-31",
+                                   "previous": {"book": previous}}
+        self.assertEqual(self.ci()[0], 0)
+        self.assertIn("Pending 2.1.0", self.ci()[1])
+        for change in (old + "# edit", current.replace("style:", "logo_url: /, style:"),
+                       current.replace("searchable: false", "searchable: true"),
+                       current.replace("Book catalogue", "Library")):
+            config.write_text(change)
+            self.assertEqual(self.ci()[0], 1)
+        config.write_text(current)
+        self.assertEqual(self.ci()[0], 0)
+        self.assertNotIn("Pending", self.ci()[1])
+
+    def test_rendered_commands_are_exact(self):
+        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
+        self.profile.update(capabilities=["pwa", "rendered"], checkPwa=True)
+        (self.book / "scripts/verify_rendered.py").touch()
+        path = self.book / "package.json"
+        package = json.loads(path.read_text())
+        expected = drift.commands(self.base, self.profile)
+        package["scripts"].update(expected)
+        path.write_text(json.dumps(package))
+        self.assertFalse(self.audit()["errors"])
+        parts = expected["build"].split(" && ")
+        for invalid in (parts[:1] + parts[2:], parts + parts[1:2], parts[::-1]):
+            package["scripts"]["build"] = " && ".join(invalid)
+            path.write_text(json.dumps(package))
+            self.assertIn("package.json build", str(self.audit()["errors"]))
+        self.profile["checkPwa"] = False
+        self.assertTrue(drift.commands(self.base, self.profile)["check"].endswith("verify_rendered.py"))
 
     def test_optional_site_tools(self):
         checker = self.book / "scripts/check-site.mjs"
@@ -83,7 +157,7 @@ site:
                         {"search": {"ch": False}}, {"required": ["a"], "typo": 1}):
             site.write_text(json.dumps(invalid))
             self.assertIn("scripts/site-check.json", "\n".join(self.audit()["errors"]))
-        site.write_text('{"search":{"ch":true}}')
+        site.write_text('{"search":{"ch":true,"sources":false}}')
         package = self.book / "package.json"
         data = json.loads(package.read_text())
         for key in ("build", "check"):
@@ -295,12 +369,12 @@ site:
         self.profile.update(siteCheck=True, hiddenPages=["answers"], requiredAssets=["audio/player.js"])
         self.profile["exceptions"] = {"start": {"expected": self.base["commands"]["start"], "reason": "obsolete"}}
         site = self.book / "scripts/site-check.json"
-        site.write_text('{"search":{"ch":true}}')
+        site.write_text('{"search":{"ch":true,"sources":false}}')
         row = self.audit()
         self.assertIn("answers", str(row["errors"]))
         self.assertIn("audio/player.js", str(row["errors"]))
         self.assertIn("redundant start", str(row["review"]))
-        site.write_text('{"search":{"ch":true,"answers":false},"required":["audio/player.js"],"staticDirs":["audio"]}')
+        site.write_text('{"search":{"ch":true,"answers":false,"sources":false},"required":["audio/player.js"],"staticDirs":["audio"]}')
         self.assertNotIn("scripts/site-check.json", str(self.audit()["errors"]))
 
     def test_reviewed_pins_require_consistent_lock(self):
@@ -361,7 +435,7 @@ site:
 
     def test_managed_site_checker_can_migrate(self):
         self.profile["siteCheck"] = True
-        (self.book / "scripts/site-check.json").write_text('{"search":{"intro":true}}')
+        (self.book / "scripts/site-check.json").write_text('{"search":{"intro":true,"sources":false}}')
         package = self.book / "package.json"
         data = json.loads(package.read_text())
         for key in ("build", "check"):

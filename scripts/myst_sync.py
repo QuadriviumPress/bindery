@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 import subprocess
+import sys
 
 from lib.myst_sync import apply, plan, preview
 from myst_drift import HOME, ci_report, collect, contract, targets
@@ -34,6 +35,8 @@ def main():
     try:
         for row in rows:
             name = row["book"]
+            if row.get("transition") and not row["changes"]:
+                print(f"{name}: {row['transition']} (manual navigation update)", file=sys.stderr)
             if row["changes"] and (not args.book or name == args.book):
                 updates.update(plan(root / name, reference, row, base, profiles[name]))
         if args.action == "diff" or args.dry_run:

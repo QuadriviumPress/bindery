@@ -12,16 +12,6 @@
       "pwa",
       "rendered"
     ],
-    "exceptions": {
-      "build": {
-        "expected": "myst build --html && python3 scripts/verify_rendered.py && node scripts/setup-pwa.mjs",
-        "reason": "Validate rendered HTML after MyST builds."
-      },
-      "check": {
-        "expected": "npm run verify && myst build --html --strict --check-links && python3 scripts/verify_rendered.py && node scripts/setup-pwa.mjs",
-        "reason": "Validate rendered HTML after MyST builds."
-      }
-    },
     "workflows": {
       "deploy": {
         "pre-build-command": null,
@@ -35,7 +25,8 @@
       "sources",
       "image-credits",
       "figure-audit"
-    ]
+    ],
+    "checkPwa": true
   },
   "dynamicsTextbook": {
     "capabilities": [
@@ -67,16 +58,6 @@
       "pwa",
       "rendered"
     ],
-    "exceptions": {
-      "build": {
-        "expected": "myst build --html && python3 scripts/verify_rendered.py && node scripts/setup-pwa.mjs",
-        "reason": "Validate rendered HTML after MyST builds."
-      },
-      "check": {
-        "expected": "npm run verify && myst build --html --strict --check-links && python3 scripts/verify_rendered.py",
-        "reason": "Validate rendered HTML after MyST builds."
-      }
-    },
     "pip": true,
     "workflows": {
       "deploy": {
@@ -89,23 +70,14 @@
       "license",
       "art-and-photo-credits",
       "sources"
-    ]
+    ],
+    "checkPwa": false
   },
   "generalOrganicBiologicalChemistry": {
     "capabilities": [
       "pwa",
       "rendered"
     ],
-    "exceptions": {
-      "build": {
-        "expected": "myst build --html && python3 scripts/verify_rendered.py && node scripts/setup-pwa.mjs",
-        "reason": "Validate rendered HTML after MyST builds."
-      },
-      "check": {
-        "expected": "npm run verify && myst build --html --strict --check-links && python3 scripts/verify_rendered.py && node scripts/setup-pwa.mjs",
-        "reason": "Validate rendered HTML after MyST builds."
-      }
-    },
     "workflows": {
       "deploy": {
         "pre-build-command": null,
@@ -119,7 +91,8 @@
       "sources",
       "image-credits",
       "figure-audit"
-    ]
+    ],
+    "checkPwa": true
   },
   "introductoryChemistry": {
     "capabilities": [
