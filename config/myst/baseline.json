@@ -1,5 +1,6 @@
 {
-  "version": "1.7.0",
+  "version": "2.0.0",
+  "toolsVersion": "2.0.0",
   "template": "opiniatedMystmdBookTemplate",
   "packageManager": "npm@11.20.0",
   "engines": {
@@ -7,8 +8,12 @@
     "npm": ">=11 <12"
   },
   "previousPins": {
-    "mystmd": ["1.12.0"],
-    "sharp": ["0.35.5"]
+    "mystmd": [
+      "1.12.0"
+    ],
+    "sharp": [
+      "0.35.5"
+    ]
   },
   "pins": {
     "mystmd": "1.15.0",
@@ -47,7 +52,7 @@
       "ownership": "parameterized"
     },
     "scripts/setup-pwa.mjs": {
-      "sha256": "1739a7d17bd0d34f6d70227648be8eac396bf21be70015a45ca694f94968fd7f",
+      "sha256": "aa083a4e2ae6f95b8d5e3281648b8bf2b22e846dcfcaa0a3efffe0d3f02b6a36",
       "ownership": "parameterized",
       "previous": [
         "2b7f435eb2a8117960926c921c585bdd49b9d35ae83a386f61eda9c368a28d24",
@@ -95,17 +100,17 @@
     },
     "scripts/verify-myst.mjs": {
       "ownership": "parameterized",
-      "sha256": "cf38bc94965e18f78e4650c9fc404310fa665b893a2a62692446728ff2d640b2"
+      "sha256": "edda29d451131159858a3dbb7fc97c596207445d8337b63e2145a131947412ba"
     },
     "scripts/check-site.mjs": {
       "ownership": "managed",
       "feature": "siteCheck",
-      "sha256": "f538c2f02c488069a62a4ad232cd4128ba521acbf3243d80a382fcad784f2a72"
+      "sha256": "73ace2969ac469fd05ef89af8d9e61dbcfceb018f25719b3e4614cc5703d5754"
     },
     "scripts/web-photos.mjs": {
       "ownership": "managed",
       "feature": "webPhotos",
-      "sha256": "e8618c69198ce1702b3acd9fec8cd3f3dfd5d861f8f46dac57009886a00fa043"
+      "sha256": "bab048e16ade0435bde24ab8d366dae707bd1e352067d3c89d0bf2c66450778c"
     }
   }
 }

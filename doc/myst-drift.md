@@ -165,7 +165,7 @@ provide a populated npm cache. Review transitive dependency changes.
 For CI, deployment, Dependabot, shared tools and reading styles, register
 the exact old digest in the file's `previous` list. Include each reviewed
 profile variant. Replacements use the current template and book profile.
-Local CSS after the shared marker, custom installers and manuscripts stay
+Local CSS after the shared marker and manuscripts stay
 local. A second preview should be empty. The lower-level
 `python3 scripts/myst_drift.py --book musicTheory --write` remains available.
 
@@ -177,21 +177,48 @@ the profile uses `assetOnly` for a site checked through required assets.
 Keep each profile's `hiddenPages` set to false in the search map.
 List each `requiredAssets` path in `required` and cover its stable URL
 through `staticDirs` or `staticFiles`. The build checks the actual files
-and search index. Redundant command and PWA exceptions appear for review.
+and search index. Redundant command exceptions appear for review.
 
 ## Shared verifier and offline tools
 
-The starter holds the canonical `scripts/verify-myst.mjs`, `scripts/setup-pwa.mjs`,
-`pwa/service-worker.js` and `pwa/offline.html`. Books commit standalone
-copies. Run `npm run verify` in any book without a Bindery checkout.
-A local JavaScript verifier can import `root` and `pages` from the common
-module. Other books run it before their existing verification commands.
+Version 2.0 keeps the [npm package source](../packages/myst-tools) in
+Bindery. Each book installs `@quadriviumpress/myst-tools` from a local
+`vendor/myst-tools.tgz` with an exact version and integrity in the lockfile.
+A standalone checkout needs only `npm ci`. No private registry is required.
+The drift audit checks every packed file against source, compares each
+book archive byte for byte and verifies the manifest and lock entries.
 
-The renderer applies theme colors to the installer and offline page,
-enables H5P cleanup only for H5P books and keeps each installed cache's
-slug and version. The worker revalidates online and retains successful
-responses for offline reading. Optics keeps its own installer, worker,
-offline page and YAML library. Its profile records exact file digests.
+The thin scripts in the starter preserve existing commands and exports.
+Book verifiers can still import `root` and `pages` from `./verify-myst.mjs`.
+The common installer consumes local assets and the theme color and H5P
+settings in the generated adapter. The package contains the canonical worker,
+offline page and reading styles. Their book copies support standalone builds
+and book-specific cache identities, colors and local CSS. Optics uses the
+same installer and scoped worker with its blue theme and existing artwork.
+
+### Composing a book profile
+
+Every book inherits `standard` in [capabilities.json](../packages/myst-tools/capabilities.json).
+The audit combines it with all entries in the book's `capabilities` array.
+Each adds checks for dependencies, files, directories, scripts, verification
+steps, command flags or reusable workflow inputs. A vertical bar lists
+alternatives within a requirement, such as `build:pdf|pdf`. For example,
+`["pwa", "pdf", "docx", "execution"]` adds offline assets, both export
+commands, execution flags and the deployment kernel. Missing requirements
+fail CI even if the source inventory still detects that capability.
+
+### Releasing a package update
+
+1. Save the previous digest with `sha256sum config/myst/myst-tools.tgz`.
+   Add that reviewed digest to `previousTools` in the baseline.
+2. Edit the package, bump its version and set the same `toolsVersion` in
+   the baseline. Update contract and template fingerprints when changing
+   materialized assets or adapters.
+3. Run `bash scripts/pack-myst-tools.sh` and review `scripts/quire myst diff`.
+   The preview shows the binary digest change and npm lockfile diff.
+4. Run `scripts/quire myst sync`, then `npm ci` in affected checkouts.
+   Check the fleet with `scripts/quire myst verify` and exercise the tools
+   as described below. Commit the archive with each book's lockfile.
 
 Before changing a starter file, save the fleet JSON report. Review the
 old `files[path].sha256` values for that file and add approved ones to
@@ -204,7 +231,7 @@ Also run the books' own verification suites for specialized features.
 ## Reading styles and layout checks
 
 MyST ships one stylesheet per site. Each book starts its configured stylesheet
-with [reading.css](../config/myst/reading.css), including the end marker.
+with [reading.css](../packages/myst-tools/reading.css), including the end marker.
 Place local rules below the marker. Set `--book-accent` on `:root` to choose a
 book color. The default path is `css/custom.css`. A profile can set
 `stylesheet` to the existing plugin or book stylesheet instead.
@@ -280,8 +307,7 @@ write implementation and tests.
 [profiles.json](../config/myst/profiles.json) has one entry per active MyST
 book. Capabilities describe detectable build commands and asset directories.
 A profile can specify a theme color and narrow exceptions with an exact
-expected command or PWA script digest and a reason. The value `absent` covers
-an alternative installer. Compare detected capabilities with the actual
+expected command and a reason. Compare detected capabilities with the actual
 book before registering a profile. Keep the rationale in the book's
 `AGENTS.md` as well. Bindery's unit tests validate the
 [schema](../config/myst/contract.schema.json) and catalog coverage without

@@ -17,7 +17,7 @@ def exercise(book, profile, base):
         for path in (WORKER, OFFLINE, ".github/workflows/ci.yml", ".github/workflows/deploy.yml"):
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(book / path, root / path)
-        installer = "scripts/build/install-pwa-assets.js" if "customPwa" in profile else PWA
+        installer = PWA
         (root / installer).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(book / installer, root / installer)
         config = """project:
@@ -49,8 +49,6 @@ def exercise(book, profile, base):
         run(VERIFY)
         (root / "myst.yml").write_text(config.replace("chapter.md", "./index.md"))
         run(VERIFY, "Duplicate TOC file")
-        if "customPwa" in profile:
-            return
         (root / "myst.yml").write_text(config)
         (root / "images").mkdir()
         for logo in ("logo.svg", "logo.png"):
@@ -90,4 +88,4 @@ if __name__ == "__main__":
     base, profiles = contract()
     for name, profile in {base["template"]: {"capabilities": ["pwa"]}, **profiles}.items():
         exercise(args.root.resolve() / name, profile, base)
-        print(name, "verifier only" if "customPwa" in profile else "verifier and PWA passed")
+        print(name, "verifier and PWA passed")

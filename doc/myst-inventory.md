@@ -1,4 +1,4 @@
-# MyST inventory v1.7.0
+# MyST inventory v2.0.0
 
 Local source snapshot. Review counts include harmless file differences. Alt findings are candidates for editorial inspection. Builds were not measured.
 
@@ -187,10 +187,9 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## opticsTextbook
 
-- Recognized variation in `build — Copy exports and inject scripts before the custom PWA installer.`
+- Recognized variation in `build — Copy exports and inject optics scripts before installing the shared PWA.`
 - Recognized variation in `.github/workflows/ci.yml matches book profile`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
-- Recognized variation in `pwa — Use the custom npm setup-pwa installer.`
 - Stylesheet `css/custom.css`
 - ci inputs `[{"build-command": "npm run check", "run-tests": false}]`
 - deploy inputs `[{"build-command": "bash scripts/deploy-site.sh && node scripts/check-site.mjs", "node-options": "--max-old-space-size=8192", "output-dir": "_build/html", "pre-build-command": "npm run verify", "setup-typst": true, "timeout-minutes": 45}]`

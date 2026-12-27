@@ -16,6 +16,7 @@ from lib import myst_sync
 class DriftTest(unittest.TestCase):
     def setUp(self):
         self.base, self.profiles = drift.contract()
+        self.base.pop("toolsVersion")  # Minimal fixtures exercise individual drift rules.
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
@@ -121,16 +122,12 @@ site:
             drift.sync(self.book, self.ref, self.audit(), True)
         self.assertEqual(self.target.read_bytes(), b"legacy")
 
-    def test_branding_and_exception_are_exact(self):
+    def test_branding_is_exact(self):
         self.profile["themeColor"] = "#abcdef"
         path = self.book / drift.PWA
         path.write_text("theme #abcdef")
         self.assertEqual(self.audit()["errors"], [])
         path.write_text("custom")
-        self.assertTrue(self.audit()["errors"])
-        self.profile["exceptions"] = {"pwa": {"expected": drift.sha(b"custom"), "reason": "Custom icons"}}
-        self.assertEqual(self.audit()["errors"], [])
-        path.write_text("unknown")
         self.assertTrue(self.audit()["errors"])
 
     def test_capability_loss_and_stale_lock(self):

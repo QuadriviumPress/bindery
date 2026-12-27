@@ -37,6 +37,7 @@ See the [MyST fleet inventory](doc/myst-inventory.md) and [drift audit guide](do
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | Deploys `docs/index.html` to `quadriviumpress.github.io/bindery` |
 | [`scripts/`](scripts/) | Catalog query/clone/compliance/pages-generation tooling -- see below |
 | [`doc/codex-proofread.md`](doc/codex-proofread.md) | Fleet-wide Codex spelling/typo pass (`scripts/codex-proofread.sh`) |
+| [`packages/myst-tools/`](packages/myst-tools/) | Shared npm package and [capability requirements](doc/myst-drift.md#composing-a-book-profile) for MyST books |
 | [`config/`](config/) | Canonical Dependabot and Claude-settings templates |
 | [`structure/repos.json`](structure/repos.json) | Machine-readable catalog of org repositories |
 | [`structure/repos.schema.json`](structure/repos.schema.json) | JSON Schema for the catalog (`schemaVersion` 1.1.0) |

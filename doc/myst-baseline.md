@@ -29,8 +29,7 @@ Optional keys may follow, only in this order: `dependencies`, `keywords`,
 `repository`, `bugs`, `homepage`, `overrides`. Name every optional key in
 `AGENTS.md`.
 
-`mystmd` is an exact `devDependencies` pin at `1.15.0`. When the book uses
-them, `sharp` stays at `0.35.6` and `yaml` at `2.9.1`. The shared optional packages `fflate`, `jsdom` and `vexflow` also use exact pins from the contract. DevDependency order is
+`mystmd` is an exact `devDependencies` pin at `1.15.0`. The [shared package](myst-drift.md#shared-verifier-and-offline-tools) requires `sharp` at `0.35.6` and `yaml` at `2.9.1` in each book. The shared optional packages `fflate`, `jsdom` and `vexflow` also use exact pins from the contract. DevDependency order is
 `mystmd`, `sharp`, `yaml`, then any other packages alphabetically.
 
 The Node major in `.nvmrc` and `.node-version` matches the engine floor

@@ -9,6 +9,7 @@ import subprocess
 import jsonschema
 import yaml
 
+from lib.myst_package import RULES, SOURCE, VENDOR, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib.myst_tools import PWA, TOOLS, VERIFY, render_tool
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
@@ -27,6 +28,15 @@ def contract():
     base = load(CONFIG / "baseline.json")
     profiles = load(CONFIG / "profiles.json")
     jsonschema.validate({"baseline": base, "profiles": profiles}, load(CONFIG / "contract.schema.json"))
+    verify_package(base)
+    for path in ("pwa/offline.html", "pwa/service-worker.js"):
+        if sha((SOURCE / path).read_bytes()) != base["files"][path]["sha256"]:
+            raise ValueError(f"Update the shared {path} fingerprint")
+    for name, profile in profiles.items():
+        if not profile.get("siteCheck") or "pwa" not in profile["capabilities"]:
+            raise ValueError(f"{name} must enable the standard site checks and offline assets")
+        if set(profile["capabilities"]) - RULES.keys():
+            raise ValueError(f"{name} uses an undefined capability")
     names = {r["name"] for r in load(HOME / "structure/repos.json")["repos"]
              if r.get("isBook") and r.get("format") == "myst" and r["status"] == "active"}
     if names != set(profiles):
@@ -74,6 +84,11 @@ def audit(book, base, profile, reference):
     pkg = load(book / "package.json")
     scripts = pkg["scripts"]
     lock = load(book / "package-lock.json")["packages"]
+    if "toolsVersion" in base:
+        errors.extend(requirements(book, profile, pkg))
+        if package_status(book, pkg, lock, base.get("previousTools", [])) == "migration":
+            changes.append(VENDOR)
+            files[VENDOR] = dict(status="migration", sha256=sha((book / VENDOR).read_bytes()))
     compare("package.json", "private", pkg.get("private"), True)
     expected = {key: base[key] for key in ("packageManager", "engines")}
     actual = {key: pkg.get(key) for key in expected}
@@ -105,7 +120,7 @@ def audit(book, base, profile, reference):
             compare("package.json", key, dev.get(key), pin)
             compare("package-lock.json", key, lock[""].get("devDependencies", {}).get(key), pin)
             compare("package-lock.json", key, lock.get("node_modules/" + key, {}).get("version"), pin)
-    if upgrades or toolchain:
+    if upgrades or toolchain or VENDOR in changes:
         for path in ("package.json", "package-lock.json"):
             changes.append(path)
             files[path] = dict(status="migration", sha256=sha((book / path).read_bytes()))
@@ -211,19 +226,13 @@ def audit(book, base, profile, reference):
                 status = "profile"
                 if actual == expected:
                     accepted.append(f"{path} matches book profile")
-        if path in profile.get("customPwa", {}):
-            expected = profile["customPwa"][path]
-            status = "custom"
-        elif path == PWA and "pwa" in exceptions:
-            expected = override("pwa", expected)
-            status = "exception"
-        elif path in TOOLS and book != reference:
+        if path in TOOLS and book != reference:
             source = (reference / path).read_text()
             expected = sha(render_tool(path, source, base, profile).encode())
             if expected != spec["sha256"]:
                 status = "profile"
         if actual != expected:
-            if (book != reference and status not in ("custom", "exception")
+            if (book != reference
                     and (path in TOOLS or path in WORKFLOWS or path == DEPENDABOT or spec["ownership"] == "managed")
                     and actual in spec.get("previous", [])):
                 status = "migration"
@@ -238,9 +247,6 @@ def audit(book, base, profile, reference):
                 status = "review"
                 review.append(path)
         files[path] = dict(status=status, sha256=actual, expected=expected)
-    if "customPwa" in profile:
-        path = "scripts/build/install-pwa-assets.js"
-        compare(path, "custom installer", sha((book / path).read_bytes()), profile["customPwa"][path])
     workflows = {}
     for kind in ("ci", "deploy"):
         path = f".github/workflows/{kind}.yml"

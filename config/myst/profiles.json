@@ -222,12 +222,8 @@
     ],
     "exceptions": {
       "build": {
-        "expected": "myst build --html && npm run copy-exports && npm run inject-scripts && npm run setup-pwa",
-        "reason": "Copy exports and inject scripts before the custom PWA installer."
-      },
-      "pwa": {
-        "expected": "absent",
-        "reason": "Use the custom npm setup-pwa installer."
+        "expected": "myst build --html && npm run copy-exports && npm run inject-scripts && node scripts/setup-pwa.mjs",
+        "reason": "Copy exports and inject optics scripts before installing the shared PWA."
       }
     },
     "workflows": {
@@ -241,13 +237,9 @@
         "node-options": "--max-old-space-size=8192"
       }
     },
-    "customPwa": {
-      "pwa/offline.html": "541b8ebc51dbf6d7a1ff600c6ad7a95c8267f2e78ca18a52f6d4fbd798802848",
-      "pwa/service-worker.js": "ffe0a17da9e26912f52363a33a414d54268355666acf873f2d25ad5e22848974",
-      "scripts/build/install-pwa-assets.js": "b65d52250e23b76c18f092d3ca6d4e909e781a2cf438e932303bb2f03415936f"
-    },
     "siteCheck": true,
-    "webPhotos": true
+    "webPhotos": true,
+    "themeColor": "#1e40af"
   },
   "physicsOfMusic": {
     "capabilities": [

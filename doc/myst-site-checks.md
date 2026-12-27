@@ -1,14 +1,13 @@
 # MyST site checks and web photographs
 
-The 1.4 starter runs the site checker after both strict builds and PWA setup.
-All active MyST books have adopted both tools. New profiles opt in individually. The scripts run from the book root without
-a Bindery checkout.
+The 2.0 starter includes the [shared package](myst-drift.md#shared-verifier-and-offline-tools).
+All current MyST books run site checks. Photo conversion is optional.
 
 ## Adopt the site checker
 
 1. Copy `scripts/check-site.mjs` from the starter. Create
    `scripts/site-check.json` with the settings appropriate for the book.
-   An empty object enables just the public file check.
+   Include a searchable page or the required assets for an asset-only profile.
 2. Append ` && node scripts/check-site.mjs` to both npm commands, `build`
    and `check`. Include it in any deployment command that bypasses them.
 3. Set `siteCheck` to true in the book's [profile](../config/myst/profiles.json).

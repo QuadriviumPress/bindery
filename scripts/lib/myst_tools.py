@@ -19,7 +19,4 @@ def render_tool(path, source, base, profile):
                             source, flags=re.M)
         if "cacheVersion" in profile:
             source = source.replace("const VERSION = 'v1';", f"const VERSION = '{profile['cacheVersion']}';")
-    if path == VERIFY and "customPwa" in profile:
-        source = source.replace("import YAML from 'yaml'", "import * as YAML from 'js-yaml'").replace("YAML.parse(", "YAML.load(")
-        source = source.replace("scripts/setup-pwa.mjs", "scripts/build/install-pwa-assets.js")
     return source

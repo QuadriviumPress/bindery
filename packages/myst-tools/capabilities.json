@@ -1,0 +1,22 @@
+{
+  "standard": {
+    "dependencies": ["mystmd", "sharp", "yaml"],
+    "scripts": ["start", "build", "check", "verify"],
+    "files": ["scripts/check-site.mjs", "scripts/site-check.json", "scripts/verify-myst.mjs"],
+    "steps": {"check": ["npm run verify", "node scripts/check-site.mjs"], "build": ["node scripts/check-site.mjs"]}
+  },
+  "pwa": {"files": ["pwa/service-worker.js", "pwa/offline.html", "scripts/setup-pwa.mjs"], "steps": {"build": ["node scripts/setup-pwa.mjs"]}},
+  "animations": {"files": ["animations/lib/animlib.js"], "scripts": ["check:project"], "steps": {"verify": ["npm run check:project"]}},
+  "h5p": {
+    "dependencies": ["fflate"],
+    "scripts": ["h5p:prepare", "prebuild"],
+    "files": ["h5p/embed.html", "scripts/prepare-h5p.mjs"],
+    "steps": {"verify": ["npm run h5p:prepare"], "prebuild": ["npm run h5p:prepare"]}
+  },
+  "pdf": {"scripts": ["build:pdf|pdf"]},
+  "docx": {"scripts": ["build:docx|docx"]},
+  "execution": {"workflow": {"deploy": {"install-ipykernel": true}}, "flags": {"build": "--execute", "check": "--execute"}},
+  "audio": {"directories": ["audio|assets/audio"]},
+  "notation": {"dependencies": ["vexflow"], "scripts": ["notation:check", "notation:render"]},
+  "rendered": {"files": ["scripts/verify_rendered.py"], "steps": {"build": ["python3 scripts/verify_rendered.py"], "check": ["python3 scripts/verify_rendered.py"]}}
+}
