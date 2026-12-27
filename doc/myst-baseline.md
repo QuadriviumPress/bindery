@@ -107,3 +107,34 @@ The template sample chapters are the copy to imitate. Migrate existing chapters
 in batches using the [editorial review](myst-drift.md#editorial-review).
 Preserve numbering, working references, answer visibility and attribution.
 Each book’s **Presentation gap** section records its remaining differences.
+
+## Publishing with baseline 2.1
+
+CI and deployment install a checksum-verified book theme from the shared
+package after npm installation. For the same local build, start in a fresh
+book checkout and run the following commands.
+
+```sh
+npm ci
+bash node_modules/@quadriviumpress/myst-tools/install-theme.sh
+npm run build
+```
+
+The installer refuses to replace a different cached theme. Move that
+theme aside before switching revisions. Weekly fleet health deliberately
+builds with upstream book-theme on a fresh runner and checks the hydrated
+site. Review those results before advancing the revision and SHA-256 in
+`packages/myst-tools/install-theme.sh`. Repack and synchronize the shared
+package together with its version and baseline.
+
+Modern Classical Mechanics limits execution to four concurrent notebooks.
+CI and deployment cache only `_build/execute`. The key includes the runner
+OS, installed Python packages, Python and Node versions, package lock,
+MyST configuration, content, scripts and data. Extend the key if a notebook
+starts reading new inputs outside these paths. Weekly builds execute from
+scratch. Check both the rendered outputs and the cache messages after changes.
+
+Keep `--strict --check-links` for local link failures. MyST still makes HTTP
+requests when warnings are suppressed. Weekly fleet health also reports
+external links in a separate Lychee job with a read-only token. Review its
+summary for broken URLs, redirects and sites that block automated requests.

@@ -12,6 +12,8 @@
     "staticDirs": {"$ref": "#/$defs/paths"},
     "staticFiles": {"$ref": "#/$defs/paths"},
     "required": {"$ref": "#/$defs/paths"},
+    "maxWebBytes": {"type": "integer", "minimum": 1},
+    "maxExportBytes": {"type": "integer", "minimum": 1},
     "maxBytes": {"type": "integer", "minimum": 1}
   },
   "$defs": {

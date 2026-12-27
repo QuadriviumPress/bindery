@@ -60,3 +60,19 @@ A converted textbook may keep the source's problem markup when changing it
 would rewrite the source's pedagogy. That exception belongs in the book's
 `AGENTS.md` under **Presentation gap**, not in a one-off directive invented
 for a single chapter.
+
+## Predictions and comparisons
+
+Ask students to predict a specific outcome in a `{card}` with the class
+`qp-prediction`. State which variables stay fixed. Put the evidence below it.
+For paired diagrams, place a responsive `{grid}` inside a single labeled
+`{figure}`. Give each panel meaningful alt text and use the shared caption
+to explain scale, units and normalization. Follow the comparison with a
+short transfer problem and a labeled dropdown solution. See the starter's
+second chapter and Modern Physics Lab experiment 5. Check the narrow layout
+and any print editions. Keep assessed answers outside student builds.
+
+For standalone chapter PDFs, use a unique export ID for each chapter and
+reference it from that page's `downloads`. MyST resolves IDs across the book.
+Check the filename on at least two different chapter pages and verify that
+unavailable downloads disappear in a build without exports.

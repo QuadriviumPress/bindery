@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       books: ${{ steps.list.outputs.books }}
+      myst: ${{ steps.list.outputs.myst }}
     steps:
       - uses: actions/checkout@v7
       - id: list
@@ -25,6 +26,7 @@ jobs:
             {name, format, installCommand: (.build.installCommand // "npm ci"),
              buildCommand: (.build.buildCommand // "npm run build")}]' structure/repos.json)"
           echo "books=$books" >> "$GITHUB_OUTPUT"
+          echo "myst=$(jq -c '[.[] | select(.format == "myst")]' <<< "$books")" >> "$GITHUB_OUTPUT"
 
   build:
     needs: matrix
@@ -166,3 +168,26 @@ jobs:
           path: qp-screens
           if-no-files-found: ignore
           retention-days: 14
+
+  external-links:
+    needs: matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        book: ${{ fromJson(needs.matrix.outputs.myst) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: QuadriviumPress/${{ matrix.book.name }}
+          persist-credentials: false
+      - name: Report external links separately from build failures
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
+        with:
+          args: >-
+            --no-progress --scheme https --scheme http --exclude-all-private
+            --max-concurrency 4 --max-retries 1 --timeout 15 './**/*.md'
+          fail: false
+          failIfEmpty: false

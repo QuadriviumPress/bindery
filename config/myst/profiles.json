@@ -84,7 +84,12 @@
       }
     },
     "siteCheck": true,
-    "webPhotos": true
+    "webPhotos": true,
+    "hiddenPages": [
+      "license",
+      "art-and-photo-credits",
+      "sources"
+    ]
   },
   "generalOrganicBiologicalChemistry": {
     "capabilities": [
@@ -136,11 +141,11 @@
     ],
     "exceptions": {
       "build": {
-        "expected": "myst build --html --execute --strict && node scripts/setup-pwa.mjs",
+        "expected": "myst build --html --execute --execute-parallel 4 --strict && node scripts/setup-pwa.mjs",
         "reason": "Execute notebooks during the strict build."
       },
       "check": {
-        "expected": "npm run verify && myst build --html --execute --strict --check-links && node scripts/setup-pwa.mjs",
+        "expected": "npm run verify && myst build --html --execute --execute-parallel 4 --strict --check-links && node scripts/setup-pwa.mjs",
         "reason": "Execute notebooks during the strict build."
       }
     },
@@ -186,7 +191,10 @@
       "animations/lib/animlib.js",
       "h5p/embed.html"
     ],
-    "assetOnly": true
+    "assetOnly": true,
+    "hiddenPages": [
+      "appendix-teaching-guide"
+    ]
   },
   "modernPhysicsLab": {
     "capabilities": [
@@ -283,6 +291,9 @@
       "animations/lib/animlib.js",
       "h5p/embed.html",
       "audio-player.html"
+    ],
+    "hiddenPages": [
+      "appendix-teaching-guide"
     ]
   },
   "physicsOfWaves": {

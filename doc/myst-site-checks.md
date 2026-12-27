@@ -1,6 +1,6 @@
 # MyST site checks and web photographs
 
-The 2.0 starter includes the [shared package](myst-drift.md#shared-verifier-and-offline-tools).
+The 2.1 starter includes the [shared package](myst-drift.md#shared-verifier-and-offline-tools).
 All current MyST books run site checks. Photo conversion is optional.
 
 ## Adopt the site checker
@@ -22,7 +22,8 @@ For example, a book with animations and a separate answer key could use
 {
   "staticDirs": ["animations"],
   "required": ["animations/lib/animlib.js"],
-  "maxBytes": 100000000,
+  "maxWebBytes": 40000000,
+  "maxExportBytes": 100000000,
   "search": {"introduction": true, "answer-key": false}
 }
 ```
@@ -35,8 +36,16 @@ Use `staticFiles` for individual root files such as the Physics of Music audio p
 Modern Physics uses directory checks for animations and H5P, whose duplicate build copy
 is removed by its installer. Hidden H5P development files and language
 templates omitted by the theme are skipped. Required paths must be listed,
-present and nonempty. A budget covers manifest files once per deployed path,
-including available exports. It excludes theme files outside the manifest.
+present and nonempty. The checker counts each deployed path once. PDF, DOCX and EPUB files
+in the manifest or under the published `exports/` directory count toward
+`maxExportBytes`. Other manifest files count toward `maxWebBytes`.
+The optional `maxBytes` still limits the sum. Theme bundles outside the
+manifest are excluded. A budget measures published files, not page traffic.
+
+For new books, measure a clean build with representative exports. The initial
+web limits allow 25 percent growth rounded up to a decimal megabyte.
+Export limits allow for editions that are available only in deployment.
+Review large changes before raising either limit.
 Incremental builds can retain stale files. The service worker caches visited
 resources, so this check cannot establish what a particular device has cached.
 

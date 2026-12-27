@@ -1,10 +1,10 @@
 // Run from the book root after MyST renders HTML. Configuration stays local.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = '_build/html';
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
-const { search = {}, staticDirs = [], staticFiles = [], required = [], maxBytes } = json('scripts/site-check.json');
+const { search = {}, staticDirs = [], staticFiles = [], required = [], maxWebBytes, maxExportBytes, maxBytes } = json('scripts/site-check.json');
 // Some book-theme builds keep the manifest in site/ and publish to _public/.
 const assetDir = existsSync(join(root, '_public')) ? '_public' : 'build';
 const assets = json(assetDir === '_public' ? '_build/site/public.json' : join(root, 'public.json'));
@@ -19,6 +19,14 @@ function size(file) {
 
 const published = new Set();
 let bytes = 0;
+let exportBytes = 0;
+function count(file) {
+  if (published.has(file)) return;
+  const length = size(file);
+  if (/\.(pdf|docx|epub)$/i.test(file)) exportBytes += length;
+  published.add(file);
+  bytes += length;
+}
 for (const entry of assets) {
   const name = entry.replace(/^\//, '');
   // The theme omits these hidden H5P development files and language templates.
@@ -26,8 +34,20 @@ for (const entry of assets) {
   // Embedded activities depend on stable URLs, even when a build/ copy exists.
   const stable = staticFiles.includes(name) || staticDirs.some(dir => name.startsWith(dir + '/'));
   const file = stable ? name : assetDir + '/' + name;
-  if (!published.has(file)) bytes += size(file);
-  published.add(file);
+  count(file);
+}
+// Optics also publishes stable download URLs outside the manifest.
+if (existsSync(join(root, 'exports'))) {
+  for (const entry of readdirSync(join(root, 'exports'), { recursive: true })) {
+    if (/\.(pdf|docx|epub)$/i.test(entry)) count(join('exports', entry));
+  }
+}
+const webBytes = bytes - exportBytes;
+console.log(`Web assets: ${webBytes} bytes. Downloads: ${exportBytes} bytes.`);
+for (const [name, actual, limit] of [['web', webBytes, maxWebBytes], ['export', exportBytes, maxExportBytes]]) {
+  if (limit !== undefined && actual > limit) {
+    throw new Error(`${name} assets exceed ${limit} bytes: ${actual}. Check a clean build for stale files.`);
+  }
 }
 for (const file of required) {
   if (!published.has(file) || !size(file)) throw new Error('Missing or empty public asset: ' + file);

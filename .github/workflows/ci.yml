@@ -108,6 +108,24 @@ jobs:
         if: steps.detect.outputs.has_node == 'true'
         run: echo "${GITHUB_WORKSPACE}/node_modules/.bin" >> "$GITHUB_PATH"
 
+      - name: Install reviewed MyST book theme
+        if: hashFiles('myst.yml', 'myst.yaml') != '' && hashFiles('node_modules/@quadriviumpress/myst-tools/install-theme.sh') != ''
+        run: bash node_modules/@quadriviumpress/myst-tools/install-theme.sh
+
+      - name: Fingerprint notebook environment
+        if: github.event.repository.name == 'modernClassicalMechanics'
+        id: execution
+        run: |
+          digest=$( { python --version; python -m pip freeze | sort; node --version; } | sha256sum | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Cache MyST notebook outputs
+        if: steps.execution.outputs.digest != ''
+        uses: actions/cache@v6
+        with:
+          path: _build/execute
+          key: myst-execute-v1-${{ runner.os }}-${{ steps.execution.outputs.digest }}-${{ hashFiles('package-lock.json', 'myst.yml', 'content/**', 'data/**', 'scripts/**', '*.py') }}
+
       - name: Run shared MyST verification independently of book wrappers
         if: hashFiles('scripts/verify-myst.mjs') != ''
         run: node scripts/verify-myst.mjs

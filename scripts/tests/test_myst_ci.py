@@ -74,7 +74,10 @@ class MystCiTests(unittest.TestCase):
             output = Path(tmp) / "matrix"
             subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=HOME, check=True,
                            env={**os.environ, "GITHUB_OUTPUT": str(output)})
-            books = json.loads(output.read_text().removeprefix("books="))
+            outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
+            books = json.loads(outputs["books"])
+            self.assertEqual(json.loads(outputs["myst"]), [b for b in books if b["format"] == "myst"])
+            self.assertIn("outputs.myst", jobs["external-links"]["strategy"]["matrix"]["book"])
         catalog = json.loads((HOME / "structure/repos.json").read_text())["repos"]
         active = {r["name"] for r in catalog if r["status"] == "active" and r["isBook"]}
         template = json.loads((HOME / "config/myst/baseline.json").read_text())["template"]

@@ -1,4 +1,4 @@
-# MyST inventory v2.0.0
+# MyST inventory v2.1.0
 
 Local source snapshot. Review counts include harmless file differences. Alt findings are candidates for editorial inspection. Builds were not measured.
 
@@ -43,7 +43,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 | introductoryChemistry | 84 | 82 | 99 | 99 | 84 | 0 |
 | modernClassicalMechanics | — | 10 | 8 | — | 3 | 0 |
 | modernPhysics | 14 | 14 | 14 | 14 | 14 | 0 |
-| modernPhysicsLab | 14 | — | 14 | — | — | 0 |
+| modernPhysicsLab | 14 | — | 14 | 1 | — | 0 |
 | musicTheory | — | 4 | 3 | — | 1 | 0 |
 | opticsTextbook | 1 | 9 | 17 | 6 | 12 | 0 |
 | physicsOfMusic | 15 | 15 | 15 | 15 | 15 | 0 |
