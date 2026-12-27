@@ -105,6 +105,8 @@ Lab and Understanding Music Theory. Record added CI time before expanding.
 
 ## 5. Make recurring learning activities familiar
 
+For the fleet-wide reader navigation changes, see the [MyST book alignment plan](myst-book-alignment-plan.md).
+
 **Editorial pilot, staged by book.** The [inventory](myst-inventory.md)
 recognizes selected headings and directives. A missing match can reflect
 terminology, page purpose or a different teaching approach.
