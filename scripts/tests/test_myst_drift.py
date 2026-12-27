@@ -6,9 +6,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import myst_drift as drift
+from lib import myst_sync
 
 
 class DriftTest(unittest.TestCase):
@@ -75,7 +77,12 @@ site:
         for missing in ("scripts/check-site.mjs", "scripts/site-check.json", "package.json build", "package.json check"):
             self.assertIn(missing, errors)
         checker.write_bytes((self.ref / "scripts/check-site.mjs").read_bytes())
-        (self.book / "scripts/site-check.json").write_text("{}")
+        site = self.book / "scripts/site-check.json"
+        for invalid in ({}, {"search": {"ch": 1}}, {"required": ["../bad"]},
+                        {"search": {"ch": False}}, {"required": ["a"], "typo": 1}):
+            site.write_text(json.dumps(invalid))
+            self.assertIn("scripts/site-check.json", "\n".join(self.audit()["errors"]))
+        site.write_text('{"search":{"ch":true}}')
         package = self.book / "package.json"
         data = json.loads(package.read_text())
         for key in ("build", "check"):
@@ -286,3 +293,86 @@ site:
         self.assertEqual(status, 0)
         self.assertIn("Review index.md:2 figure-weak-alt", summary)
         self.assertIn("Review index.md:7 Check visibility", summary)
+
+    def test_site_coverage_and_redundant_exception(self):
+        self.profile.update(siteCheck=True, hiddenPages=["answers"], requiredAssets=["audio/player.js"])
+        self.profile["exceptions"] = {"start": {"expected": self.base["commands"]["start"], "reason": "obsolete"}}
+        site = self.book / "scripts/site-check.json"
+        site.write_text('{"search":{"ch":true}}')
+        row = self.audit()
+        self.assertIn("answers", str(row["errors"]))
+        self.assertIn("audio/player.js", str(row["errors"]))
+        self.assertIn("redundant start", str(row["review"]))
+        site.write_text('{"search":{"ch":true,"answers":false},"required":["audio/player.js"],"staticDirs":["audio"]}')
+        self.assertNotIn("scripts/site-check.json", str(self.audit()["errors"]))
+
+    def test_reviewed_pins_require_consistent_lock(self):
+        self.base["previousPins"] = {"mystmd": [self.base["pins"]["mystmd"]]}
+        self.base["pins"]["mystmd"] = "9.0.0"
+        row = self.audit()
+        self.assertFalse(row["errors"])
+        self.assertEqual(row["upgrades"], {"mystmd": "9.0.0"})
+        self.assertIn("package-lock.json", row["changes"])
+        lock = self.book / "package-lock.json"
+        data = json.loads(lock.read_text())
+        data["packages"]["node_modules/mystmd"]["version"] = "0.0.0"
+        lock.write_text(json.dumps(data))
+        self.assertIn("package-lock.json", str(self.audit()["errors"]))
+        self.base["previousPins"] = {}
+        self.assertIn("package.json mystmd", str(self.audit()["errors"]))
+
+    def test_reviewed_toolchain_requires_both_node_files(self):
+        self.base["previousToolchains"] = [{k: self.base[k] for k in ("engines", "packageManager")}]
+        self.base["engines"] = {"node": ">=28", "npm": ">=12"}
+        row = self.audit()
+        self.assertFalse(row["errors"])
+        for path in (".nvmrc", ".node-version", "package.json", "package-lock.json"):
+            self.assertIn(path, row["changes"])
+        (self.book / ".nvmrc").write_text("20")
+        self.assertIn(".nvmrc", str(self.audit()["errors"]))
+
+    def test_fleet_preflight_stops_before_first_write(self):
+        self.git("init")
+        self.git("add", ".")
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "fixture")
+        other = self.root / "other"
+        subprocess.run(["git", "clone", "-q", self.book, other], check=True)
+        (other / drift.DEPLOY).write_bytes(b"local work")
+        updates = {(book, drift.DEPLOY): ((book / drift.DEPLOY).read_bytes(), b"new")
+                   for book in (self.book, other)}
+        with self.assertRaisesRegex(ValueError, "dirty"):
+            drift.apply(updates)
+        self.assertEqual(self.target.read_bytes(), b"legacy")
+        self.assertEqual((other / drift.DEPLOY).read_bytes(), b"local work")
+
+    def test_failed_write_restores_prior_targets(self):
+        self.git("init")
+        self.git("add", ".")
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "fixture")
+        updates = {(self.book, name): ((self.book / name).read_bytes(), b"new")
+                   for name in (drift.DEPLOY, drift.PWA)}
+        replace = myst_sync.replace
+
+        def fail_second(path, data):
+            if path == self.book / drift.PWA:
+                raise OSError("write failed")
+            replace(path, data)
+
+        with patch.object(myst_sync, "replace", fail_second), self.assertRaisesRegex(OSError, "write failed"):
+            drift.apply(updates)
+        self.git("diff", "--exit-code")
+
+    def test_managed_site_checker_can_migrate(self):
+        self.profile["siteCheck"] = True
+        (self.book / "scripts/site-check.json").write_text('{"search":{"intro":true}}')
+        package = self.book / "package.json"
+        data = json.loads(package.read_text())
+        for key in ("build", "check"):
+            data["scripts"][key] += " && node scripts/check-site.mjs"
+        package.write_text(json.dumps(data))
+        name = "scripts/check-site.mjs"
+        self.base["files"][name]["previous"] = [drift.sha(b"old checker")]
+        (self.book / name).write_bytes(b"old checker")
+        row = self.audit()
+        self.assertIn(name, row["changes"])
+        self.assertIn("-old checker", drift.sync(self.book, self.ref, row, False, self.base, self.profile))

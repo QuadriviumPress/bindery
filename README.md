@@ -25,7 +25,7 @@ pointer-bump commits to keep in sync.
 
 ## Contents
 
-See the [MyST fleet inventory](doc/myst-inventory.md) and [drift audit guide](doc/myst-drift.md) for template comparisons and migration previews.
+See the [MyST fleet inventory](doc/myst-inventory.md) and [drift audit guide](doc/myst-drift.md) for template comparisons and migration previews. Run `scripts/quire myst status` from Bindery and [preview fleet updates](doc/myst-drift.md#synchronize-local-checkouts) with `scripts/quire myst diff`.
 
 | Path | Purpose |
 |---|---|
@@ -113,7 +113,7 @@ missing a README title or a documented content license, and **warns** (without f
 migration gaps -- not yet calling bindery's reusable `ci.yml`/`deploy.yml`, or a
 missing Node/npm pin -- since a repo with its own working CI still ships fine.
 Active MyST books and the template also run the [MyST drift check](doc/myst-drift.md#continuous-enforcement)
-in pull request CI and weekly compliance. It checks the versioned contract,
+in pull request CI, before deployment and in weekly compliance. Bindery self-check also runs the proposed contract against the published branches. It checks the versioned contract,
 managed files, missing alternative text and solution links. Run both checks
 locally from Bindery with the book and template alongside it.
 

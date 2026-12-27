@@ -42,11 +42,27 @@ class MystCiTests(unittest.TestCase):
             self.assertEqual(set(repos), active | {base["template"]})
             selected = {name for name in repos if run(select["run"], root, BOOK=name)["selected"] == "true"}
             self.assertEqual(selected, set(profiles) | {base["template"]})
+            steps = workflow("bindery-selfcheck.yml")["myst-catalog"]["steps"]
+            integration = next(step for step in steps if step.get("id") == "list")
+            self.assertEqual(set(json.loads(run(integration["run"], HOME)["books"])), selected)
 
     def test_audits_use_catalog_names_as_checkout_directories(self):
-        for file, job in (("ci.yml", "myst-drift"), ("shared-compliance-check.yml", "check")):
+        for file, job in (("ci.yml", "myst-drift"), ("deploy.yml", "myst-drift"),
+                          ("bindery-selfcheck.yml", "myst-integration"), ("shared-compliance-check.yml", "check")):
             steps = workflow(file)[job]["steps"]
             repo = next(s["with"]["repo"] for s in steps if s.get("uses") == ACTION)
             paths = [s["with"]["path"] for s in steps if s.get("uses", "").startswith("actions/checkout@")]
             self.assertIn("targets/" + repo, paths)
             self.assertIn("bindery", paths)
+
+    def test_deploy_gate_and_direct_verification(self):
+        deploy = workflow("deploy.yml")
+        self.assertEqual(deploy["build"]["needs"], "myst-drift")
+        self.assertEqual(deploy["deploy"]["needs"], "build")
+        self.assertEqual(deploy["myst-drift"]["permissions"], {"contents": "read"})
+        for name in ("ci.yml", "deploy.yml"):
+            steps = workflow(name)["build"]["steps"]
+            commands = [step.get("run") for step in steps]
+            direct = commands.index("node scripts/verify-myst.mjs")
+            self.assertLess(direct, commands.index("${{ inputs.build-command }}"))
+            self.assertGreater(direct, commands.index("${{ inputs.install-command || 'npm ci' }}"))

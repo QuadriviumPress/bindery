@@ -17,9 +17,15 @@ while [[ -L "$SOURCE" ]]; do
 done
 SCRIPT_DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
 
+if [[ ${1:-} == myst ]]; then
+  shift
+  exec python3 "$SCRIPT_DIR/myst_sync.py" "$@"
+fi
+
 usage() {
   cat <<'EOF'
 Usage: quire [filters] <git-args...>
+       quire myst {status,diff,sync,verify} [--book NAME] [--root PATH] [--dry-run]
 
 Run a git command in every catalog repo that exists locally beside bindery.
 

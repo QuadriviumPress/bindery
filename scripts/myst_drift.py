@@ -1,7 +1,5 @@
 """Compare local MyST books with the Bindery contract. Read-only by default."""
 import argparse
-import difflib
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -11,15 +9,13 @@ import subprocess
 import jsonschema
 import yaml
 
+from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib.myst_tools import PWA, TOOLS, VERIFY, render_tool
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
 
 HOME = Path(__file__).resolve().parents[1]
 CONFIG = HOME / "config/myst"
 inspect_book = runpy.run_path(str(HOME / "scripts/audit-myst-fleet.py"))["inspect_book"]
-STYLE = "css/custom.css"
-READING = CONFIG / "reading.css"
-END_STYLE = b"/* End QuadriviumPress reading styles. */\n"
 DEPLOY = ".github/workflows/deploy.yml"
 
 
@@ -35,6 +31,9 @@ def contract():
              if r.get("isBook") and r.get("format") == "myst" and r["status"] == "active"}
     if names != set(profiles):
         raise ValueError(f"Catalog/profile mismatch: {sorted(names.symmetric_difference(profiles))}")
+    for key, versions in base.get("previousPins", {}).items():
+        if key not in base["pins"] or base["pins"][key] in versions:
+            raise ValueError(f"Invalid previousPins entry for {key}")
     for path, kind in WORKFLOWS.items():
         workflow = yaml.load((HOME / path).read_text(), Loader=yaml.BaseLoader)
         inputs = workflow["on"]["workflow_call"]["inputs"]
@@ -50,8 +49,9 @@ def contract():
     return base, profiles
 
 
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
+def targets(base, profiles):
+    template = {"capabilities": ["pwa"], "siteCheck": True, "webPhotos": True, "hiddenPages": ["sources"]}
+    return {base["template"]: template, **profiles}
 
 
 def audit(book, base, profile, reference):
@@ -65,6 +65,8 @@ def audit(book, base, profile, reference):
 
     def override(key, default):
         if key in exceptions:
+            if exceptions[key]["expected"] == default:
+                review.append(f"Remove redundant {key} exception from profiles.json")
             accepted.append(f"{key} — {exceptions[key]['reason']}")
             return exceptions[key]["expected"]
         return default
@@ -72,20 +74,41 @@ def audit(book, base, profile, reference):
     pkg = load(book / "package.json")
     scripts = pkg["scripts"]
     lock = load(book / "package-lock.json")["packages"]
-    for field in ("packageManager", "engines", "private"):
-        compare("package.json", field, pkg.get(field), True if field == "private" else base[field])
-    major = base["engines"]["node"].removeprefix(">=")
+    compare("package.json", "private", pkg.get("private"), True)
+    expected = {key: base[key] for key in ("packageManager", "engines")}
+    actual = {key: pkg.get(key) for key in expected}
+    toolchain = {}
+    if actual != expected and actual in base.get("previousToolchains", []):
+        toolchain = expected
+        expected = actual
+        compare("package-lock.json", "engines", lock[""].get("engines"), actual["engines"])
+    for key, value in expected.items():
+        compare("package.json", key, pkg.get(key), value)
+    major = expected["engines"]["node"].removeprefix(">=")
     for path in (".nvmrc", ".node-version"):
-        compare(path, "Node major", (book / path).read_text().strip(), major)
+        data = (book / path).read_bytes()
+        compare(path, "Node major", data.decode().strip(), major)
+        if toolchain and major != base["engines"]["node"].removeprefix(">="):
+            changes.append(path)
+            files[path] = dict(status="migration", sha256=sha(data))
     compare(DEPENDABOT, "pip coverage", profile.get("pip", False), any(book.glob("requirements*.txt")))
     dev = pkg.get("devDependencies", {})
     first = [name for name in ("mystmd", "sharp", "yaml") if name in dev]
     compare("package.json", "devDependency order", list(dev), first + sorted(set(dev) - set(first)))
+    upgrades = {}
     for key, pin in base["pins"].items():
         if key == "mystmd" or key in dev or key in pkg.get("dependencies", {}):
+            current = dev.get(key)
+            if current != pin and current in base.get("previousPins", {}).get(key, []):
+                upgrades[key] = pin
+                pin = current  # Only migrate when both lockfile entries agree.
             compare("package.json", key, dev.get(key), pin)
             compare("package-lock.json", key, lock[""].get("devDependencies", {}).get(key), pin)
             compare("package-lock.json", key, lock.get("node_modules/" + key, {}).get("version"), pin)
+    if upgrades or toolchain:
+        for path in ("package.json", "package-lock.json"):
+            changes.append(path)
+            files[path] = dict(status="migration", sha256=sha((book / path).read_bytes()))
     for key in base["requiredScripts"]:
         if not isinstance(scripts.get(key), str) or not scripts[key].strip():
             errors.append(f"package.json missing script {key}")
@@ -105,8 +128,25 @@ def audit(book, base, profile, reference):
         if profile.get("siteCheck") and key in ("build", "check"):
             expected += " && node scripts/check-site.mjs"
         compare("package.json", key, scripts.get(key), expected)
-    if profile.get("siteCheck") and not (book / "scripts/site-check.json").is_file():
-        errors.append("Missing scripts/site-check.json")
+    if profile.get("siteCheck"):
+        try:
+            checks = load(book / "scripts/site-check.json")
+            jsonschema.validate(checks, load(CONFIG / "site-check.schema.json"))
+            search = checks.get("search", {})
+            if not any(search.values()) and not profile.get("assetOnly"):
+                errors.append("scripts/site-check.json needs a searchable page")
+            for slug in profile.get("hiddenPages", []):
+                compare("scripts/site-check.json", slug, search.get(slug), False)
+            for asset in profile.get("requiredAssets", []):
+                if asset not in checks.get("required", []):
+                    errors.append(f"scripts/site-check.json must require {asset}")
+                if asset not in checks.get("staticFiles", []) and not any(
+                        asset.startswith(d + "/") for d in checks.get("staticDirs", [])):
+                    errors.append(f"scripts/site-check.json needs a stable URL for {asset}")
+        except jsonschema.ValidationError as exc:
+            errors.append(f"scripts/site-check.json {exc.json_path}: {exc.message}")
+        except (OSError, ValueError) as exc:
+            errors.append(f"scripts/site-check.json: {exc}")
 
     config = yaml.safe_load((book / "myst.yml").read_text())
     project, site = config["project"], config["site"]
@@ -183,16 +223,14 @@ def audit(book, base, profile, reference):
             if expected != spec["sha256"]:
                 status = "profile"
         if actual != expected:
-            if (book != reference and path in TOOLS and status not in ("custom", "exception")
+            if (book != reference and status not in ("custom", "exception")
+                    and (path in TOOLS or path in WORKFLOWS or path == DEPENDABOT or spec["ownership"] == "managed")
                     and actual in spec.get("previous", [])):
                 status = "migration"
                 changes.append(path)
             elif book == reference or "feature" in spec or path in TOOLS or (actual == "absent" and path != "css/custom.css"):
                 status = "error"
                 errors.append(f"{path} expected {expected[:12]}, found {actual[:12]}")
-            elif spec["ownership"] == "managed" and actual in spec.get("previous", []) and expected == spec["sha256"]:
-                status = "migration"
-                changes.append(path)
             elif path in WORKFLOWS or path == DEPENDABOT:
                 status = "error"
                 errors.append(f"{path} differs from the template with declared profile inputs")
@@ -213,47 +251,16 @@ def audit(book, base, profile, reference):
         workflows[kind] = [job.get("with", {}) for job in jobs.values() if job.get("uses") == caller]
         if not workflows[kind]:
             errors.append(f"{path} missing {caller}")
-    return dict(book=book.name, errors=errors, review=review, accepted=accepted, changes=changes,
+    return dict(book=book.name, upgrades=upgrades, toolchain=toolchain, errors=errors, review=review, accepted=accepted, changes=changes,
                 files=files, workflow_inputs=workflows, presentation_gap=gap, capabilities=observed, scripts=scripts, style=site.get("options", {}).get("style"),
                 editorial=editorial)
 
 
 def sync(book, reference, result, write=False, base=None, profile=None):
-    """Preflight all files before updating any recognized previous versions."""
-    if not result["changes"] or result["errors"]:
-        raise ValueError(f"{book.name} has no safe migration")
-    updates, diffs = {}, []
-    for name in result["changes"]:
-        is_style = name == (profile or {}).get("stylesheet", STYLE)
-        if not is_style and name not in (*TOOLS, DEPLOY):
-            raise ValueError(f"Not a managed path: {name}")
-        path = book / name
-        if path.resolve() != path.absolute() or path.stat().st_nlink != 1:
-            raise ValueError(f"Refusing linked file {path}")
-        old = path.read_bytes()
-        if is_style:
-            new = READING.read_bytes() + old.partition(END_STYLE)[2]
-        else:
-            new = (reference / name).read_bytes()
-        if name in TOOLS:
-            new = render_tool(name, new.decode(), base, profile).encode()
-        record = result["files"][name]
-        if sha(old) != record["sha256"] or sha(new) != record["expected"]:
-            raise ValueError("Files changed since audit")
-        updates[path] = new
-        diffs.extend(difflib.unified_diff(old.decode().splitlines(True), new.decode().splitlines(True),
-                                         f"a/{book.name}/{name}", f"b/{book.name}/{name}"))
+    updates = plan(book, reference, result, base, profile)
     if write:
-        def git(*args):
-            return subprocess.check_output(["git", "-C", str(book), *args], text=True).strip()
-        if Path(git("rev-parse", "--show-toplevel")) != book.resolve():
-            raise ValueError(f"Not a repository root: {book}")
-        for name in result["changes"]:
-            if git("ls-files", "--", name) != name or git("status", "--porcelain", "--", name):
-                raise ValueError(f"Refusing dirty or untracked {name}")
-        for path, new in updates.items():
-            path.write_bytes(new)
-    return "".join(diffs)
+        apply(updates)
+    return preview(updates)
 
 
 def markdown(results, version):
@@ -329,6 +336,19 @@ def ci_report(results, version):
     return int(failed)
 
 
+def collect(reference, base, profiles, book=None):
+    results = []
+    for name, profile in profiles.items():
+        if book and name not in (book, reference.name):
+            continue
+        try:
+            row = audit(reference.parent / name, base, profile, reference)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError) as exc:
+            row = dict(book=name, errors=[str(exc)], changes=[], review=[], accepted=[])
+        results.append(row)
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=HOME.parent)
@@ -341,20 +361,12 @@ def main():
     args = parser.parse_args()
     base, profiles = contract()
     reference = args.root.resolve() / base["template"]
-    profiles = {reference.name: {"capabilities": ["pwa"], "siteCheck": True, "webPhotos": True}, **profiles}
+    profiles = targets(base, profiles)
     if args.book and args.book not in profiles:
         parser.error("Unknown book")
-    if args.write and (not args.book or args.book == reference.name):
-        parser.error("--write requires one active --book")
-    results = []
-    for name, profile in profiles.items():
-        if args.book and name not in (args.book, reference.name):
-            continue
-        try:
-            row = audit(reference.parent / name, base, profile, reference)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError) as exc:
-            row = dict(book=name, errors=[str(exc)], changes=[], review=[], accepted=[])
-        results.append(row)
+    if args.write and not args.book:
+        parser.error("--write requires one --book")
+    results = collect(reference, base, profiles, args.book)
     if args.ci:
         return ci_report(results, base["version"])
     errors = any(row["errors"] for row in results)
@@ -366,10 +378,10 @@ def main():
         if errors:
             parser.error(str([(r["book"], r["errors"]) for r in results if r["errors"]]))
         for row in results:
-            if row["changes"]:
+            if row["changes"] and (not args.write or row["book"] == args.book):
                 try:
                     print(sync(reference.parent / row["book"], reference, row, args.write, base, profiles[row["book"]]))
-                except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+                except (ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
                     parser.error(str(exc))
     else:
         markdown(results, base["version"])

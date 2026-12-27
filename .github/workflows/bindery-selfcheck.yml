@@ -13,6 +13,42 @@ permissions:
   contents: read
 
 jobs:
+  myst-catalog:
+    runs-on: ubuntu-latest
+    outputs:
+      books: ${{ steps.list.outputs.books }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          books=$(jq -c '[.repos[] | select(.format == "myst" and (.status == "template" or (.isBook and .status == "active"))) | .name]' structure/repos.json)
+          echo "books=$books" >> "$GITHUB_OUTPUT"
+
+  myst-integration:
+    needs: myst-catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        repo: ${{ fromJson(needs.myst-catalog.outputs.books) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: bindery
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: QuadriviumPress/${{ matrix.repo }}
+          path: targets/${{ matrix.repo }}
+          persist-credentials: false
+      - uses: ./bindery/.github/actions/myst-drift
+        with:
+          repo: ${{ matrix.repo }}
+
   selfcheck:
     runs-on: ubuntu-latest
     steps:

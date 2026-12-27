@@ -35,6 +35,12 @@ python3 scripts/myst_drift.py > doc/myst-inventory.tmp &&
 
 The [reusable CI workflow](../.github/workflows/ci.yml) runs a separate
 read-only **MyST drift** job on book pull requests and manual CI runs.
+The [deployment workflow](../.github/workflows/deploy.yml) requires that job
+before building a Pages artifact. Both builds run the shared Node verifier
+directly after installing dependencies, even when a book uses a wrapper.
+[Bindery self-check](../.github/workflows/bindery-selfcheck.yml) tests the
+proposed contract against the template and each active MyST book from their
+default branches. Those integration jobs only inspect book sources.
 [Weekly compliance](../.github/workflows/shared-compliance-check.yml) runs
 the same [action](../.github/actions/myst-drift/action.yml) every Monday at
 06:00 UTC and on demand. It checks the default branches even when a book
@@ -118,23 +124,60 @@ The audit compares full files, including comments and whitespace. It also
 checks both local Node version files, the reusable workflow defaults, and
 shared dependencies in the manifest and lockfile.
 
-## Apply a migration
+## Synchronize local checkouts
 
-The tool can update the Pages workflow, shared verifier, PWA installer,
-service worker, offline page and shared stylesheet section. It previews the whole fleet by default
-with `--dry-run`. Writes apply to one named book at a time.
+Version 1.5 added deployment checks, site configuration validation and fleet
+integration tests. Version 1.6 adds the following commands from Bindery.
 
 ```bash
-python3 scripts/myst_drift.py --book musicTheory --dry-run
-python3 scripts/myst_drift.py --book musicTheory --write
-git -C ../musicTheory diff -- .github/workflows/deploy.yml scripts/ pwa/
-python3 scripts/myst_drift.py --book musicTheory --check
+scripts/quire myst status
+scripts/quire myst diff
+scripts/quire myst sync --dry-run
+scripts/quire myst sync
+scripts/quire myst verify
 ```
 
-Every target must be tracked, clean and match a reviewed previous digest.
-The tool checks every target and rendered replacement before writing.
-A second preview should be empty. Custom callers, book-specific verifiers,
-package files, Optics PWA files, local CSS and manuscripts stay local.
+Use `--root PATH` for another directory of sibling checkouts. Add
+`--book musicTheory` to limit changes to one book. Its template is still
+audited. The template itself can receive dependency upgrades by name.
+
+- `status` lists infrastructure findings and exits nonzero for errors or pending migrations.
+- `diff` and `sync --dry-run` show the same proposed patch without writing to checkouts.
+- `sync` checks the entire selection before writing. A missing checkout,
+  unknown infrastructure change or inconsistent lock stops the batch.
+  Each target must be tracked, clean and unlinked. Changes elsewhere stay
+  local. The command reruns the source audit and leaves edits for review.
+  It never commits, pushes or installs into a book.
+- `verify` runs the same source and editorial audit as CI. Run
+  `npm ci` and `npm run check` in affected books to test builds separately.
+
+For a dependency rollout, update `pins` in the baseline and record reviewed
+old versions under `previousPins` by package. The manifest, lock root and
+installed-version record must agree on the previous version. Optional
+dependencies upgrade only where declared. For a Node/npm change, record
+the complete previous `packageManager` and `engines` pair as an object in
+`previousToolchains`. Update both reusable workflow defaults as well.
+Both Node version files must agree with the old major. Previews and writes
+regenerate affected locks with npm in temporary directories with lifecycle
+scripts disabled. Use the target npm version and allow registry access or
+provide a populated npm cache. Review transitive dependency changes.
+
+For CI, deployment, Dependabot, shared tools and reading styles, register
+the exact old digest in the file's `previous` list. Include each reviewed
+profile variant. Replacements use the current template and book profile.
+Local CSS after the shared marker, custom installers and manuscripts stay
+local. A second preview should be empty. The lower-level
+`python3 scripts/myst_drift.py --book musicTheory --write` remains available.
+
+## Site coverage
+
+The [site schema](../config/myst/site-check.schema.json) validates each
+enabled book's `scripts/site-check.json`. Include a searchable page unless
+the profile uses `assetOnly` for a site checked through required assets.
+Keep each profile's `hiddenPages` set to false in the search map.
+List each `requiredAssets` path in `required` and cover its stable URL
+through `staticDirs` or `staticFiles`. The build checks the actual files
+and search index. Redundant command and PWA exceptions appear for review.
 
 ## Shared verifier and offline tools
 

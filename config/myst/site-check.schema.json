@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "anyOf": [{"required": ["search"]}, {"required": ["required"]}],
+  "properties": {
+    "search": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": {"pattern": "^[A-Za-z0-9_-]+$"},
+      "additionalProperties": {"type": "boolean"}
+    },
+    "staticDirs": {"$ref": "#/$defs/paths"},
+    "staticFiles": {"$ref": "#/$defs/paths"},
+    "required": {"$ref": "#/$defs/paths"},
+    "maxBytes": {"type": "integer", "minimum": 1}
+  },
+  "$defs": {
+    "paths": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$"}
+    }
+  }
+}

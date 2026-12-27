@@ -29,7 +29,13 @@
       }
     },
     "siteCheck": true,
-    "webPhotos": true
+    "webPhotos": true,
+    "hiddenPages": [
+      "license",
+      "sources",
+      "image-credits",
+      "figure-audit"
+    ]
   },
   "dynamicsTextbook": {
     "capabilities": [
@@ -38,7 +44,11 @@
     "pip": true,
     "cacheSlug": "dynamics-textbook",
     "stylesheet": "styles/book.css",
-    "siteCheck": true
+    "siteCheck": true,
+    "hiddenPages": [
+      "app-c-solutions-to-problems",
+      "provenance"
+    ]
   },
   "energyAndHumanAmbitions": {
     "capabilities": [
@@ -46,7 +56,11 @@
     ],
     "cacheSlug": "energy-and-human-ambitions",
     "siteCheck": true,
-    "webPhotos": true
+    "webPhotos": true,
+    "hiddenPages": [
+      "image-attributions",
+      "app-c-selected-answers"
+    ]
   },
   "generalChemistry": {
     "capabilities": [
@@ -94,7 +108,13 @@
       }
     },
     "siteCheck": true,
-    "webPhotos": true
+    "webPhotos": true,
+    "hiddenPages": [
+      "license",
+      "sources",
+      "image-credits",
+      "figure-audit"
+    ]
   },
   "introductoryChemistry": {
     "capabilities": [
@@ -102,7 +122,10 @@
     ],
     "themeColor": "#1d6a4f",
     "siteCheck": true,
-    "webPhotos": true
+    "webPhotos": true,
+    "hiddenPages": [
+      "license"
+    ]
   },
   "modernClassicalMechanics": {
     "capabilities": [
@@ -158,7 +181,12 @@
     "cacheSlug": "modern-physics",
     "cacheVersion": "v2",
     "stylesheet": "plugins/simulation.css",
-    "siteCheck": true
+    "siteCheck": true,
+    "requiredAssets": [
+      "animations/lib/animlib.js",
+      "h5p/embed.html"
+    ],
+    "assetOnly": true
   },
   "modernPhysicsLab": {
     "capabilities": [
@@ -258,7 +286,12 @@
     "cacheSlug": "physics-of-music",
     "cacheVersion": "v2",
     "siteCheck": true,
-    "webPhotos": true
+    "webPhotos": true,
+    "requiredAssets": [
+      "animations/lib/animlib.js",
+      "h5p/embed.html",
+      "audio-player.html"
+    ]
   },
   "physicsOfWaves": {
     "capabilities": [
@@ -308,7 +341,11 @@
     "cacheSlug": "quantum-mechanics",
     "cacheVersion": "v2",
     "siteCheck": true,
-    "webPhotos": true
+    "webPhotos": true,
+    "requiredAssets": [
+      "animations/lib/animlib.js",
+      "h5p/embed.html"
+    ]
   },
   "thermodynamics": {
     "capabilities": [
