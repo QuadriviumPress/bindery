@@ -12,6 +12,12 @@
   "scripts": {
     "pages": "bash scripts/generate-pages-index.sh",
     "catalog:check": "bash scripts/check-repos-catalog.sh",
-    "repos": "bash scripts/list-repos.sh"
+    "repos": "bash scripts/list-repos.sh",
+    "myst:browser": "node scripts/test-myst-layout.cjs"
+  },
+  "devDependencies": {
+    "katex": "0.15.2",
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0"
   }
 }

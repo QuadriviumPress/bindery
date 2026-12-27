@@ -32,7 +32,7 @@ See the [MyST fleet inventory](doc/myst-inventory.md) and [drift audit guide](do
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Reusable CI workflow (auto-detects Node/Python, runs a caller-supplied build command) |
 | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | Reusable GitHub Pages deploy workflow (caller supplies `output-dir`) |
 | [`.github/workflows/shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml) | Weekly + on-demand audit of every active repo against `CONVENTIONS.md` |
-| [`.github/workflows/fleet-health.yml`](.github/workflows/fleet-health.yml) | Weekly build-health check of every active book, using its catalog build recipe |
+| [`.github/workflows/fleet-health.yml`](.github/workflows/fleet-health.yml) | Weekly builds and [MyST browser regression checks](doc/myst-drift.md#browser-regression-checks) for the books and template |
 | [`.github/workflows/bindery-selfcheck.yml`](.github/workflows/bindery-selfcheck.yml) | Validates bindery's own invariants: catalog schema, shell syntax, plugin manifest, Pages freshness |
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | Deploys `docs/index.html` to `quadriviumpress.github.io/bindery` |
 | [`scripts/`](scripts/) | Catalog query/clone/compliance/pages-generation tooling -- see below |

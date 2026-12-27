@@ -1,4 +1,4 @@
-# MyST inventory v1.6.0
+# MyST inventory v1.7.0
 
 Local source snapshot. Review counts include harmless file differences. Alt findings are candidates for editorial inspection. Builds were not measured.
 

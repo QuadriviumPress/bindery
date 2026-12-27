@@ -216,23 +216,56 @@ Preview and apply the changes with the migration commands above. Bindery
 preserves everything after the end marker byte for byte. An unknown prefix,
 missing marker or disconnected stylesheet fails the audit.
 
-Run the optional layout smoke test after building the template and all books
-with MyST HTML. Use Chromium and the same KaTeX release as the book
-theme. Different KaTeX CSS versions can break layout of the generated SVGs.
-Install test dependencies outside the book repositories.
+## Browser regression checks
+
+The [weekly build workflow](../.github/workflows/fleet-health.yml) runs
+the 1.7 Chromium checks after each MyST build, including the template.
+It uses the Pages repository prefix. A check-only build that omitted PWA
+installation gets the offline files before the browser starts.
+
+For a local run, build HTML with PWA assets in the book first. From Bindery
+use the following commands for a book built without a Pages prefix.
 
 ```bash
-tools=$(mktemp -d)
-npm install --prefix "$tools" playwright katex@0.15.2
-"$tools/node_modules/.bin/playwright" install chromium
-NODE_PATH="$tools/node_modules" node scripts/test-myst-layout.cjs
+npm ci --ignore-scripts
+./node_modules/.bin/playwright install chromium --only-shell
+npm run myst:browser -- --book modernPhysics --output /tmp/myst-reference
+npm run myst:browser -- --book modernPhysics --output /tmp/myst-current --baseline /tmp/myst-reference
 ```
 
-The test loads static chapter HTML and local styles from disk in Chromium.
-It checks a sample page per book and the template chapters at 320, 390,
-768 and 1280 pixels in both themes, and opens the template solution.
-It excludes JavaScript hydration and remote embeds. Check live interactions
-and print exports separately when changing their styles.
+Omit `--book` to test the entire local fleet, or pass a sibling checkout
+root as the positional argument. For a single build at a custom path, add
+`--book NAME --dir PATH_TO_HTML`. Add `--pages` for builds produced with
+`BASE_URL=/NAME`. The runner starts a temporary loopback origin per book
+so service workers can control navigations. It uses the pinned local
+KaTeX styles and fonts. Remote embeds are outside this test.
+
+The runner checks the first chapter or lab (otherwise the first article)
+and both template chapters in light and dark modes at 320, 390, 768 and
+1280 pixels. It checks page and element overflow, scrollable equations and
+tables, figure loading, captions and the reading palette. Screenshots cover
+the first 820 vertical pixels with dynamic frames, videos and canvases masked.
+Separate interaction checks follow a navigation link and a search result,
+toggle an available solution, operate a local animation and load a published
+H5P activity where present. A comment-only worker revision tests activation
+without changing files. Chromium then goes offline and checks a visited
+chapter and the fallback for an unvisited URL.
+
+### Reviewing visual changes
+
+The first successful run for a book seeds a GitHub Actions cache keyed by
+book, reference generation and browser lockfile hash. A cache miss (including
+eviction) creates a new reference and records that in the job summary.
+Compare runs in the same OS and browser environment. An RGB channel
+difference above 32 counts as a changed pixel. More than 2% changed pixels
+fails the comparison. Missing reference images also fail.
+
+Download the `reader-BOOK` artifact on initial capture or failure. A visual
+failure includes the current screenshot, a `.before.png` reference and a
+`.diff.png` highlighting changes in pink. Artifacts are retained for 14 days.
+For intentional changes, review the images, delete only that book's
+`myst-visual-v1-BOOK-…` cache and rerun Fleet build health. A failed
+comparison never replaces an existing reference.
 
 ## Maintain the contract
 

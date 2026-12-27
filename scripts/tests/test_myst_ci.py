@@ -66,3 +66,25 @@ class MystCiTests(unittest.TestCase):
             direct = commands.index("node scripts/verify-myst.mjs")
             self.assertLess(direct, commands.index("${{ inputs.build-command }}"))
             self.assertGreater(direct, commands.index("${{ inputs.install-command || 'npm ci' }}"))
+
+    def test_weekly_browser_coverage(self):
+        jobs = workflow("fleet-health.yml")
+        script = next(s["run"] for s in jobs["matrix"]["steps"] if s.get("id") == "list")
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "matrix"
+            subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=HOME, check=True,
+                           env={**os.environ, "GITHUB_OUTPUT": str(output)})
+            books = json.loads(output.read_text().removeprefix("books="))
+        catalog = json.loads((HOME / "structure/repos.json").read_text())["repos"]
+        active = {r["name"] for r in catalog if r["status"] == "active" and r["isBook"]}
+        template = json.loads((HOME / "config/myst/baseline.json").read_text())["template"]
+        profiles = json.loads((HOME / "config/myst/profiles.json").read_text())
+        self.assertEqual({b["name"] for b in books}, active | {template})
+        self.assertEqual({b["name"] for b in books if b["format"] == "myst"}, set(profiles) | {template})
+        self.assertTrue(all(b["installCommand"] and b["buildCommand"] for b in books))
+        steps = jobs["build"]["steps"]
+        browser = next(s for s in steps if "test-myst-layout.cjs" in s.get("run", ""))
+        self.assertEqual(browser["if"], "matrix.book.format == 'myst'")
+        self.assertLess(next(i for i, s in enumerate(steps) if s.get("name") == "Build"), steps.index(browser))
+        self.assertIn("--pages", browser["run"])
+        self.assertIn("--baseline", browser["run"])

@@ -20,7 +20,10 @@ jobs:
       - uses: actions/checkout@v7
       - id: list
         run: |
-          books="$(jq -c '[.repos[] | select(.status == "active" and .isBook == true) | {name, installCommand: .build.installCommand, buildCommand: .build.buildCommand}]' structure/repos.json)"
+          books="$(jq -c '[.repos[] |
+            select((.status == "active" and .isBook) or (.status == "template" and .format == "myst")) |
+            {name, format, installCommand: (.build.installCommand // "npm ci"),
+             buildCommand: (.build.buildCommand // "npm run build")}]' structure/repos.json)"
           echo "books=$books" >> "$GITHUB_OUTPUT"
 
   build:
@@ -35,6 +38,7 @@ jobs:
         with:
           repository: QuadriviumPress/${{ matrix.book.name }}
           submodules: recursive
+          persist-credentials: false
 
       # LaTeX books treat a missing figure toolchain as fatal in CI.
       # EPS converters need dvisvgm; TikZ books also need pdflatex.
@@ -95,5 +99,70 @@ jobs:
             echo "No update:vendor script."
           fi
 
+      - name: Set MyST Pages path
+        if: matrix.book.format == 'myst'
+        run: echo "BASE_URL=/${{ matrix.book.name }}" >> "$GITHUB_ENV"
+
       - name: Build
         run: ${{ matrix.book.buildCommand }}
+
+      - name: Finish offline assets for check-only recipes
+        if: matrix.book.format == 'myst' && matrix.book.buildCommand == 'npm run check'
+        run: |
+          if [[ ! -f _build/html/offline.html ]]; then
+            node scripts/setup-pwa.mjs
+            node scripts/check-site.mjs
+          fi
+
+      - uses: actions/checkout@v7
+        if: matrix.book.format == 'myst'
+        with:
+          path: qp-browser
+          persist-credentials: false
+
+      - name: Install pinned browser tools
+        if: matrix.book.format == 'myst'
+        working-directory: qp-browser
+        run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium --only-shell
+
+      - name: Restore visual reference
+        id: reference
+        if: matrix.book.format == 'myst'
+        uses: actions/cache/restore@v6
+        with:
+          path: qp-reference
+          key: myst-visual-v1-${{ matrix.book.name }}-${{ hashFiles('qp-browser/package-lock.json') }}
+
+      - name: Check hydrated reader, screenshots and offline access
+        if: matrix.book.format == 'myst'
+        timeout-minutes: 8
+        env:
+          HIT: ${{ steps.reference.outputs.cache-hit }}
+          BOOK: ${{ matrix.book.name }}
+        run: |
+          args=()
+          if [[ "$HIT" == true ]]; then
+            args+=(--baseline qp-reference)
+          else
+            echo "Creating initial visual reference for $BOOK" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          node qp-browser/scripts/test-myst-layout.cjs --book "$BOOK" --pages \
+            --dir _build/html --output qp-screens "${args[@]}"
+          if [[ "$HIT" != true ]]; then cp -r qp-screens qp-reference; fi
+
+      - name: Save first passing screenshots
+        if: matrix.book.format == 'myst' && steps.reference.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: qp-reference
+          key: ${{ steps.reference.outputs.cache-primary-key }}
+
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.book.format == 'myst' && (failure() || steps.reference.outputs.cache-hit != 'true')
+        with:
+          name: reader-${{ matrix.book.name }}
+          path: qp-screens
+          if-no-files-found: ignore
+          retention-days: 14
