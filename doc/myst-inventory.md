@@ -1,10 +1,10 @@
-# MyST inventory v1.3.0
+# MyST inventory v1.4.0
 
 Local source snapshot. Review counts include harmless file differences. Alt findings are candidates for editorial inspection. Builds were not measured.
 
 | Book | Pages | Alt | Errors | Review | Migrations | Capabilities |
 |---|---:|---:|---:|---:|---:|---|
-| opiniatedMystmdBookTemplate | 3/3 | 0 | 0 | 0 | 0 | pwa |
+| opiniatedMystmdBookTemplate | 4/4 | 0 | 0 | 0 | 0 | pwa |
 | atomicPhysicsForEveryone | 15/15 | 0 | 0 | 0 | 0 | pwa |
 | beginningStatistics | 21/21 | 0 | 0 | 0 | 0 | pwa, rendered |
 | dynamicsTextbook | 28/28 | 0 | 0 | 0 | 0 | pwa |
@@ -62,7 +62,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > The sample chapters demonstrate the target markup. There is no deferred gap in this starter.
 
-- Verification runs `node scripts/verify-book.mjs`
+- Verification runs `node scripts/verify-book.mjs && node --test tests/site.test.mjs`
 
 ## atomicPhysicsForEveryone
 
@@ -158,7 +158,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `plugins/simulation.css`
 - ci inputs `[{"build-command": "npm run check", "run-tests": false}]`
-- deploy inputs `[{"build-command": "myst build --html --check-links && node scripts/setup-pwa.mjs", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
+- deploy inputs `[{"build-command": "myst build --html --check-links && node scripts/setup-pwa.mjs && node scripts/check-site.mjs", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
 - Presentation gap recorded by the book
 > Learning objectives use titled `{note}` callouts. Problems use `{exercise}` with `{solution}` dropdowns.
 > Figure and equation labels use `chNN` as the chapter token. Exercise and solution labels
@@ -193,7 +193,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Recognized variation in `pwa — Use the custom npm setup-pwa installer.`
 - Stylesheet `css/custom.css`
 - ci inputs `[{"build-command": "npm run check", "run-tests": false}]`
-- deploy inputs `[{"build-command": "bash scripts/deploy-site.sh", "node-options": "--max-old-space-size=8192", "output-dir": "_build/html", "pre-build-command": "npm run verify", "setup-typst": true, "timeout-minutes": 45}]`
+- deploy inputs `[{"build-command": "bash scripts/deploy-site.sh && node scripts/check-site.mjs", "node-options": "--max-old-space-size=8192", "output-dir": "_build/html", "pre-build-command": "npm run verify", "setup-typst": true, "timeout-minutes": 45}]`
 - Presentation gap recorded by the book
 > Problems are bold `**Problem X.Y**` on child pages, as described in [`doc/STYLE_GUIDE.md`](https://github.com/QuadriviumPress/opticsTextbook/blob/main/doc/STYLE_GUIDE.md). Callouts already use `{note}`, `{important}`, `{tip}`, and `{warning}`. There is no `{exercise}` or `{solution}` directive. Rewriting problem sets is deferred.
 
@@ -209,7 +209,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
 - ci inputs `[{"build-command": "npm run check", "run-tests": false}]`
-- deploy inputs `[{"build-command": "node scripts/run-myst.mjs build --html --check-links && node scripts/setup-pwa.mjs", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
+- deploy inputs `[{"build-command": "node scripts/run-myst.mjs build --html --check-links && node scripts/setup-pwa.mjs && node scripts/check-site.mjs", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
 - Presentation gap recorded by the book
 > Problems already use `{exercise}` and `{solution}` dropdowns. Fences are colon-style (`:::`) and labels use hyphens (`ex-…`) rather than the backtick fences and `ex:` labels in the presentation skill. Fence and label alignment is deferred.
 
@@ -250,7 +250,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
 - ci inputs `[{"build-command": "npm run check", "run-tests": false}]`
-- deploy inputs `[{"build-command": "myst build --html --check-links && node scripts/setup-pwa.mjs", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
+- deploy inputs `[{"build-command": "myst build --html --check-links && node scripts/setup-pwa.mjs && node scripts/check-site.mjs", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
 - Presentation gap recorded by the book
 > Exercises are a plain numbered list under `## Exercises`, and partial answers use a `{dropdown}` titled Exercise N. The export plugin's `{exercise}` / `{solution}` rewrite is unused on purpose. Switching to those directives is deferred.
 

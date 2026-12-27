@@ -66,6 +66,25 @@ site:
     def git(self, *args):
         subprocess.run(["git", "-C", self.book, *args], check=True, capture_output=True)
 
+    def test_optional_site_tools(self):
+        checker = self.book / "scripts/check-site.mjs"
+        checker.unlink()
+        self.assertFalse(self.audit()["errors"])
+        self.profile.update(siteCheck=True, webPhotos=True)
+        errors = "\n".join(self.audit()["errors"])
+        for missing in ("scripts/check-site.mjs", "scripts/site-check.json", "package.json build", "package.json check"):
+            self.assertIn(missing, errors)
+        checker.write_bytes((self.ref / "scripts/check-site.mjs").read_bytes())
+        (self.book / "scripts/site-check.json").write_text("{}")
+        package = self.book / "package.json"
+        data = json.loads(package.read_text())
+        for key in ("build", "check"):
+            data["scripts"][key] += " && node scripts/check-site.mjs"
+        package.write_text(json.dumps(data))
+        self.assertFalse(self.audit()["errors"])
+        (self.book / "scripts/web-photos.mjs").write_text("changed")
+        self.assertIn("scripts/web-photos.mjs", "\n".join(self.audit()["errors"]))
+
     def test_deployment_migration(self):
         self.git("init")
         self.git("add", ".")

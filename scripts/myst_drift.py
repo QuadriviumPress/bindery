@@ -101,7 +101,12 @@ def audit(book, base, profile, reference):
         if scripts["test"] != "npm run check" and "npm test" not in scripts.get("verify", "").split(" && "):
             errors.append("package.json verify must run tests when CI skips the separate test step")
     for key, command in base["commands"].items():
-        compare("package.json", key, scripts.get(key), override(key, command))
+        expected = override(key, command)
+        if profile.get("siteCheck") and key in ("build", "check"):
+            expected += " && node scripts/check-site.mjs"
+        compare("package.json", key, scripts.get(key), expected)
+    if profile.get("siteCheck") and not (book / "scripts/site-check.json").is_file():
+        errors.append("Missing scripts/site-check.json")
 
     config = yaml.safe_load((book / "myst.yml").read_text())
     project, site = config["project"], config["site"]
@@ -137,6 +142,8 @@ def audit(book, base, profile, reference):
     style = profile.get("stylesheet", STYLE)
     compare("myst.yml", "site.options.style", site.get("options", {}).get("style"), style)
     for path, spec in base["files"].items():
+        if "feature" in spec and not profile.get(spec["feature"]):
+            continue
         if path == STYLE:
             original = (book / style).read_bytes()
             prefix, marker, local = original.partition(END_STYLE)
@@ -180,7 +187,7 @@ def audit(book, base, profile, reference):
                     and actual in spec.get("previous", [])):
                 status = "migration"
                 changes.append(path)
-            elif book == reference or path in TOOLS or (actual == "absent" and path != "css/custom.css"):
+            elif book == reference or "feature" in spec or path in TOOLS or (actual == "absent" and path != "css/custom.css"):
                 status = "error"
                 errors.append(f"{path} expected {expected[:12]}, found {actual[:12]}")
             elif spec["ownership"] == "managed" and actual in spec.get("previous", []) and expected == spec["sha256"]:
@@ -334,7 +341,7 @@ def main():
     args = parser.parse_args()
     base, profiles = contract()
     reference = args.root.resolve() / base["template"]
-    profiles = {reference.name: {"capabilities": ["pwa"]}, **profiles}
+    profiles = {reference.name: {"capabilities": ["pwa"], "siteCheck": True, "webPhotos": True}, **profiles}
     if args.book and args.book not in profiles:
         parser.error("Unknown book")
     if args.write and (not args.book or args.book == reference.name):

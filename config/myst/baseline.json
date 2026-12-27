@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "template": "opiniatedMystmdBookTemplate",
   "packageManager": "npm@11.20.0",
   "engines": {
@@ -92,6 +92,16 @@
     "scripts/verify-myst.mjs": {
       "ownership": "parameterized",
       "sha256": "cf38bc94965e18f78e4650c9fc404310fa665b893a2a62692446728ff2d640b2"
+    },
+    "scripts/check-site.mjs": {
+      "ownership": "managed",
+      "feature": "siteCheck",
+      "sha256": "f538c2f02c488069a62a4ad232cd4128ba521acbf3243d80a382fcad784f2a72"
+    },
+    "scripts/web-photos.mjs": {
+      "ownership": "managed",
+      "feature": "webPhotos",
+      "sha256": "e8618c69198ce1702b3acd9fec8cd3f3dfd5d861f8f46dac57009886a00fa043"
     }
   }
 }

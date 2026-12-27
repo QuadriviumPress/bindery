@@ -25,6 +25,7 @@
             "required": ["sha256", "ownership"],
             "properties": {
               "sha256": {"$ref": "#/$defs/hash"},
+              "feature": {"enum": ["siteCheck", "webPhotos"]},
               "ownership": {"enum": ["managed", "parameterized", "prefix", "review"]},
               "previous": {"type": "array", "items": {"$ref": "#/$defs/hash"}}
             }
@@ -54,6 +55,8 @@
               "scripts/build/install-pwa-assets.js": {"$ref": "#/$defs/hash"}
             }
           },
+          "siteCheck": {"type": "boolean"},
+          "webPhotos": {"type": "boolean"},
           "pip": {"type": "boolean"},
           "workflows": {
             "type": "object", "additionalProperties": false,
