@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# Test the shared MyST package and compare it with npm.
+# Usage: scripts/release-package.sh myst-tools|myst-media --check|--publish
+# Test a shared MyST package and compare it with npm.
 #   --check    fail if a published version was changed without a version bump
 #   --publish  the same, then publish the version if npm does not have it
 set -euo pipefail
-cd "$(dirname "$0")/../packages/myst-tools"
-mode=${1:-}
-[[ $mode == --check || $mode == --publish ]] || { echo "Usage: $0 --check|--publish" >&2; exit 2; }
+package=${1:-}
+mode=${2:-}
+[[ $package =~ ^myst-(tools|media)$ && $mode =~ ^--(check|publish)$ ]] || {
+  echo "Usage: $0 myst-tools|myst-media --check|--publish" >&2
+  exit 2
+}
+cd "$(dirname "$0")/../packages/$package"
 
 npm install --no-package-lock --no-audit --no-fund --ignore-scripts --loglevel=error
 npm test

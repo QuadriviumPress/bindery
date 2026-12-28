@@ -151,9 +151,26 @@ jobs:
         if: steps.detect.outputs.has_node == 'true'
         run: echo "${GITHUB_WORKSPACE}/node_modules/.bin" >> "$GITHUB_PATH"
 
+      # GitHub's archive downloads stall now and then. The installer still
+      # checks the theme's digest before it accepts a cached copy.
+      - name: Restore reviewed MyST book theme
+        if: hashFiles('node_modules/@quadriviumpress/myst-tools/install-theme.sh') != ''
+        id: theme
+        uses: actions/cache/restore@v6
+        with:
+          path: _build/templates/site/myst/book-theme
+          key: myst-theme-v1-${{ hashFiles('node_modules/@quadriviumpress/myst-tools/install-theme.sh') }}
+
       - name: Install reviewed MyST book theme
         if: hashFiles('myst.yml', 'myst.yaml') != '' && hashFiles('node_modules/@quadriviumpress/myst-tools/install-theme.sh') != ''
         run: bash node_modules/@quadriviumpress/myst-tools/install-theme.sh
+
+      - name: Save reviewed MyST book theme
+        if: steps.theme.outcome == 'success' && steps.theme.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: _build/templates/site/myst/book-theme
+          key: ${{ steps.theme.outputs.cache-primary-key }}
 
       - name: Fingerprint notebook environment
         if: github.event.repository.name == 'modernClassicalMechanics'

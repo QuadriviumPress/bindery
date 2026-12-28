@@ -79,8 +79,10 @@ jobs:
         with:
           node-version: "26"
 
-      - name: Test the shared MyST package and its version
-        run: scripts/release-myst-tools.sh --check
+      - name: Test the shared MyST packages and their versions
+        run: |
+          scripts/release-package.sh myst-tools --check
+          scripts/release-package.sh myst-media --check
 
       - name: Validate Claude plugin marketplace
         run: python3 -m json.tool .claude-plugin/marketplace.json > /dev/null

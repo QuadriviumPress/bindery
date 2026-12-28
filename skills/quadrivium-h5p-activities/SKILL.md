@@ -10,7 +10,7 @@ folder of JSON; `h5p-standalone` is the vendored client-side player; a build-tim
 resolves the dependency union so the shipped runtime only includes what the book's activities
 actually use. Real implementations: `modernPhysics/h5p/`, `modernPhysics/scripts/{generate-h5p-quizzes,h5p-review-fallback}.mjs`,
 and the equivalent tree in `physicsOfMusic`. The embedding directive itself
-(`plugins/h5p.mjs`, the iframe-plus-fallback pattern, `BASE_URL`) is covered by
+(`h5p.mjs` in `myst-media`, the iframe-plus-fallback pattern, `BASE_URL`) is covered by
 [`quadrivium-media-plugins`](../quadrivium-media-plugins/SKILL.md); this skill is about the
 content side.
 
@@ -101,8 +101,8 @@ This is not in `opiniatedMystmdBookTemplate` and shouldn't default into it (see 
 [`quadrivium-media-plugins`](../quadrivium-media-plugins/SKILL.md)) -- bring it in wholesale from
 `modernPhysics` or `physicsOfMusic` only when a book actually wants self-hosted quizzes:
 
-1. Copy the whole `h5p/` tree (`embed.html`, `player/`, `libraries/`) and
-   `plugins/h5p.mjs`/`plugins/simulation.css`'s H5P-specific rules from the closer peer in
+1. Install `@quadriviumpress/myst-media` and list its `h5p.mjs` in `myst.yml`. Copy the whole
+   `h5p/` tree (`embed.html`, `player/`, `libraries/`) and the H5P stylesheet rules from the closer peer in
    subject matter -- the vendored `libraries/` only needs to cover the content types you'll
    actually author (`H5P.MultiChoice`, `H5P.TrueFalse`, `H5P.DragText`, `H5P.Blanks`,
    `H5P.MarkTheWords` cover the five-question convention above; drop any you won't use to keep
@@ -116,7 +116,7 @@ This is not in `opiniatedMystmdBookTemplate` and shouldn't default into it (see 
    either source repo's `package.json`.
 4. Add `.generated/h5p` to `.gitignore` and `project.static_files` in `myst.yml` (see
    [`quadrivium-media-plugins`](../quadrivium-media-plugins/SKILL.md) for the `BASE_URL` wiring
-   `plugins/h5p.mjs` needs).
-5. If the book also exports PDF/DOCX, confirm the copied `plugins/export.mjs` already rewrites
-   the `{h5p}` directive's `iframe` node (both source repos' do) and re-run the PDF fallback
+   the plugin needs).
+5. If the book also exports PDF/DOCX, list `export.mjs` from `myst-media`, which
+   rewrites the `{h5p}` directive's `iframe` node, and re-run the PDF fallback
    Unicode-math check above against the new book's own symbols.

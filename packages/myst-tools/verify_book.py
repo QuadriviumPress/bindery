@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Fleet-baseline structural checks for a QuadriviumPress MyST textbook.
+"""Structural checks shared by QuadriviumPress MyST textbooks.
 
-Copy (or symlink) into a book's ``scripts/verify_book.py``. The script is
-intentionally self-contained so member repos do not need a Bindery checkout
-at verify time.
+Run ``myst-tools structure`` from a book root. A book with needs of its own
+adds a separate script instead of copying this one.
 
-Hard failures cover setup integrity: metadata, TOC paths, labels, dangling
-references, missing images, unbalanced fences, and common conversion residue.
-Accessibility and orphan-asset findings are reported as warnings so content
-cleanup can proceed separately from setup standardization.
+Hard failures cover metadata, TOC paths, labels, dangling references, missing
+images and common conversion residue. Missing alt text, unused images,
+unbalanced fences and odd dollar signs are warnings.
 """
 
 from __future__ import annotations
@@ -19,7 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path.cwd().resolve()
 
 REQUIRED_MYST_FIELDS = (
     "title",
@@ -89,7 +87,39 @@ def project_field(myst_text: str, key: str) -> bool:
 
 
 def toc_files(myst_text: str) -> list[str]:
-    return re.findall(r'(?m)^\s*-?\s*file:\s*"?([^"\n]+?)"?\s*$', myst_text)
+    """Return the ``file:`` entries inside ``project.toc`` only.
+
+    ``project.downloads`` and ``project.exports`` also have ``file:`` keys. They
+    name build artifacts that do not exist in a fresh checkout.
+    """
+    toc = re.search(r"(?m)^  toc:[ \t]*\n((?:(?:   .*|[ \t]*(?:#.*)?)(?:\n|\Z)|  - .*(?:\n|\Z))*)", myst_text)
+    if not toc:
+        return []
+    return re.findall(r'(?m)^\s*-?\s*file:\s*"?([^"\n]+?)"?\s*$', toc.group(1))
+
+
+def blank_frontmatter(text: str) -> str:
+    """Blank page frontmatter apart from the page label, keeping line numbers.
+
+    Notebooks use ``name:`` there for the kernel, which is not a label.
+    """
+    match = re.match(r"---\n.*?\n---(?=\n|\Z)", text, re.DOTALL)
+    if not match:
+        return text
+    kept = [line if line.startswith("label:") else "" for line in match.group().split("\n")]
+    return "\n".join(kept) + text[match.end() :]
+
+
+def image_files() -> set[Path]:
+    """Find files in the book's image folders, skipping vendored and ignored trees."""
+    skip = {"h5p", "node_modules", "work"}
+    found: set[Path] = set()
+    for folder in ROOT.glob("**/images"):
+        parts = folder.relative_to(ROOT).parts
+        if folder.is_dir() and not any(part in skip or part[0] in "._" for part in parts):
+            found.update(p.resolve() for p in folder.rglob("*") if p.is_file())
+    branding = re.compile(r"(?:favicon|logo|social-card|simulation-placeholder)\b.*")
+    return {path for path in found if not branding.fullmatch(path.name)}
 
 
 def content_paths(listed: list[str]) -> list[Path]:
@@ -98,6 +128,7 @@ def content_paths(listed: list[str]) -> list[Path]:
         folder = ROOT / directory
         if folder.is_dir():
             paths.extend(sorted(folder.glob("*.md")))
+    paths.extend(sorted((ROOT / "content").rglob("*.md")))  # Nested notebook layouts.
     # de-dupe while preserving order
     seen: set[Path] = set()
     ordered: list[Path] = []
@@ -161,7 +192,7 @@ def figure_targets(path: Path, text: str) -> list[tuple[Path, bool]]:
     for match in FIGURE_FENCE_RE.finditer(text):
         target = match.group(2)
         body = match.group(3)
-        has_alt = bool(re.search(r"(?m)^:alt:\s*\S+", body))
+        has_alt = bool(re.search(r"(?m)^\s*:alt:\s*\S+", body))
         found.append(((path.parent / target).resolve(), has_alt))
     # Bare image links (including filenames with parentheses)
     for match in re.finditer(r"!\[([^\]]*)\]", text):
@@ -174,6 +205,21 @@ def figure_targets(path: Path, text: str) -> list[tuple[Path, bool]]:
             continue
         found.append(((path.parent / target).resolve(), bool(alt.strip())))
     return found
+
+
+def print_markup_problems(path: Path, text: str) -> list[str]:
+    """Catch markup that silently renders as bad print captions or links."""
+    problems: list[str] = []
+    for match in FIGURE_FENCE_RE.finditer(text):
+        body = match.group(3)
+        options = re.split(r"\n[ \t]*\n", body, maxsplit=1)[0]
+        if re.search(r"(?m)^[ \t]*:alt:", body) and not re.search(r"(?m)^[ \t]*:alt:", options):
+            line = text.count("\n", 0, match.start()) + 1
+            problems.append(f"{path.relative_to(ROOT)}:{line}: figure alt is outside the option block")
+    for match in re.finditer(r"(?m)^[ \t]*\(tbl-[^)]+\)=\n[ \t]*\*\*Table", text):
+        line = text.count("\n", 0, match.start()) + 1
+        problems.append(f"{path.relative_to(ROOT)}:{line}: table label targets a paragraph")
+    return problems
 
 
 def fence_balance_warnings(path: Path, text: str) -> list[str]:
@@ -219,6 +265,11 @@ def main() -> int:
         action="store_true",
         help="treat warnings (alt text / orphans) as failures",
     )
+    parser.add_argument(
+        "--print",
+        action="store_true",
+        help="also check markup that only goes wrong in PDF and Word exports",
+    )
     args = parser.parse_args()
     report = Report()
 
@@ -244,7 +295,7 @@ def main() -> int:
     report.check(not missing_toc, "every toc file exists", ", ".join(missing_toc[:10]))
 
     paths = content_paths(listed)
-    texts = {path: path.read_text(encoding="utf-8") for path in paths}
+    texts = {path: blank_frontmatter(path.read_text(encoding="utf-8")) for path in paths}
     report.ok(f"scanned {len(texts)} markdown files")
 
     labels, duplicates = collect_labels(texts)
@@ -256,13 +307,7 @@ def main() -> int:
     dangling = sorted(t for t in targets if t not in labels)
     # Fragment links to files (rare) and empty anchors are ignored lightly
     dangling = [t for t in dangling if t and not t.startswith("http")]
-    if dangling:
-        report.warn(
-            f"{len(dangling)} internal references have no in-repo label "
-            f"({', '.join(dangling[:10])})"
-        )
-    else:
-        report.ok(f"internal references resolve ({len(targets)} checked)")
+    report.check(not dangling, f"internal references resolve ({len(targets)} checked)", ", ".join(dangling[:10]))
 
     referenced: set[Path] = set()
     missing_images: list[str] = []
@@ -298,19 +343,21 @@ def main() -> int:
     else:
         report.ok(f"all {figures} figure/image directives include alt text")
 
-    images_root = ROOT / "images"
-    if images_root.is_dir():
-        on_disk = {p.resolve() for p in images_root.rglob("*") if p.is_file()}
-        # Also count chapter-local images directories when present
-        for folder in ROOT.glob("**/images"):
-            if folder.is_dir():
-                on_disk.update(p.resolve() for p in folder.rglob("*") if p.is_file())
-        orphans = sorted(on_disk - referenced)
-        if orphans:
-            sample = ", ".join(str(p.relative_to(ROOT)) for p in orphans[:8])
-            report.warn(f"{len(orphans)} image files are not referenced ({sample})")
-        else:
-            report.ok(f"no orphaned image files under images/ ({len(on_disk)} on disk)")
+    on_disk = image_files()
+    orphans = sorted(on_disk - referenced)
+    if orphans:
+        sample = ", ".join(str(p.relative_to(ROOT)) for p in orphans[:8])
+        report.warn(f"{len(orphans)} image files are not referenced ({sample})")
+    else:
+        report.ok(f"no orphaned image files ({len(on_disk)} on disk)")
+
+    if args.print:
+        problems = [problem for path, text in texts.items() for problem in print_markup_problems(path, text)]
+        report.check(
+            not problems,
+            "figure options and table labels render as structured print content",
+            "; ".join(problems[:8]),
+        )
 
     fence_problems: list[str] = []
     for path, text in texts.items():

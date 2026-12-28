@@ -195,6 +195,7 @@ Books run the package through its `myst-tools` command.
 | Command | Purpose |
 |---|---|
 | `myst-tools verify` | Check metadata, TOC files and the shared reading styles |
+| `myst-tools structure` | Check labels, references, images and conversion residue. Add `--print` for books with PDF exports |
 | `myst-tools pwa` | Install offline assets in `_build/html` |
 | `myst-tools check-site` | Check published files and search visibility |
 | `myst-tools photos photo.jpg` | Write AVIF copies of selected photographs |
@@ -221,6 +222,28 @@ mappings but replaces lists. A book that needs its own `site.nav` or
 that it does. Run `npm ci` before any `myst` command, since the file comes
 from the package.
 
+### Media plugins and print exports
+
+[`@quadriviumpress/myst-media`](../packages/myst-media) holds the simulation,
+animation, video, H5P and export plugins. Books that use them pin an exact
+version and list the files under `project.plugins` in `myst.yml`. The other
+books do not install the package. A plugin that only one book uses stays in
+that book's `plugins/` folder.
+
+Books with print editions call the shared [exports workflow](../.github/workflows/exports.yml).
+
+```yaml
+jobs:
+  exports:
+    uses: QuadriviumPress/bindery/.github/workflows/exports.yml@main
+    with:
+      name: quantum-mechanics
+```
+
+Keep the caller named `exports.yml`, since `scripts/fetch-exports.sh` looks
+for runs of that file. The audit lists local copies of the shared plugins or
+workflow for review.
+
 ### Composing a book profile
 
 Every book inherits `standard` in [capabilities.json](../packages/myst-tools/capabilities.json).
@@ -240,11 +263,14 @@ fail CI even if the source inventory still detects that capability.
 2. If `reading.css` changed, append the SHA-256 of the previous file to
    [reading-history.json](../packages/myst-tools/reading-history.json) and
    record the new digest under `css/custom.css` in the baseline.
-3. Run `scripts/release-myst-tools.sh --check`. It tests the package and
+3. Run `scripts/release-package.sh myst-tools --check`. It tests the package and
    fails if a published version changed without a version bump.
 4. Merge to `main`. The [publish workflow](../.github/workflows/publish-myst-tools.yml)
    releases the version through npm trusted publishing. Then merge the
    Dependabot pull requests in the books.
+
+The steps are the same for `myst-media`, except that it has no baseline
+entry. Its version comes from its own `package.json`.
 
 Changes to the starter's own files, the service worker or the offline page
 are still copied into each book with `scripts/quire myst sync`.

@@ -69,7 +69,7 @@ export async function setupPwa({ themeColor, h5p }) {
   const tags = `<link rel="manifest" href="${url('manifest.webmanifest')}">\n<meta name="theme-color" content="${themeColor}">\n<link rel="apple-touch-icon" href="${url('icons/icon-192.png')}">`;
   const registration = `<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('${url('service-worker.js')}', { scope: '${basePath}' }).catch(console.error));</script>`;
   // Include the listener on landing pages too, for client-side chapter navigation.
-  const simulations = config.project?.plugins?.includes('plugins/simulation.mjs');
+  const simulations = config.project?.plugins?.some(plugin => /(^|\/)simulation\.mjs$/.test(plugin.path ?? plugin));
   const themeScript = '<script id="openlyceum-theme">';
   const theme = simulations
     ? fs.readFileSync(new URL('./openlyceum-theme.js', import.meta.url), 'utf8')

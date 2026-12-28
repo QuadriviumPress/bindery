@@ -11,7 +11,7 @@ import jsonschema
 import yaml
 
 from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors, transition_review
-from lib.myst_package import READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
+from lib.myst_package import MEDIA, MEDIA_VERSION, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib.myst_tools import TOOLS, render_tool
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
@@ -97,6 +97,9 @@ def audit(book, base, profile, reference):
         # Books pick up a release from their own Dependabot update.
         if note := package_status(pkg, lock):
             review.append(note)
+        if MEDIA in pkg.get("devDependencies", {}):
+            if note := package_status(pkg, lock, MEDIA, MEDIA_VERSION):
+                review.append(note)
     compare("package.json", "private", pkg.get("private"), True)
     expected = {key: base[key] for key in ("packageManager", "engines")}
     actual = {key: pkg.get(key) for key in expected}
@@ -273,6 +276,13 @@ def audit(book, base, profile, reference):
         workflows[kind] = [job.get("with", {}) for job in jobs.values() if job.get("uses") == caller]
         if not workflows[kind]:
             errors.append(f"{path} missing {caller}")
+    # Shared plugins and the print workflow must not drift back into local copies.
+    for plugin in ("simulation", "animation", "video", "h5p", "export"):
+        if (book / f"plugins/{plugin}.mjs").exists():
+            review.append(f"Replace plugins/{plugin}.mjs with {MEDIA}")
+    exports = book / ".github/workflows/exports.yml"
+    if exports.exists() and "uses: QuadriviumPress/bindery/.github/workflows/exports.yml@main" not in exports.read_text():
+        review.append(".github/workflows/exports.yml should call the shared exports workflow")
     nav = navigation_errors(project, site)
     if profile.get("siteCheck") and search.get("sources") is not False:
         nav.append("scripts/site-check.json must check sources search exclusion")

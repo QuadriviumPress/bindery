@@ -41,6 +41,21 @@ test('pwa reads the book color and removes duplicate H5P files', t => {
   assert.ok(!fs.existsSync(join(cwd, '_build/html/build/h5p')));
 });
 
+test('pages get the simulation theme only when the book uses the plugin', t => {
+  for (const [plugin, expected] of [
+    ['node_modules/@quadriviumpress/myst-media/simulation.mjs', true],
+    ['plugins/simulation.mjs', true],
+    ['plugins/audio.mjs', false]
+  ]) {
+    const { cwd } = book(t);
+    fs.writeFileSync(join(cwd, 'myst.yml'), `project: {title: Book, plugins: [${plugin}]}\n`);
+    const page = join(cwd, '_build/html/index.html');
+    fs.writeFileSync(page, '<html><head><meta name="generator" content="mystmd"/></head><body></body></html>');
+    assert.equal(run(cwd, 'pwa').status, 0);
+    assert.equal(fs.readFileSync(page, 'utf8').includes('openlyceum-theme'), expected, plugin);
+  }
+});
+
 test('unknown and missing commands fail', t => {
   const { cwd } = book(t);
   for (const args of [[], ['build'], ['toString'], ['photos']]) {

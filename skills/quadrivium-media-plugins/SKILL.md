@@ -11,8 +11,9 @@ interactive content. `{animation}`, `{audio}`, `{video}`, and `{h5p}` are the si
 media the book itself owns or curates -- a locally authored looping figure, a synthesized audio
 clip, a curated YouTube/Vimeo explainer, a self-hosted H5P question (see
 [`quadrivium-h5p-activities`](../quadrivium-h5p-activities/SKILL.md) for that one specifically).
-Real implementations: `modernPhysics/plugins/{animation,video,h5p}.mjs`,
-`physicsOfMusic/plugins/{animation,audio,h5p}.mjs`.
+`{animation}`, `{video}`, `{h5p}` and the simulation directives come from the shared
+[`@quadriviumpress/myst-media`](../../packages/myst-media/README.md) package. `{audio}` is
+local to `physicsOfMusic/plugins/audio.mjs`, the only book that uses it.
 
 ## The iframe-plus-fallback shape
 
@@ -23,9 +24,9 @@ CSS/the export pipeline pick one:
 
 | Output | What survives |
 |---|---|
-| HTML site | the live iframe; `plugins/simulation.css` hides the fallback image |
+| HTML site | the live iframe; the book stylesheet hides the fallback image |
 | Printed web page | CSS flips it: iframe hidden, fallback image shown |
-| PDF (tex/typst) | `plugins/export.mjs` drops the iframe node; `\includegraphics`/`#image` of the fallback |
+| PDF (tex/typst) | `export.mjs` from `myst-media` drops the iframe node; `\includegraphics`/`#image` of the fallback |
 | DOCX | iframe unsupported; the fallback image lands |
 | Markdown export | the fallback becomes the `{figure}` argument |
 
@@ -107,7 +108,7 @@ untested when this broke.
    ```
    ````
 4. The theme's default iframe aspect ratio (~16:10) fits most figures; a wider single-panel plot
-   needs a matching rule added to `plugins/simulation.css`, same as `{simulation}`.
+   needs a matching rule added to the book stylesheet, same as `{simulation}`.
 
 ## Embedding a video
 
@@ -133,28 +134,26 @@ Caption prose connecting the video to the surrounding section -- not a restateme
 
 ## Borrowing this for a new book
 
-Nothing here lives in `opiniatedMystmdBookTemplate` or in bindery itself -- these are
-per-repo plugin files, copied peer-to-peer the way AGENTS.md's fleet guide expects, not pulled
-in from a shared package. To add one directive to a new or existing book:
+The plugins are not in `opiniatedMystmdBookTemplate`, since most books do not need them. To add
+one to a book:
 
-1. Copy the single file for the directive you want from the nearest peer -- `plugins/video.mjs`
-   has no dependencies beyond the directive itself and is the cheapest to add in isolation;
-   `plugins/animation.mjs`/`audio.mjs`/`h5p.mjs` each expect a matching content directory
-   (`animations/`, `audio/`, `h5p/` respectively) to exist too, so bring the directory layout,
-   not just the `.mjs`.
-2. Register it in `myst.yml`'s `plugins:` list (see the comments already there in `modernPhysics`
-   or `physicsOfMusic` for the one-line description convention).
-3. If the plugin serves static assets, add the matching entry to `myst.yml`'s
-   `project.static_files` (e.g. `animations/`, `audio/`) so the build copies them unhashed.
-4. Copy the plugin's `tests/*.test.mjs` alongside it -- particularly the BASE_URL reset pattern
-   above -- rather than writing a fresh test file from scratch; that pattern is exactly what
-   both source repos got wrong the first time.
-5. If the book also builds PDF/DOCX exports (see
-   [`quadrivium-print-exports`](../quadrivium-print-exports/SKILL.md)), confirm `plugins/export.mjs`
-   already handles this directive's `iframe` node -- it does for all four covered here, but a
-   sixth locally-authored directive would need the same treatment added.
+1. Install the package with `npm install --save-dev --save-exact @quadriviumpress/myst-media`.
+   Do not copy a plugin from another book.
+2. List only the files the book needs under `project.plugins` in `myst.yml`, such as
+   `node_modules/@quadriviumpress/myst-media/video.mjs`.
+3. `{animation}` and `{h5p}` serve files from `animations/` and `.generated/h5p`. Add them to
+   `project.static_files` so the build copies them unhashed.
+4. Copy the `*-frame` and `*-placeholder` rules from `modernPhysics/plugins/simulation.css` into
+   the book stylesheet, below the shared block. Without them the live item and its static version
+   both appear.
+5. If the book also builds PDF or DOCX (see
+   [`quadrivium-print-exports`](../quadrivium-print-exports/SKILL.md)), list `export.mjs` last.
 
-Don't copy all four directives into a book that doesn't need them: `{h5p}` in particular pulls in
+Change a shared plugin in `packages/myst-media` with a test, and release it as described in the
+[drift guide](../../doc/myst-drift.md#releasing-a-package-update). A directive that only one book
+uses can stay in that book's `plugins/` folder. Follow the `BASE_URL` reset pattern above in its test.
+
+Don't add directives a book doesn't need: `{h5p}` in particular pulls in
 a large vendored library tree (see
 [`quadrivium-h5p-activities`](../quadrivium-h5p-activities/SKILL.md)) that's dead weight without
 real questions behind it.
