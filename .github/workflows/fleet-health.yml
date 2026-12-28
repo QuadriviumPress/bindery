@@ -147,7 +147,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: qp-reference
-          key: myst-visual-v1-${{ matrix.book.name }}-${{ hashFiles('qp-browser/package-lock.json') }}
+          key: myst-visual-v2-${{ matrix.book.name }}-${{ hashFiles('qp-browser/package-lock.json') }}
 
       - name: Check hydrated reader, screenshots and offline access
         if: matrix.book.format == 'myst'

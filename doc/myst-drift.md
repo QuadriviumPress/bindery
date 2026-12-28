@@ -346,7 +346,7 @@ Download the `reader-BOOK` artifact on initial capture or failure. A visual
 failure includes the current screenshot, a `.before.png` reference and a
 `.diff.png` highlighting changes in pink. Artifacts are retained for 14 days.
 For intentional changes, review the images, delete only that book's
-`myst-visual-v1-BOOK-…` cache and rerun Fleet build health. A failed
+`myst-visual-v2-BOOK-…` cache and rerun Fleet build health. A failed
 comparison never replaces an existing reference.
 
 ## Maintain the contract

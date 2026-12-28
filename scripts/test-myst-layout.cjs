@@ -78,6 +78,24 @@ async function ready(page) {
     document.documentElement.classList.contains('dark'));
 }
 
+// The theme adds parts such as the page outline after hydration, so wait until
+// the article has kept the same size and text for half a second.
+async function settle(page) {
+  await page.evaluate(async () => {
+    const state = () => {
+      const article = document.querySelector('article.content');
+      return [document.body.scrollHeight, innerWidth, article.innerText.length, document.querySelectorAll('nav a').length].join();
+    };
+    let last = state();
+    for (let steady = 0, tries = 0; steady < 5 && tries < 50; tries++) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const next = state();
+      steady = next === last ? steady + 1 : 0;
+      last = next;
+    }
+  });
+}
+
 async function layout(page, name, slug) {
   await page.evaluate(async () => {
     const images = [...document.querySelectorAll('article figure img')].filter(img => new URL(img.src).origin === location.origin);
@@ -93,6 +111,7 @@ async function layout(page, name, slug) {
         await page.locator('.myst-theme-button:visible').first().click();
         await page.locator('html.' + theme).waitFor();
       }
+      await settle(page);
       const issues = await page.evaluate(async theme => {
         await document.fonts.ready;
         const article = document.querySelector('article.content');
