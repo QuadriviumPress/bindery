@@ -149,7 +149,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "bash scripts/deploy-site.sh && npx myst-tools check-site",
         "outputDir": "_build/html"
       },
       "status": "active"

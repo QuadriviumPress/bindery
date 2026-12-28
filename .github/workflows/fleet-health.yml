@@ -88,6 +88,18 @@ jobs:
             python -m ipykernel install --user --name python3 --display-name "Python 3"
           fi
 
+      # Books that build PDFs with Typst say so in their deploy workflow.
+      - name: Detect Typst
+        id: typst
+        run: |
+          if grep -qsE '^[[:space:]]*setup-typst:[[:space:]]*true' .github/workflows/deploy.yml; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Typst
+        if: steps.typst.outputs.needed == 'true'
+        uses: typst-community/setup-typst@v5
+
       - name: Install
         run: ${{ matrix.book.installCommand }}
 
@@ -135,7 +147,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: qp-reference
-          key: myst-visual-v1-${{ matrix.book.name }}-${{ hashFiles('qp-browser/package-lock.json') }}
+          key: myst-visual-v2-${{ matrix.book.name }}-${{ hashFiles('qp-browser/package-lock.json') }}
 
       - name: Check hydrated reader, screenshots and offline access
         if: matrix.book.format == 'myst'
