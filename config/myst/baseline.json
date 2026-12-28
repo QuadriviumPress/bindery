@@ -1,9 +1,6 @@
 {
   "version": "2.3.0",
   "toolsVersion": "2.3.0",
-  "vendoredTools": [
-    "c8feb324fa364456636aca063d929cc25a00a1741bb78c81385da877856104c5"
-  ],
   "template": "opiniatedMystmdBookTemplate",
   "packageManager": "npm@11.20.0",
   "engines": {

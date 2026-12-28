@@ -188,8 +188,7 @@ Dependabot proposes new releases in each book.
 
 The drift audit checks that the pin and lockfile name a published release
 with the same major version. A book on an earlier release appears for review
-and can still deploy. Books that still have `vendor/myst-tools.tgz` pass only
-with an archive listed under `vendoredTools` in the baseline.
+and can still deploy.
 
 The thin scripts in the starter preserve existing commands and exports.
 Book verifiers can still import `root` and `pages` from `./verify-myst.mjs`.
