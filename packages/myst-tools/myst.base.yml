@@ -1,0 +1,23 @@
+# Shared by QuadriviumPress books through `extends` in myst.yml.
+# MyST merges mappings but replaces lists. A book that sets its own nav or
+# error_rules must repeat the entries below.
+version: 1
+project:
+  # Remote hosts often answer 403, 404, or 5xx to the CI checker even when the
+  # page is fine in a browser. Internal links and missing files still fail.
+  error_rules:
+    - rule: link-resolves
+      severity: ignore
+      keys:
+        - "{http,https}://**"
+    # doi.org's citation lookup fails intermittently from CI, and the failing
+    # DOI changes from run to run.
+    - rule: doi-link-valid
+      severity: ignore
+site:
+  template: book-theme
+  nav:
+    - title: Book catalogue
+      url: https://quadriviumpress.github.io/
+    - title: Sources & Attribution
+      url: /sources

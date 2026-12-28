@@ -4,8 +4,7 @@
       "pwa"
     ],
     "cacheSlug": "atomic-physics-for-everyone",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   },
   "beginningStatistics": {
     "capabilities": [
@@ -19,7 +18,6 @@
       }
     },
     "siteCheck": true,
-    "webPhotos": true,
     "hiddenPages": [
       "license",
       "sources",
@@ -47,7 +45,6 @@
     ],
     "cacheSlug": "energy-and-human-ambitions",
     "siteCheck": true,
-    "webPhotos": true,
     "hiddenPages": [
       "image-attributions",
       "app-c-selected-answers"
@@ -65,7 +62,6 @@
       }
     },
     "siteCheck": true,
-    "webPhotos": true,
     "hiddenPages": [
       "license",
       "art-and-photo-credits",
@@ -85,7 +81,6 @@
       }
     },
     "siteCheck": true,
-    "webPhotos": true,
     "hiddenPages": [
       "license",
       "sources",
@@ -100,7 +95,6 @@
     ],
     "themeColor": "#1d6a4f",
     "siteCheck": true,
-    "webPhotos": true,
     "hiddenPages": [
       "license"
     ]
@@ -114,11 +108,11 @@
     ],
     "exceptions": {
       "build": {
-        "expected": "myst build --html --execute --execute-parallel 4 --strict && node scripts/setup-pwa.mjs",
+        "expected": "myst build --html --execute --execute-parallel 4 --strict && myst-tools pwa",
         "reason": "Execute notebooks during the strict build."
       },
       "check": {
-        "expected": "npm run verify && myst build --html --execute --execute-parallel 4 --strict --check-links && node scripts/setup-pwa.mjs",
+        "expected": "npm run verify && myst build --html --execute --execute-parallel 4 --strict --check-links && myst-tools pwa",
         "reason": "Execute notebooks during the strict build."
       }
     },
@@ -134,8 +128,7 @@
       }
     },
     "cacheSlug": "modern-classical-mechanics",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   },
   "modernPhysics": {
     "capabilities": [
@@ -153,7 +146,7 @@
       },
       "deploy": {
         "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify",
-        "build-command": "myst build --html --check-links && node scripts/setup-pwa.mjs && node scripts/check-site.mjs"
+        "build-command": "myst build --html --check-links && myst-tools pwa && myst-tools check-site"
       }
     },
     "cacheSlug": "modern-physics",
@@ -178,12 +171,11 @@
       "deploy": {
         "pre-build-command": null,
         "build-command": "npm run check",
-        "post-build-command": "node scripts/setup-pwa.mjs"
+        "post-build-command": "myst-tools pwa"
       }
     },
     "cacheSlug": "modern-physics-lab",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   },
   "musicTheory": {
     "capabilities": [
@@ -192,8 +184,7 @@
     ],
     "themeColor": "#7a3553",
     "cacheSlug": "music-theory",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   },
   "opticsTextbook": {
     "capabilities": [
@@ -203,7 +194,7 @@
     ],
     "exceptions": {
       "build": {
-        "expected": "myst build --html && npm run copy-exports && npm run inject-scripts && node scripts/setup-pwa.mjs",
+        "expected": "myst build --html && npm run copy-exports && npm run inject-scripts && myst-tools pwa",
         "reason": "Copy exports and inject optics scripts before installing the shared PWA."
       }
     },
@@ -212,14 +203,13 @@
         "run-tests": false
       },
       "deploy": {
-        "build-command": "bash scripts/deploy-site.sh && node scripts/check-site.mjs",
+        "build-command": "bash scripts/deploy-site.sh && myst-tools check-site",
         "setup-typst": true,
         "timeout-minutes": 45,
         "node-options": "--max-old-space-size=8192"
       }
     },
     "siteCheck": true,
-    "webPhotos": true,
     "themeColor": "#1e40af"
   },
   "physicsOfMusic": {
@@ -238,7 +228,7 @@
         "reason": "Run MyST through the book wrapper."
       },
       "build": {
-        "expected": "node scripts/run-myst.mjs build --html && node scripts/setup-pwa.mjs",
+        "expected": "node scripts/run-myst.mjs build --html && myst-tools pwa",
         "reason": "Run MyST through the book wrapper."
       },
       "check": {
@@ -253,13 +243,12 @@
       },
       "deploy": {
         "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify",
-        "build-command": "node scripts/run-myst.mjs build --html --check-links && node scripts/setup-pwa.mjs && node scripts/check-site.mjs"
+        "build-command": "node scripts/run-myst.mjs build --html --check-links && myst-tools pwa && myst-tools check-site"
       }
     },
     "cacheSlug": "physics-of-music",
     "cacheVersion": "v2",
     "siteCheck": true,
-    "webPhotos": true,
     "requiredAssets": [
       "animations/lib/animlib.js",
       "h5p/embed.html",
@@ -275,16 +264,14 @@
     ],
     "cacheSlug": "physics-of-waves",
     "stylesheet": "css/chapter-callouts.css",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   },
   "principlesOfMechanics": {
     "capabilities": [
       "pwa"
     ],
     "cacheSlug": "principles-of-mechanics",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   },
   "quantumComputingForTheQuantumCurious": {
     "capabilities": [
@@ -292,8 +279,7 @@
       "pdf"
     ],
     "cacheSlug": "quantum-computing-for-the-quantum-curious",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   },
   "quantumMechanics": {
     "capabilities": [
@@ -311,13 +297,12 @@
       },
       "deploy": {
         "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify",
-        "build-command": "myst build --html --check-links && node scripts/setup-pwa.mjs && node scripts/check-site.mjs"
+        "build-command": "myst build --html --check-links && myst-tools pwa && myst-tools check-site"
       }
     },
     "cacheSlug": "quantum-mechanics",
     "cacheVersion": "v2",
     "siteCheck": true,
-    "webPhotos": true,
     "requiredAssets": [
       "animations/lib/animlib.js",
       "h5p/embed.html"
@@ -336,8 +321,7 @@
       }
     },
     "cacheSlug": "thermodynamics",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   },
   "understandingMusicTheory": {
     "capabilities": [
@@ -351,23 +335,20 @@
       }
     },
     "cacheSlug": "understanding-music-theory",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   },
   "universityPhysicsIClassicalMechanics": {
     "capabilities": [
       "pwa"
     ],
     "cacheSlug": "university-physics-i-classical-mechanics",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   },
   "variationalPrinciples": {
     "capabilities": [
       "pwa"
     ],
     "cacheSlug": "variational-principles",
-    "siteCheck": true,
-    "webPhotos": true
+    "siteCheck": true
   }
 }

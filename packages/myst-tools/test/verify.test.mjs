@@ -21,7 +21,7 @@ function book(t, css) {
     JSON.stringify([createHash('sha256').update(old).digest('hex')]));
   const cwd = join(root, 'book');
   for (const file of ['.github/workflows/ci.yml', '.github/workflows/deploy.yml', 'pwa/service-worker.js',
-    'pwa/offline.html', 'scripts/setup-pwa.mjs', 'index.md', 'css/custom.css']) {
+    'pwa/offline.html', 'index.md', 'css/custom.css']) {
     fs.mkdirSync(join(cwd, file, '..'), { recursive: true });
     fs.writeFileSync(join(cwd, file), file.endsWith('.css') ? css : '');
   }

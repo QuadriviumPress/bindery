@@ -50,13 +50,12 @@
         "files": {
           "type": "object",
           "propertyNames": {"pattern": "^([.]?[-a-zA-Z0-9_]+/)*[-a-zA-Z0-9_]+[.][-a-z]+$"},
-          "required": [".github/workflows/deploy.yml", "scripts/setup-pwa.mjs"],
+          "required": [".github/workflows/deploy.yml", "css/custom.css"],
           "additionalProperties": {
             "type": "object", "additionalProperties": false,
             "required": ["sha256", "ownership"],
             "properties": {
               "sha256": {"$ref": "#/$defs/hash"},
-              "feature": {"enum": ["siteCheck", "webPhotos"]},
               "ownership": {"enum": ["managed", "parameterized", "prefix", "review"]},
               "previous": {"type": "array", "items": {"$ref": "#/$defs/hash"}}
             }
@@ -82,7 +81,6 @@
           "assetOnly": {"type": "boolean"},
           "checkPwa": {"type": "boolean"},
           "siteCheck": {"type": "boolean"},
-          "webPhotos": {"type": "boolean"},
           "pip": {"type": "boolean"},
           "workflows": {
             "type": "object", "additionalProperties": false,

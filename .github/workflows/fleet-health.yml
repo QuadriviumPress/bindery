@@ -112,8 +112,8 @@ jobs:
         if: matrix.book.format == 'myst' && matrix.book.buildCommand == 'npm run check'
         run: |
           if [[ ! -f _build/html/offline.html ]]; then
-            node scripts/setup-pwa.mjs
-            node scripts/check-site.mjs
+            ./node_modules/.bin/myst-tools pwa
+            ./node_modules/.bin/myst-tools check-site
           fi
 
       - uses: actions/checkout@v7

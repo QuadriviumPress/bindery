@@ -5,10 +5,10 @@ description: Add or repair offline support, install manifests, and service worke
 
 # Offline book support
 
-Start with `opiniatedMystmdBookTemplate/scripts/setup-pwa.mjs` and
-`pwa/service-worker.js`. `modernPhysics` has the same scope isolation plus
-book-specific H5P handling. Copy only the capabilities the target needs;
-PWA exceptions belong in the book's `AGENTS.md`.
+Run `myst-tools pwa` from the shared `@quadriviumpress/myst-tools` package and
+copy `pwa/` from `opiniatedMystmdBookTemplate`. The command also handles H5P
+when the book has `h5p/embed.html`, and reads `themeColor` from
+`scripts/site-check.json`. PWA exceptions belong in the book's `AGENTS.md`.
 
 ## Build and asset paths
 

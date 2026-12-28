@@ -7,7 +7,7 @@ import { parse } from 'yaml';
 export const root = process.cwd();
 const required = [
   'myst.yml', '.github/workflows/ci.yml', '.github/workflows/deploy.yml',
-  'pwa/service-worker.js', 'pwa/offline.html', 'scripts/setup-pwa.mjs'
+  'pwa/service-worker.js', 'pwa/offline.html'
 ];
 const missing = required.filter(file => !fs.statSync(file, { throwIfNoEntry: false })?.isFile());
 if (missing.length) throw new Error(`Missing required files: ${missing.join(', ')}`);

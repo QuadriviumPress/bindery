@@ -51,15 +51,15 @@ These four names exist in every book. Command bodies match the template unless
 `AGENTS.md` explains why not.
 
 - `start` — `myst start`
-- `build` — `myst build --html && node scripts/setup-pwa.mjs` when the book has the PWA step
+- `build` — `myst build --html && myst-tools pwa` when the book has the PWA step
 - `verify` — run the [shared verifier](myst-drift.md#shared-verifier-and-offline-tools) and keep book-specific checks in the book.
 - `check` — `npm run verify && myst build --html --strict --check-links`
-The starter and books with `siteCheck` append ` && node scripts/check-site.mjs` to build and check. See [site checks and web photographs](myst-site-checks.md) for adoption and configuration.
+The starter and books with `siteCheck` append ` && myst-tools check-site` to build and check. See [site checks and web photographs](myst-site-checks.md) for adoption and configuration.
 
-`myst.yml` keeps that check, and stops remote fetches from failing it. CI hosts
+The [shared configuration](myst-drift.md#shared-configuration) keeps that check, and stops remote fetches from failing it. CI hosts
 often answer 403, 404, or 5xx to the checker when the page is fine in a
 browser, and doi.org's citation lookup fails intermittently. Every book
-ignores those two cases:
+ignores those two cases. A book with its own `error_rules` repeats them:
 
 ```yaml
 error_rules:
