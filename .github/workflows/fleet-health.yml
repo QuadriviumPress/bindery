@@ -117,8 +117,16 @@ jobs:
         if: matrix.book.format == 'myst'
         run: echo "BASE_URL=/${{ matrix.book.name }}" >> "$GITHUB_ENV"
 
+      # A slow doi.org or template server can crash MyST. Finished downloads stay
+      # in _build, so a second try usually passes. A broken book fails twice.
       - name: Build
-        run: ${{ matrix.book.buildCommand }}
+        env:
+          BUILD: ${{ matrix.book.buildCommand }}
+        run: |
+          bash -eo pipefail -c "$BUILD" && exit 0
+          echo "::warning::The first build failed. Trying once more."
+          sleep 30
+          bash -eo pipefail -c "$BUILD"
 
       - name: Finish offline assets for check-only recipes
         if: matrix.book.format == 'myst' && matrix.book.buildCommand == 'npm run check'

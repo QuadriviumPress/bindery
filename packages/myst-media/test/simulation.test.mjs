@@ -11,7 +11,7 @@ function render(name, arg, options = {}) {
 
 test('providers emit working URL shapes and static screenshot fallbacks', () => {
   const cases = [
-    ['openlyceum', 'SpecialRelativity', 'https://openlyceum.github.io/SpecialRelativity/', 'https://raw.githubusercontent.com/OpenLyceum/Baton/main/screenshots/SpecialRelativity.png'],
+    ['openlyceum', 'SpecialRelativity', 'https://openlyceum.github.io/SpecialRelativity/', 'https://cdn.jsdelivr.net/gh/OpenLyceum/Baton@main/screenshots/SpecialRelativity.png'],
     ['phet', 'blackbody-spectrum', 'https://phet.colorado.edu/sims/html/blackbody-spectrum/latest/blackbody-spectrum_en.html', 'https://phet.colorado.edu/sims/html/blackbody-spectrum/latest/blackbody-spectrum-600.png'],
     ['phet', 'alpha-decay', 'https://phet.colorado.edu/sims/html/alpha-decay/latest/alpha-decay_en.html', 'https://phet.colorado.edu/sims/html/alpha-decay/latest/alpha-decay-600.png'],
     ['phet', 'beta-decay', 'https://phet.colorado.edu/sims/html/beta-decay/latest/beta-decay_en.html', 'https://phet.colorado.edu/sims/html/beta-decay/latest/beta-decay-600.png'],

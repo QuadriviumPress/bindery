@@ -1,6 +1,6 @@
 {
   "name": "@quadriviumpress/myst-media",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Simulation, animation, video, H5P and print export plugins for QuadriviumPress MyST books",
   "license": "MIT",
   "repository": {
