@@ -1,7 +1,16 @@
 # Keeping MyST textbooks consistent
 
-Proposed roadmap, 27 December 2026. Start with reader navigation and a safe
-way to roll out changes. Keep the [existing audit](myst-drift.md), template,
+Proposed 27 December 2026. Updated 28 December 2026.
+
+| Section | Status |
+|---|---|
+| 1. Navigation | Done in contract 2.2 for all 21 books and the starter |
+| 2. Safe shared updates | Done. The 2.2 transition is closed and [tools releases](myst-drift.md#releasing-a-package-update) no longer block older books |
+| 3. Repeated build instructions | Done. The `rendered` capability generates the shared commands |
+| 4. Visual drift | Open |
+| 5. Learning activities | Open |
+
+The text below is the original proposal. Keep the [existing audit](myst-drift.md), template,
 shared package and book profiles as the sources of truth.
 
 The local v2.1.0 audit passed for 21 books (705 TOC pages) and the four-page

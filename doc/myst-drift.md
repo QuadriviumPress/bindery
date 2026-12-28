@@ -162,7 +162,7 @@ regenerate affected locks with npm in temporary directories with lifecycle
 scripts disabled. Use the target npm version and allow registry access or
 provide a populated npm cache. Review transitive dependency changes.
 
-For CI, deployment, Dependabot, shared tools and reading styles, register
+For CI, deployment, Dependabot and the starter scripts, register
 the exact old digest in the file's `previous` list. Include each reviewed
 profile variant. Replacements use the current template and book profile.
 Local CSS after the shared marker and manuscripts stay
@@ -181,12 +181,15 @@ and search index. Redundant command exceptions appear for review.
 
 ## Shared verifier and offline tools
 
-Version 2.0 keeps the [npm package source](../packages/myst-tools) in
-Bindery. Each book installs `@quadriviumpress/myst-tools` from a local
-`vendor/myst-tools.tgz` with an exact version and integrity in the lockfile.
-A standalone checkout needs only `npm ci`. No private registry is required.
-The drift audit checks every packed file against source, compares each
-book archive byte for byte and verifies the manifest and lock entries.
+Bindery holds the source of [`@quadriviumpress/myst-tools`](../packages/myst-tools)
+and publishes it to the public npm registry. Each book pins an exact version
+and its lockfile records the integrity, so `npm ci` needs no token.
+Dependabot proposes new releases in each book.
+
+The drift audit checks that the pin and lockfile name a published release
+with the same major version. A book on an earlier release appears for review
+and can still deploy. Books that still have `vendor/myst-tools.tgz` pass only
+with an archive listed under `vendoredTools` in the baseline.
 
 The thin scripts in the starter preserve existing commands and exports.
 Book verifiers can still import `root` and `pages` from `./verify-myst.mjs`.
@@ -209,16 +212,20 @@ fail CI even if the source inventory still detects that capability.
 
 ### Releasing a package update
 
-1. Save the previous digest with `sha256sum config/myst/myst-tools.tgz`.
-   Add that reviewed digest to `previousTools` in the baseline.
-2. Edit the package, bump its version and set the same `toolsVersion` in
-   the baseline. Update contract and template fingerprints when changing
-   materialized assets or adapters.
-3. Run `bash scripts/pack-myst-tools.sh` and review `scripts/quire myst diff`.
-   The preview shows the binary digest change and npm lockfile diff.
-4. Run `scripts/quire myst sync`, then `npm ci` in affected checkouts.
-   Check the fleet with `scripts/quire myst verify` and exercise the tools
-   as described below. Commit the archive with each book's lockfile.
+1. Edit the package and bump its version. Set the same `toolsVersion` in the
+   baseline. Use a new major version only when books must change by hand,
+   since the audit then blocks every book on the old one.
+2. If `reading.css` changed, append the SHA-256 of the previous file to
+   [reading-history.json](../packages/myst-tools/reading-history.json) and
+   record the new digest under `css/custom.css` in the baseline.
+3. Run `scripts/release-myst-tools.sh --check`. It tests the package and
+   fails if a published version changed without a version bump.
+4. Merge to `main`. The [publish workflow](../.github/workflows/publish-myst-tools.yml)
+   releases the version through npm trusted publishing. Then merge the
+   Dependabot pull requests in the books.
+
+Changes to the starter's own files, the service worker or the offline page
+are still copied into each book with `scripts/quire myst sync`.
 
 Before changing a starter file, save the fleet JSON report. Review the
 old `files[path].sha256` values for that file and add approved ones to
@@ -236,12 +243,12 @@ Place local rules below the marker. Set `--book-accent` on `:root` to choose a
 book color. The default path is `css/custom.css`. A profile can set
 `stylesheet` to the existing plugin or book stylesheet instead.
 
-To update the common rules, move the old shared digest to `previous` in the
-`css/custom.css` baseline entry. Edit the canonical CSS, record its new SHA-256
-digest, update the template prefix and increment the contract version.
-Preview and apply the changes with the migration commands above. Bindery
-preserves everything after the end marker byte for byte. An unknown prefix,
-missing marker or disconnected stylesheet fails the audit.
+To update the common rules, [release the package](#releasing-a-package-update).
+In each book the shared verifier compares the committed block with the
+installed release. It replaces a block from an earlier release, keeps
+everything after the end marker, and asks you to commit the result. CI makes
+the same update before building, so a Dependabot pull request deploys the new
+styles. An edited block, missing marker or disconnected stylesheet fails.
 
 ## Browser regression checks
 
@@ -315,10 +322,11 @@ requiring any sibling checkouts.
 
 ## Staged releases
 
-Contract 2.2 uses the optional `transition` in the baseline while navigation
-moves from 2.1 to 2.2. Its `previous` map records SHA-256 hashes of the
-reviewed old files in each checkout. For navigation these are `myst.yml`,
-`scripts/site-check.json` and `SOURCES.md`. Update them together. The template
+Use the optional `transition` in the baseline when a change has to reach
+files that each book owns. No transition is open. The 2.1 to 2.2 navigation
+change used one and closed on 28 December 2026. Its `previous` map records SHA-256
+hashes of the reviewed old files in each checkout. For navigation these were
+`myst.yml`, `scripts/site-check.json` and `SOURCES.md`. Update them together. The template
 and individual books can move independently. The new state must satisfy
 the normal checks. For a managed migration, list every pending path for
 that book, including lockfiles if applicable, and keep the normal migration

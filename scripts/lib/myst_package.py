@@ -3,15 +3,16 @@ from base64 import b64encode
 import hashlib
 import json
 from pathlib import Path
-import tarfile
+import re
 
 HOME = Path(__file__).resolve().parents[2]
 SOURCE = HOME / "packages/myst-tools"
-ARCHIVE = HOME / "config/myst/myst-tools.tgz"
+# Books that have not moved to the published package keep a reviewed local archive.
 VENDOR = "vendor/myst-tools.tgz"
 SPEC = "file:" + VENDOR
 PACKAGE = "@quadriviumpress/myst-tools"
 META = json.loads((SOURCE / "package.json").read_text())
+READING_HISTORY = json.loads((SOURCE / "reading-history.json").read_text())
 RULES = json.loads((SOURCE / "capabilities.json").read_text())
 
 
@@ -22,28 +23,33 @@ def integrity(data):
 def verify_package(base):
     if META["name"] != PACKAGE or META["version"] != base["toolsVersion"]:
         raise ValueError("MyST tools package name or version mismatch")
-    sources = {"package/" + p.relative_to(SOURCE).as_posix(): p.read_bytes()
-               for p in SOURCE.rglob("*") if p.is_file() and "node_modules" not in p.parts}
-    with tarfile.open(ARCHIVE, "r:gz") as archive:
-        for entry in archive:
-            if not entry.isfile() or sources.pop(entry.name, None) != archive.extractfile(entry).read():
-                raise ValueError(f"Unexpected or stale package member: {entry.name}")
-    if sources:
-        raise ValueError(f"Missing package members: {list(sources)}")
+    if hashlib.sha256((SOURCE / "reading.css").read_bytes()).hexdigest() in READING_HISTORY:
+        raise ValueError("reading-history.json lists earlier releases only")
 
 
-def package_status(book, pkg, lock, previous):
+def package_status(book, pkg, lock, vendored):
+    """Return a review note for a supported older release, or None when current."""
+    spec = pkg.get("devDependencies", {}).get(PACKAGE)
     entry = lock.get("node_modules/" + PACKAGE, {})
-    archive = (book / VENDOR).read_bytes()
-    if (pkg.get("devDependencies", {}).get(PACKAGE) != SPEC
-            or lock[""].get("devDependencies", {}).get(PACKAGE) != SPEC
-            or entry.get("resolved") != SPEC or entry.get("integrity") != integrity(archive)):
-        raise ValueError("MyST tools dependency or lockfile differs from the local archive")
-    if archive == ARCHIVE.read_bytes() and entry.get("version") == META["version"]:
-        return "match"
-    if hashlib.sha256(archive).hexdigest() in previous and entry.get("version") != META["version"]:
-        return "migration"
-    raise ValueError(f"Unrecognized {VENDOR} or incorrect locked version")
+    if lock[""].get("devDependencies", {}).get(PACKAGE) != spec:
+        raise ValueError("MyST tools dependency differs from the lockfile")
+    if spec == SPEC:
+        archive = (book / VENDOR).read_bytes()
+        if entry.get("resolved") != SPEC or entry.get("integrity") != integrity(archive):
+            raise ValueError("MyST tools lockfile differs from the local archive")
+        if hashlib.sha256(archive).hexdigest() not in vendored:
+            raise ValueError(f"Unrecognized {VENDOR}")
+        return f"Replace {VENDOR} with the published {PACKAGE} {META['version']}"
+    if not re.fullmatch(r"\d+\.\d+\.\d+", spec or ""):
+        raise ValueError(f"{PACKAGE} needs an exact published version, found {spec!r}")
+    url = f"https://registry.npmjs.org/{PACKAGE}/-/myst-tools-{spec}.tgz"
+    if (entry.get("version") != spec or entry.get("resolved") != url
+            or not entry.get("integrity", "").startswith("sha512-")):
+        raise ValueError("MyST tools lockfile does not match the published release")
+    used, current = (tuple(map(int, v.split("."))) for v in (spec, META["version"]))
+    if used > current or used[0] != current[0]:
+        raise ValueError(f"{PACKAGE} {spec} is not supported by release {META['version']}")
+    return f"Update {PACKAGE} from {spec} to {META['version']}" if used < current else None
 
 
 def requirements(book, profile, pkg):

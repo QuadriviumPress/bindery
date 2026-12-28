@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from .myst_package import ARCHIVE, PACKAGE, VENDOR, package_status
+from .myst_package import PACKAGE, SPEC, VENDOR
 from .myst_infrastructure import DEPENDABOT, WORKFLOWS, render
 from .myst_tools import TOOLS, render_tool
 
@@ -21,31 +21,23 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def upgrade(old, pins, toolchain):
+def upgrade(old, pins, toolchain, book):
     package = json.loads(old["package.json"])
     package.update(toolchain)
     package["devDependencies"].update(pins)
     manifest = (json.dumps(package, indent=2, ensure_ascii=False) + "\n").encode()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        if PACKAGE in package["devDependencies"]:
+        if package["devDependencies"].get(PACKAGE) == SPEC:
             (root / VENDOR).parent.mkdir()
-            (root / VENDOR).write_bytes(ARCHIVE.read_bytes())
+            (root / VENDOR).write_bytes((book / VENDOR).read_bytes())
         (root / "package.json").write_bytes(manifest)
         lockfile = root / "package-lock.json"
-        if VENDOR in old:
-            # npm otherwise reuses the previous integrity for the same file: URL.
-            previous = json.loads(old["package-lock.json"])
-            del previous["packages"]["node_modules/" + PACKAGE]
-            lockfile.write_text(json.dumps(previous))
-        else:
-            lockfile.write_bytes(old["package-lock.json"])
+        lockfile.write_bytes(old["package-lock.json"])
         subprocess.run(["npm", "install", "--package-lock-only", "--ignore-scripts",
                         "--no-audit", "--no-fund", "--loglevel=error"], cwd=root, check=True,
                        stdout=subprocess.DEVNULL, timeout=180)
         lock = json.loads(lockfile.read_bytes())["packages"]
-        if PACKAGE in package["devDependencies"]:
-            package_status(root, package, lock, [])
         if toolchain and lock[""].get("engines") != toolchain["engines"]:
             raise ValueError("npm produced inconsistent engines")
         for key, pin in package["devDependencies"].items():
@@ -69,9 +61,6 @@ def plan(book, reference, result, base, profile):
             raise ValueError(f"Changed since audit: {path}")
         if name in ("package.json", "package-lock.json"):
             continue
-        if name == VENDOR:
-            new[name] = ARCHIVE.read_bytes()
-            continue
         if name in (".nvmrc", ".node-version"):
             new[name] = (base["engines"]["node"].removeprefix(">=") + "\n").encode()
             continue
@@ -88,19 +77,16 @@ def plan(book, reference, result, base, profile):
         if sha(data) != record["expected"]:
             raise ValueError(f"Reference changed since audit: {name}")
         new[name] = data
-    if result["upgrades"] or result["toolchain"] or VENDOR in old:
-        new.update(upgrade(old, result["upgrades"], result["toolchain"]))
+    if result["upgrades"] or result["toolchain"]:
+        new.update(upgrade(old, result["upgrades"], result["toolchain"], book))
     return {(book, name): (before, new[name]) for name, before in old.items()}
 
 
 def preview(updates):
     lines = []
     for (book, name), (old, new) in updates.items():
-        if name == VENDOR:
-            lines.append(f"{book.name}/{name} SHA256 {sha(old)} -> {sha(new)}\n")
-        else:
-            lines.extend(difflib.unified_diff(old.decode().splitlines(True), new.decode().splitlines(True),
-                                              f"a/{book.name}/{name}", f"b/{book.name}/{name}"))
+        lines.extend(difflib.unified_diff(old.decode().splitlines(True), new.decode().splitlines(True),
+                                          f"a/{book.name}/{name}", f"b/{book.name}/{name}"))
     return "".join(lines)
 
 

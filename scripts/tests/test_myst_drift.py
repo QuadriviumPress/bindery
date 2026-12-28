@@ -377,6 +377,16 @@ site:
         site.write_text('{"search":{"ch":true,"answers":false,"sources":false},"required":["audio/player.js"],"staticDirs":["audio"]}')
         self.assertNotIn("scripts/site-check.json", str(self.audit()["errors"]))
 
+    def test_style_from_earlier_release_is_advisory(self):
+        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
+        old = b"/* earlier */\n" + drift.END_STYLE
+        (self.book / drift.STYLE).write_bytes(old + b"local")
+        self.assertEqual(self.ci()[0], 1)
+        with patch.object(drift, "READING_HISTORY", [drift.sha(old)]):
+            status, output = self.ci()
+        self.assertEqual(status, 0)
+        self.assertIn("earlier shared reading styles", output)
+
     def test_reviewed_pins_require_consistent_lock(self):
         self.base["previousPins"] = {"mystmd": [self.base["pins"]["mystmd"]]}
         self.base["pins"]["mystmd"] = "9.0.0"
