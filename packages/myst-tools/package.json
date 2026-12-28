@@ -1,10 +1,30 @@
 {
   "name": "@quadriviumpress/myst-tools",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Shared verification, offline setup, publishing checks and photo tools for MyST books",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/QuadriviumPress/bindery.git",
+    "directory": "packages/myst-tools"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "type": "module",
+  "files": [
+    "*.mjs",
+    "*.js",
+    "*.sh",
+    "*.css",
+    "capabilities.json",
+    "reading-history.json",
+    "pwa"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
   "engines": { "node": ">=26" },
   "exports": {
     "./verify": "./verify-myst.mjs",
@@ -14,5 +34,8 @@
     "./reading.css": "./reading.css",
     "./capabilities": "./capabilities.json"
   },
-  "peerDependencies": { "sharp": ">=0.35 <1", "yaml": "^2.9.1" }
+  "peerDependencies": {
+    "sharp": ">=0.35 <1",
+    "yaml": "^2.9.1"
+  }
 }

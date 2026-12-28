@@ -11,7 +11,7 @@ import jsonschema
 import yaml
 
 from lib.myst_contract import commands, navigation_errors, transition_review
-from lib.myst_package import RULES, SOURCE, VENDOR, package_status, requirements, verify_package
+from lib.myst_package import READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib.myst_tools import PWA, TOOLS, VERIFY, render_tool
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
@@ -94,9 +94,9 @@ def audit(book, base, profile, reference):
     lock = load(book / "package-lock.json")["packages"]
     if "toolsVersion" in base:
         errors.extend(requirements(book, profile, pkg))
-        if package_status(book, pkg, lock, base.get("previousTools", [])) == "migration":
-            changes.append(VENDOR)
-            files[VENDOR] = dict(status="migration", sha256=sha((book / VENDOR).read_bytes()))
+        # Books pick up a release from their own Dependabot update.
+        if note := package_status(book, pkg, lock, base.get("vendoredTools", [])):
+            review.append(note)
     compare("package.json", "private", pkg.get("private"), True)
     expected = {key: base[key] for key in ("packageManager", "engines")}
     actual = {key: pkg.get(key) for key in expected}
@@ -128,7 +128,7 @@ def audit(book, base, profile, reference):
             compare("package.json", key, dev.get(key), pin)
             compare("package-lock.json", key, lock[""].get("devDependencies", {}).get(key), pin)
             compare("package-lock.json", key, lock.get("node_modules/" + key, {}).get("version"), pin)
-    if upgrades or toolchain or VENDOR in changes:
+    if upgrades or toolchain:
         for path in ("package.json", "package-lock.json"):
             changes.append(path)
             files[path] = dict(status="migration", sha256=sha((book / path).read_bytes()))
@@ -220,6 +220,9 @@ def audit(book, base, profile, reference):
                 if (book != reference or style in previous) and sha(prefix + marker) in spec.get("previous", []):
                     changes.append(style)
                     status = "migration"
+                elif sha(prefix + marker) in READING_HISTORY:
+                    review.append(f"{style} has earlier shared reading styles. The verifier updates them")
+                    status = "review"
                 else:
                     errors.append(f"{style} contains unrecognized shared reading styles")
                     status = "error"
