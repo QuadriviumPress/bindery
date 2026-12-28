@@ -120,11 +120,16 @@ jobs:
             echo "$open" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Update shared MyST packages" -- package.json package-lock.json
           gh auth setup-git
-          git push origin "HEAD:refs/heads/$branch"
+          # A failed run can leave the branch without a pull request. Reuse it.
+          if git ls-remote --exit-code origin "refs/heads/$branch"; then
+            echo "$repo: reusing existing branch $branch" >> "$GITHUB_STEP_SUMMARY"
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Update shared MyST packages" -- package.json package-lock.json
+            git push origin "HEAD:refs/heads/$branch"
+          fi
           gh pr create --repo "$repo" --base main --head "$branch" \
             --title "Update shared MyST packages" \
             --body "Bindery verified the package locks and drift contract. Please check the book CI before merging." >> "$GITHUB_STEP_SUMMARY"
