@@ -68,8 +68,20 @@ export async function setupPwa({ themeColor, h5p }) {
 
   const tags = `<link rel="manifest" href="${url('manifest.webmanifest')}">\n<meta name="theme-color" content="${themeColor}">\n<link rel="apple-touch-icon" href="${url('icons/icon-192.png')}">`;
   const registration = `<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('${url('service-worker.js')}', { scope: '${basePath}' }).catch(console.error));</script>`;
+  // Include the listener on landing pages too, for client-side chapter navigation.
+  const simulations = config.project?.plugins?.includes('plugins/simulation.mjs');
+  const themeScript = '<script id="openlyceum-theme">';
+  const theme = simulations
+    ? fs.readFileSync(new URL('./openlyceum-theme.js', import.meta.url), 'utf8')
+    : '';
   for (const file of htmlFiles) {
     let html = fs.readFileSync(file, 'utf8');
+    if (theme && html.includes('name="generator" content="mystmd"')) {
+      const script = themeScript + theme + '</script>';
+      html = html.includes(themeScript)
+        ? html.replace(/<script id="openlyceum-theme">[\s\S]*?<\/script>/, () => script)
+        : html.replace('</body>', () => script + '\n</body>');
+    }
     if (h5p) html = html.replace(
       /<iframe\b(?![^>]*\bloading=)(?=[^>]*\bsrc=(['"])[^'"]*\/h5p\/embed\.html(?:\?[^'"]*)?\1)/gi,
       '<iframe loading="lazy"'

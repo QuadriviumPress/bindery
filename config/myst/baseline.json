@@ -117,8 +117,8 @@
     },
     "from": "2.1.0"
   },
-  "toolsVersion": "2.1.0",
-  "previousTools": ["1d9abc4b47ce067d208d473db2e5d611b7789c93bbc032c72c8aa645e1e95c36"],
+  "toolsVersion": "2.2.0",
+  "previousTools": ["0fb1eab4ce974731bd339c2c9d661f22af8b613d324f9919254ac04964198045", "1d9abc4b47ce067d208d473db2e5d611b7789c93bbc032c72c8aa645e1e95c36"],
   "template": "opiniatedMystmdBookTemplate",
   "packageManager": "npm@11.20.0",
   "engines": {

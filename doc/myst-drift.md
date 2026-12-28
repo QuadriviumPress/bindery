@@ -343,3 +343,17 @@ The weekly browser tests exercise the new header even during rollout.
 Build with `BASE_URL=/NAME` and run `npm run myst:browser -- --pages --book NAME`
 from Bindery. The tests activate home and credits with Enter, check browser
 history and inspect the catalogue URL at 320 and 1280 pixels.
+
+## OpenLyceum simulations
+
+For books with `plugins/simulation.mjs`, the HTML installer connects OpenLyceum
+iframes to the reader theme. Light mode selects the projector profile and dark
+mode selects the default profile. The reader sends an
+`openlyceum:setColorProfile` message when the frame loads and when the theme
+changes. This preserves the running simulation and its URL. Older simulations
+without the listener keep their own profile until updated.
+
+After building Modern Physics, Optics, Physics of Music and Quantum Mechanics,
+run `node scripts/test-openlyceum-theme.cjs` in Bindery. The test uses the
+reader controls in Chromium and intercepts external requests to check the
+messages and iframe state offline.
