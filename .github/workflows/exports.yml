@@ -86,7 +86,49 @@ jobs:
         env:
           # Chapter offprints link here for references to other chapters.
           MYST_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
-        run: scripts/build-exports.sh all
+          # Parallel Inkscape processes crash while registering on D-Bus, which
+          # drops figures from the PDF. A dead address keeps them off the bus.
+          DBUS_SESSION_BUS_ADDRESS: unix:path=/dev/null
+        shell: bash
+        # MyST reports success when an image is missing or the PDF is cut short.
+        # Retry, since most failures are image downloads, then stop rather than
+        # publish the result.
+        run: |
+          unset DISPLAY WAYLAND_DISPLAY
+          log="$RUNNER_TEMP/exports.log"
+          for attempt in 1 2 3; do
+            : > "$log.errors"
+            if scripts/build-exports.sh all 2>&1 | tee "$log" &&
+              ! grep -E 'Error saving image|Could not convert from|xdvipdfmx:fatal' "$log" > "$log.errors"; then
+              exit 0
+            fi
+            cut -c1-300 "$log.errors"
+            echo "::warning::Attempt $attempt failed or left images out of the print editions."
+            sleep 20
+          done
+          echo "::error::The print editions are incomplete. Nothing was uploaded."
+          exit 1
+
+      - name: Check the print editions
+        shell: bash
+        run: |
+          shopt -s nullglob
+          pdfs=(exports/*.pdf)
+          if [[ ${#pdfs[@]} == 0 ]]; then
+            echo "::error::No PDF was built."
+            exit 1
+          fi
+          for pdf in "${pdfs[@]}"; do
+            # qpdf exits 3 for warnings, which readers tolerate.
+            status=0
+            qpdf --check "$pdf" >/dev/null || status=$?
+            if [[ $status != 0 && $status != 3 ]]; then
+              echo "::error file=$pdf::$pdf is damaged."
+              exit 1
+            fi
+            echo "$pdf: $(qpdf --show-npages "$pdf") pages"
+          done
+          for docx in exports/*.docx; do unzip -tq "$docx"; done
 
       # deploy.yml serves the site's downloads from these artifacts. When they
       # expire after 90 days, the maximum, the download menu goes empty.
