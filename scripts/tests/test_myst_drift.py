@@ -389,6 +389,21 @@ site:
         self.assertIn("Review index.md:2 figure-weak-alt", summary)
         self.assertIn("Review index.md:7 Check visibility", summary)
 
+    def test_expired_command_exception(self):
+        self.profile["exceptions"] = {"start": {"expected": "myst start", "reason": "test override",
+                                                "owner": "press", "reviewAfter": "2000-01-01"}}
+        self.assertIn("exception expired", str(self.audit()["errors"]))
+
+    def test_required_plugins_and_exports(self):
+        self.profile["media"] = ["simulation"]
+        self.assertIn("shared plugins", str(self.audit()["errors"]))
+        self.profile["exports"] = {"name": "book"}
+        path = self.book / ".github/workflows/exports.yml"
+        path.write_text("jobs: {exports: {uses: local}}")
+        self.assertIn("exports.yml workflow", str(self.audit()["errors"]))
+        path.write_text("jobs:\n  exports:\n    uses: QuadriviumPress/bindery/.github/workflows/exports.yml@main\n    with: {name: book}\n")
+        self.assertNotIn("exports.yml", str(self.audit()["errors"]))
+
     def test_site_coverage_and_redundant_exception(self):
         self.profile.update(siteCheck=True, hiddenPages=["answers"], requiredAssets=["audio/player.js"])
         self.profile["exceptions"] = {"start": {"expected": self.base["commands"]["start"], "reason": "obsolete"}}

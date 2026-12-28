@@ -12,6 +12,15 @@ def commands(base, profile):
             raise ValueError("Expected the standard PWA installer after build")
         result["build"] = result["build"].removesuffix(pwa) + verify + pwa
         result["check"] += verify + (pwa if profile["checkPwa"] else "")
+    if "execution" in profile["capabilities"]:
+        flags = " --execute --execute-parallel 4"
+        result["build"] = result["build"].replace("--html", "--html" + flags + " --strict")
+        result["check"] = result["check"].replace("--html", "--html" + flags) + " && myst-tools pwa"
+    if wrapper := profile.get("mystWrapper"):
+        result = {key: cmd.replace("myst ", f"node {wrapper} ") for key, cmd in result.items()}
+    if hooks := profile.get("afterHtml"):
+        steps = "".join(f" && npm run {hook}" for hook in hooks)
+        result["build"] = result["build"].replace("--html", "--html" + steps)
     return result
 
 

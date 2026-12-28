@@ -13,7 +13,9 @@ const { values: opts, positionals } = parseArgs({ allowPositionals: true, option
   pages: { type: 'boolean' }
 }});
 const root = path.resolve(positionals[0] || path.join(__dirname, '../..'));
+// Only serve the theme's exact CSS and fonts. Never evaluate the fixture's JavaScript.
 const math = path.dirname(require.resolve('katex'));
+const themeCSS = path.join(__dirname, 'fixtures/katex-0.15.2/katex.min.css');
 const read = file => fs.readFileSync(file, 'utf8');
 const failures = [];
 
@@ -252,7 +254,7 @@ async function check(browser, name) {
   try {
     await context.route('https://**/*', route => {
       const asset = new URL(route.request().url()).pathname.match(/^\/npm\/katex@0\.15\.2\/dist\/(katex\.min\.css|fonts\/[-a-zA-Z0-9_.]+)$/);
-      return asset ? route.fulfill({ path: path.join(math, asset[1]) }) : route.abort();
+      return asset ? route.fulfill({ path: asset[1] === 'katex.min.css' ? themeCSS : path.join(math, asset[1]) }) : route.abort();
     });
     for (const slug of sample.pages) {
       await open(page, server.url + slug);
@@ -277,7 +279,11 @@ async function check(browser, name) {
   assert(!opts.dir || opts.book, '--dir requires --book');
   if (opts.book) assert(books.includes(opts.book), 'Unknown MyST book');
   assert(!opts.baseline || (opts.output && path.resolve(opts.baseline) !== path.resolve(opts.output)));
-  assert.equal(require('katex/package.json').version, '0.15.2', 'Match the MyST theme KaTeX release');
+  const fonts = path.join(math, 'fonts');
+  const hash = require('node:crypto').createHash('sha256');
+  for (const file of fs.readdirSync(fonts).sort()) hash.update(fs.readFileSync(path.join(fonts, file)));
+  assert.equal(hash.digest('hex'), 'e64398a58bcd00bdfdd37e9faceff293923352e7e74e00a98fdaae7de79e5fac',
+    'KaTeX fonts differ from the MyST theme fixture');
   const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
   try {
     for (const name of opts.book ? [opts.book] : books) {

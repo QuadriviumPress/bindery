@@ -241,17 +241,17 @@ jobs:
 ```
 
 Keep the caller named `exports.yml`, since `scripts/fetch-exports.sh` looks
-for runs of that file. The audit lists local copies of the shared plugins or
-workflow for review.
+for runs of that file. The audit requires the shared plugins and export caller declared in each profile.
+It rejects local copies, missing registrations and incorrect artifact names.
 
 ### Composing a book profile
 
-Every book inherits `standard` in [capabilities.json](../packages/myst-tools/capabilities.json).
+Every book inherits `standard` and `pwa` in [capabilities.json](../packages/myst-tools/capabilities.json).
 The audit combines it with all entries in the book's `capabilities` array.
 Each adds checks for dependencies, files, directories, scripts, verification
 steps, command flags or reusable workflow inputs. A vertical bar lists
 alternatives within a requirement, such as `build:pdf|pdf`. For example,
-`["pwa", "pdf", "docx", "execution"]` adds offline assets, both export
+`["pdf", "docx", "execution"]` adds both export
 commands, execution flags and the deployment kernel. Missing requirements
 fail CI even if the source inventory still detects that capability.
 
@@ -266,7 +266,7 @@ fail CI even if the source inventory still detects that capability.
 3. Run `scripts/release-package.sh myst-tools --check`. It tests the package and
    fails if a published version changed without a version bump.
 4. Merge to `main`. The [publish workflow](../.github/workflows/publish-myst-tools.yml)
-   releases the version through npm trusted publishing. Then merge the
+   releases the version through npm trusted publishing. Use the staged rollout below or merge equivalent
    Dependabot pull requests in the books.
 
 The steps are the same for `myst-media`, except that it has no baseline
@@ -320,7 +320,9 @@ root as the positional argument. For a single build at a custom path, add
 `--book NAME --dir PATH_TO_HTML`. Add `--pages` for builds produced with
 `BASE_URL=/NAME`. The runner starts a temporary loopback origin per book
 so service workers can control navigations. It uses the pinned local
-KaTeX styles and fonts. Remote embeds are outside this test.
+KaTeX styles and fonts. The CSS fixture is the unmodified dist/katex.min.css
+from katex@0.15.2, the release requested by the theme. The runner checks
+the installed font bytes against that release. Remote embeds are outside this test.
 
 The runner checks the first chapter or lab (otherwise the first article)
 and both template chapters in light and dark modes at 320, 390, 768 and
@@ -362,11 +364,45 @@ write implementation and tests.
 [profiles.json](../config/myst/profiles.json) has one entry per active MyST
 book. Capabilities describe detectable build commands and asset directories.
 A profile can specify a theme color and narrow exceptions with an exact
-expected command and a reason. Compare detected capabilities with the actual
+expected command, a reason, an owner and an ISO `reviewAfter` date.
+The first day after that date the exception fails CI. Permanent behavior
+belongs in the profile. Use `execution` for notebooks, `mystWrapper` for a
+local launcher and `afterHtml` for ordered npm hooks. Keep the title, TOC,
+license, custom directives and subject-specific assets in the book.
+Common configuration comes from the package through `myst.yml` extends.
+Compare detected capabilities with the actual
 book before registering a profile. Keep the rationale in the book's
 `AGENTS.md` as well. Bindery's unit tests validate the
 [schema](../config/myst/contract.schema.json) and catalog coverage without
 requiring any sibling checkouts.
+
+## Coordinated package upgrades
+
+Run from Bindery with up-to-date sibling repositories. The preview and
+upgrade commands check npm integrity before applying any changes. The
+existing sync writer checks for dirty targets and rolls back failed writes.
+
+```bash
+scripts/quire myst upgrade --dry-run
+scripts/quire myst upgrade --canary
+scripts/quire myst upgrade --book modernPhysics
+scripts/quire myst upgrade --all
+scripts/quire myst rollout-status
+```
+
+Run `npm ci`, `npm run verify` and `npm run build` in the changed canaries
+before expanding. The template and profiles marked `canary` cover basic,
+rendered, media and notation books. Local commands leave edits uncommitted.
+Status uses local manifests and locks and exits nonzero for pending upgrades.
+
+The [rollout workflow](../.github/workflows/myst-rollout.yml) operates on
+GitHub default branches. Dispatch `preview` first. For `canary` and `fleet`,
+configure `MYST_ROLLOUT_TOKEN` with contents and pull request write access
+to the target books. Only the PR step receives that secret. Review and merge
+successful canary PRs before dispatching `fleet`. Expansion checks the
+canaries' main branch package versions, deployment runs and live sites.
+After merging the remaining PRs run `verify` to repeat those checks for
+every book. Preview and verification never open PRs.
 
 ## Staged releases
 

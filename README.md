@@ -26,6 +26,7 @@ pointer-bump commits to keep in sync.
 ## Contents
 
 See the [MyST fleet inventory](doc/myst-inventory.md) and [drift audit guide](doc/myst-drift.md) for template comparisons and migration previews. Run `scripts/quire myst status` from Bindery and [preview fleet updates](doc/myst-drift.md#synchronize-local-checkouts) with `scripts/quire myst diff`.
+For coordinated package releases, [preview and stage upgrades](doc/myst-drift.md#coordinated-package-upgrades) with `scripts/quire myst upgrade --dry-run` and check progress with `scripts/quire myst rollout-status`.
 See the [MyST convergence plan](doc/myst-convergence-plan.md) for proposed navigation, rollout, build, visual and editorial improvements.
 
 | Path | Purpose |

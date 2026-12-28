@@ -4,26 +4,52 @@ from pathlib import Path
 import subprocess
 import sys
 
+from lib.myst_rollout import rollout
 from lib.myst_sync import apply, plan, preview
 from myst_drift import HOME, ci_report, collect, contract, targets
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["status", "diff", "sync", "verify"])
+    parser.add_argument("action", choices=["status", "diff", "sync", "verify", "upgrade", "rollout-status"])
     parser.add_argument("--root", type=Path, default=HOME.parent)
     parser.add_argument("--book", help="Limit changes to one catalog entry")
-    parser.add_argument("--dry-run", action="store_true", help="Preview sync without writing")
+    parser.add_argument("--dry-run", action="store_true", help="Preview sync or upgrade without writing")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--canary", action="store_true")
+    group.add_argument("--all", action="store_true")
     args = parser.parse_args()
-    if args.dry_run and args.action != "sync":
-        parser.error("--dry-run applies to sync only")
+    if (args.canary or args.all) and (args.action != "upgrade" or args.book):
+        parser.error("Choose one upgrade scope")
+    if args.action == "upgrade" and not (args.dry_run or args.book or args.canary or args.all):
+        parser.error("Specify --dry-run, --book, --canary or --all")
+    if args.dry_run and args.action not in ("sync", "upgrade"):
+        parser.error("--dry-run applies to sync or upgrade")
     base, profiles = contract()
     profiles = targets(base, profiles)
     if args.book and args.book not in profiles:
         parser.error("Unknown book")
     root = args.root.resolve()
     reference = root / base["template"]
+    if args.canary:
+        profiles = {k: v for k, v in profiles.items() if k == reference.name or v.get("canary")}
     rows = collect(reference, base, profiles, args.book)
+    if args.action in ("upgrade", "rollout-status"):
+        if any(row["errors"] or row["changes"] for row in rows):
+            ci_report(rows, base["version"])
+            return 1
+        try:
+            names = [args.book] if args.book else list(profiles)
+            updates, pending = rollout(root, names, base, args.action == "upgrade")
+            if args.action == "rollout-status":
+                return int(bool(pending))
+            if args.dry_run:
+                print(preview(updates), end="")
+                return 0
+            apply(updates)
+            return ci_report(collect(reference, base, profiles, args.book), base["version"])
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+            parser.error(str(exc))
     if args.action == "verify":
         return ci_report(rows, base["version"])
     if args.action == "status" or any(row["errors"] for row in rows):

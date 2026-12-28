@@ -1,0 +1,130 @@
+name: Roll out MyST packages
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        type: choice
+        options: [preview, canary, fleet, verify]
+        default: preview
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: myst-rollout
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      books: ${{ steps.list.outputs.books }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: Require both releases on npm
+        run: |
+          for package in myst-tools myst-media; do
+            scripts/release-package.sh "$package" --check
+            spec=$(jq -r '.name + "@" + .version' "packages/$package/package.json")
+            npm view "$spec" dist.integrity | grep '^sha512-'
+          done
+      - name: Check deployed canaries before expansion or every deployment at completion
+        if: inputs.stage == 'fleet' || inputs.stage == 'verify'
+        env:
+          STAGE: ${{ inputs.stage }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          template=$(jq -r .template config/myst/baseline.json)
+          tools=$(jq -r .toolsVersion config/myst/baseline.json)
+          media=$(jq -r .version packages/myst-media/package.json)
+          jq -r --arg template "$template" --arg stage "$STAGE" '
+            $template, (to_entries[] | select($stage == "verify" or .value.canary) | .key)
+          ' config/myst/profiles.json | while read -r book; do
+            repo="repos/QuadriviumPress/$book"
+            sha=$(gh api "$repo/commits/main" --jq .sha)
+            gh api "$repo/contents/package.json?ref=$sha" --jq .content | base64 -d |
+              jq -e --arg tools "$tools" --arg media "$media" '
+                .devDependencies | .["@quadriviumpress/myst-tools"] == $tools and
+                ((.["@quadriviumpress/myst-media"] // $media) == $media)'
+            gh api "$repo/actions/workflows/deploy.yml/runs?branch=main&head_sha=$sha&per_page=1" |
+              jq -e '.workflow_runs[0].conclusion == "success"'
+            curl --fail --silent --show-error --location --retry 2 "https://quadriviumpress.github.io/$book/" -o /dev/null
+            echo "$book deployed $sha" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - id: list
+        env:
+          STAGE: ${{ inputs.stage }}
+        run: |
+          template=$(jq -r .template config/myst/baseline.json)
+          books=$(jq -c --arg template "$template" --arg stage "$STAGE" '
+            [$template] + [to_entries[] | select($stage != "canary" or .value.canary) | .key]
+          ' config/myst/profiles.json)
+          echo "books=$books" >> "$GITHUB_OUTPUT"
+
+  upgrade:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        repo: ${{ fromJson(needs.plan.outputs.books) }}
+    env:
+      BOOK: ${{ matrix.repo }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: bindery
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: QuadriviumPress/${{ matrix.repo }}
+          path: targets/${{ matrix.repo }}
+          persist-credentials: false
+      - uses: ./bindery/.github/actions/myst-drift
+        with:
+          repo: ${{ matrix.repo }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - id: prepare
+        run: |
+          bindery/scripts/quire myst upgrade --root targets --book "$BOOK"
+          cd "targets/$BOOK"
+          if ! git diff --quiet; then
+            git diff >> "$GITHUB_STEP_SUMMARY"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open an upgrade pull request
+        if: (inputs.stage == 'canary' || inputs.stage == 'fleet') && steps.prepare.outputs.changed == 'true'
+        working-directory: targets/${{ matrix.repo }}
+        env:
+          GH_TOKEN: ${{ secrets.MYST_ROLLOUT_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo="QuadriviumPress/$BOOK"
+          tools=$(jq -r '.devDependencies["@quadriviumpress/myst-tools"]' package.json)
+          media=$(jq -r '.devDependencies["@quadriviumpress/myst-media"] // "none"' package.json)
+          branch="chore/myst-tools-$tools-media-$media"
+          open=$(gh pr list --repo "$repo" --head "$branch" --json url --jq '.[].url')
+          if [[ -n "$open" ]]; then
+            echo "$open" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update shared MyST packages" -- package.json package-lock.json
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --repo "$repo" --base main --head "$branch" \
+            --title "Update shared MyST packages" \
+            --body "Bindery verified the package locks and drift contract. Please check the book CI before merging." >> "$GITHUB_STEP_SUMMARY"
