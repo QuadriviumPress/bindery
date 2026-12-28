@@ -77,7 +77,9 @@ const PROVIDERS = {
      * `screenshots/wide.png`, but that is the PWA manifest asset -- a generic
      * splash screen, byte-identical across most of the fleet. Baton's
      * `screenshots/<Repo>.png` are captures of the running simulation, kept
-     * current by its refresh-screenshots workflow.
+     * current by its refresh-screenshots workflow. They load through jsDelivr
+     * because raw.githubusercontent.com sometimes answers build machines with an
+     * HTML page, which breaks PDF exports.
      *
      * @param {string} id - Repository name, e.g. `SpecialRelativity`.
      * @param {Object} opts - Resolved directive options.
@@ -91,7 +93,7 @@ const PROVIDERS = {
       }, opts.params );
       return {
         url: `https://openlyceum.github.io/${ id }/${ query }`,
-        placeholder: `https://raw.githubusercontent.com/OpenLyceum/Baton/main/screenshots/${ id }.png`
+        placeholder: `https://cdn.jsdelivr.net/gh/OpenLyceum/Baton@main/screenshots/${ id }.png`
       };
     }
   },
