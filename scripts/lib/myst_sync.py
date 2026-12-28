@@ -7,7 +7,6 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from .myst_package import PACKAGE, SPEC, VENDOR
 from .myst_infrastructure import DEPENDABOT, WORKFLOWS, render
 from .myst_tools import TOOLS, render_tool
 
@@ -21,16 +20,13 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def upgrade(old, pins, toolchain, book):
+def upgrade(old, pins, toolchain):
     package = json.loads(old["package.json"])
     package.update(toolchain)
     package["devDependencies"].update(pins)
     manifest = (json.dumps(package, indent=2, ensure_ascii=False) + "\n").encode()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        if package["devDependencies"].get(PACKAGE) == SPEC:
-            (root / VENDOR).parent.mkdir()
-            (root / VENDOR).write_bytes((book / VENDOR).read_bytes())
         (root / "package.json").write_bytes(manifest)
         lockfile = root / "package-lock.json"
         lockfile.write_bytes(old["package-lock.json"])
@@ -78,7 +74,7 @@ def plan(book, reference, result, base, profile):
             raise ValueError(f"Reference changed since audit: {name}")
         new[name] = data
     if result["upgrades"] or result["toolchain"]:
-        new.update(upgrade(old, result["upgrades"], result["toolchain"], book))
+        new.update(upgrade(old, result["upgrades"], result["toolchain"]))
     return {(book, name): (before, new[name]) for name, before in old.items()}
 
 

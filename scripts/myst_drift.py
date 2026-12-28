@@ -95,7 +95,7 @@ def audit(book, base, profile, reference):
     if "toolsVersion" in base:
         errors.extend(requirements(book, profile, pkg))
         # Books pick up a release from their own Dependabot update.
-        if note := package_status(book, pkg, lock, base.get("vendoredTools", [])):
+        if note := package_status(pkg, lock):
             review.append(note)
     compare("package.json", "private", pkg.get("private"), True)
     expected = {key: base[key] for key in ("packageManager", "engines")}

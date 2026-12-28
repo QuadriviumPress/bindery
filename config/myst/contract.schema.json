@@ -24,7 +24,6 @@
             }
           }
         },
-        "vendoredTools": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/hash"}},
         "toolsVersion": {"$ref": "#/properties/baseline/properties/version"},
         "version": {"pattern": "^[0-9]+[.][0-9]+[.][0-9]+$", "type": "string"},
         "template": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},

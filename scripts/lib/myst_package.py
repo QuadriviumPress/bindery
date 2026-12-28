@@ -1,5 +1,4 @@
 """Canonical package, book adapters and composable MyST requirements."""
-from base64 import b64encode
 import hashlib
 import json
 from pathlib import Path
@@ -7,17 +6,10 @@ import re
 
 HOME = Path(__file__).resolve().parents[2]
 SOURCE = HOME / "packages/myst-tools"
-# Books that have not moved to the published package keep a reviewed local archive.
-VENDOR = "vendor/myst-tools.tgz"
-SPEC = "file:" + VENDOR
 PACKAGE = "@quadriviumpress/myst-tools"
 META = json.loads((SOURCE / "package.json").read_text())
 READING_HISTORY = json.loads((SOURCE / "reading-history.json").read_text())
 RULES = json.loads((SOURCE / "capabilities.json").read_text())
-
-
-def integrity(data):
-    return "sha512-" + b64encode(hashlib.sha512(data).digest()).decode()
 
 
 def verify_package(base):
@@ -27,19 +19,12 @@ def verify_package(base):
         raise ValueError("reading-history.json lists earlier releases only")
 
 
-def package_status(book, pkg, lock, vendored):
+def package_status(pkg, lock):
     """Return a review note for a supported older release, or None when current."""
     spec = pkg.get("devDependencies", {}).get(PACKAGE)
     entry = lock.get("node_modules/" + PACKAGE, {})
     if lock[""].get("devDependencies", {}).get(PACKAGE) != spec:
         raise ValueError("MyST tools dependency differs from the lockfile")
-    if spec == SPEC:
-        archive = (book / VENDOR).read_bytes()
-        if entry.get("resolved") != SPEC or entry.get("integrity") != integrity(archive):
-            raise ValueError("MyST tools lockfile differs from the local archive")
-        if hashlib.sha256(archive).hexdigest() not in vendored:
-            raise ValueError(f"Unrecognized {VENDOR}")
-        return f"Replace {VENDOR} with the published {PACKAGE} {META['version']}"
     if not re.fullmatch(r"\d+\.\d+\.\d+", spec or ""):
         raise ValueError(f"{PACKAGE} needs an exact published version, found {spec!r}")
     url = f"https://registry.npmjs.org/{PACKAGE}/-/myst-tools-{spec}.tgz"
