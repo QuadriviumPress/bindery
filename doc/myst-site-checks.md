@@ -5,10 +5,9 @@ All current MyST books run site checks. Photo conversion is optional.
 
 ## Adopt the site checker
 
-1. Copy `scripts/check-site.mjs` from the starter. Create
-   `scripts/site-check.json` with the settings appropriate for the book.
+1. Create `scripts/site-check.json` with the settings appropriate for the book.
    Include a searchable page or the required assets for an asset-only profile.
-2. Append ` && node scripts/check-site.mjs` to both npm commands, `build`
+2. Append ` && myst-tools check-site` to both npm commands, `build`
    and `check`. Include it in any deployment command that bypasses them.
 3. Set `siteCheck` to true in the book's [profile](../config/myst/profiles.json).
    Keep command exceptions as the original command before the shared suffix.
@@ -56,9 +55,8 @@ linked from the exercises. Search exclusion provides no access control.
 
 ## Prepare photographs
 
-Copy `scripts/web-photos.mjs` from the starter and set `webPhotos` to true
-in the profile. With the pinned Sharp dependency installed, run
-`node scripts/web-photos.mjs images/example.jpg`. This refreshes a sibling
+With the book's npm dependencies installed, run
+`npx myst-tools photos images/example.jpg`. This refreshes a sibling
 AVIF at quality 60 and a maximum width of 1600 pixels, honoring orientation.
 Retain the JPEG, license, source and checksums. Review details at phone and
 desktop widths and keep print-compatible assets available to export tools.

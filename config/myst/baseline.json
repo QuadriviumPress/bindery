@@ -1,6 +1,6 @@
 {
-  "version": "2.3.0",
-  "toolsVersion": "2.3.0",
+  "version": "2.4.0",
+  "toolsVersion": "2.4.0",
   "template": "opiniatedMystmdBookTemplate",
   "packageManager": "npm@11.20.0",
   "engines": {
@@ -31,7 +31,7 @@
   ],
   "commands": {
     "start": "myst start",
-    "build": "myst build --html && node scripts/setup-pwa.mjs",
+    "build": "myst build --html && myst-tools pwa",
     "check": "npm run verify && myst build --html --strict --check-links"
   },
   "themeColor": "#315c8c",
@@ -50,19 +50,6 @@
     ".github/dependabot.yml": {
       "sha256": "199ad2e60d87aca753988f211b52486d165486ef8f75eb95a79dac2ef7088d9c",
       "ownership": "parameterized"
-    },
-    "scripts/setup-pwa.mjs": {
-      "sha256": "aa083a4e2ae6f95b8d5e3281648b8bf2b22e846dcfcaa0a3efffe0d3f02b6a36",
-      "ownership": "parameterized",
-      "previous": [
-        "2b7f435eb2a8117960926c921c585bdd49b9d35ae83a386f61eda9c368a28d24",
-        "53027fea617f026b4b978ae04b1535652f592f9af7298b77b721d402a23a7355",
-        "6b1c16791bf6b6c0266263f9c0797a84fba89af92372b5b31978294345a7f8a4",
-        "7ffdee99d5bb454b0fc89f91fd3af730eb7bcb1f1e4b1b0b4087403c4f7a1683",
-        "82f0f1bc8987b9cfd38ce9402d340ce49aa2af3603a6baff2364f0038065eca9",
-        "a59dc89bcb9b6b57c63ca1cfa8d7ed6a4b4d820b95e7473b4f8a17c2be6168ea",
-        "b1059be64cabab76407f45d93e83ec5632403be58209c1c0afad7e2895011f2f"
-      ]
     },
     "pwa/offline.html": {
       "sha256": "e732e7b506ba2e9d0be9580b599dbb8714f010bab2ce7af1544b1bedc8859b60",
@@ -97,20 +84,6 @@
     "css/custom.css": {
       "ownership": "prefix",
       "sha256": "4363e379e21ad93f3b35773d09d365de4d83e9341a3a5522c1219463cb02c5c7"
-    },
-    "scripts/verify-myst.mjs": {
-      "ownership": "parameterized",
-      "sha256": "edda29d451131159858a3dbb7fc97c596207445d8337b63e2145a131947412ba"
-    },
-    "scripts/check-site.mjs": {
-      "ownership": "managed",
-      "feature": "siteCheck",
-      "sha256": "73ace2969ac469fd05ef89af8d9e61dbcfceb018f25719b3e4614cc5703d5754"
-    },
-    "scripts/web-photos.mjs": {
-      "ownership": "managed",
-      "feature": "webPhotos",
-      "sha256": "bab048e16ade0435bde24ab8d366dae707bd1e352067d3c89d0bf2c66450778c"
     }
   }
 }

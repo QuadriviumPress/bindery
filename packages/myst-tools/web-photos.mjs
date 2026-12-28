@@ -21,6 +21,6 @@ export async function webPhoto(source) {
 }
 
 export async function convertPhotos(files) {
-  if (!files.length) throw new Error('Usage: node scripts/web-photos.mjs photo.jpg [...]');
+  if (!files.length) throw new Error('Usage: myst-tools photos photo.jpg [...]');
   for (const file of files) await webPhoto(file);
 }

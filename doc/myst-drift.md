@@ -162,7 +162,7 @@ regenerate affected locks with npm in temporary directories with lifecycle
 scripts disabled. Use the target npm version and allow registry access or
 provide a populated npm cache. Review transitive dependency changes.
 
-For CI, deployment, Dependabot and the starter scripts, register
+For CI, deployment, Dependabot and the offline files, register
 the exact old digest in the file's `previous` list. Include each reviewed
 profile variant. Replacements use the current template and book profile.
 Local CSS after the shared marker and manuscripts stay
@@ -190,13 +190,36 @@ The drift audit checks that the pin and lockfile name a published release
 with the same major version. A book on an earlier release appears for review
 and can still deploy.
 
-The thin scripts in the starter preserve existing commands and exports.
-Book verifiers can still import `root` and `pages` from `./verify-myst.mjs`.
-The common installer consumes local assets and the theme color and H5P
-settings in the generated adapter. The package contains the canonical worker,
-offline page and reading styles. Their book copies support standalone builds
+Books run the package through its `myst-tools` command.
+
+| Command | Purpose |
+|---|---|
+| `myst-tools verify` | Check metadata, TOC files and the shared reading styles |
+| `myst-tools pwa` | Install offline assets in `_build/html` |
+| `myst-tools check-site` | Check published files and search visibility |
+| `myst-tools photos photo.jpg` | Write AVIF copies of selected photographs |
+
+A book verifier can import `root` and `pages` from
+`@quadriviumpress/myst-tools/verify`. The offline installer reads `themeColor`
+from `scripts/site-check.json` and handles H5P when `h5p/embed.html` exists.
+The package contains the canonical worker, offline page and reading styles. Their book copies support standalone builds
 and book-specific cache identities, colors and local CSS. Optics uses the
 same installer and scoped worker with its blue theme and existing artwork.
+
+### Shared configuration
+
+Each `myst.yml` starts with this line.
+
+```yaml
+extends: node_modules/@quadriviumpress/myst-tools/myst.base.yml
+```
+
+[myst.base.yml](../packages/myst-tools/myst.base.yml) sets the theme, the
+first two navigation links and the rules for external links. MyST merges
+mappings but replaces lists. A book that needs its own `site.nav` or
+`project.error_rules` must repeat the shared entries, and the audit checks
+that it does. Run `npm ci` before any `myst` command, since the file comes
+from the package.
 
 ### Composing a book profile
 

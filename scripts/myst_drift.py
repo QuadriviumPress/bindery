@@ -10,10 +10,10 @@ import subprocess
 import jsonschema
 import yaml
 
-from lib.myst_contract import commands, navigation_errors, transition_review
+from lib.myst_contract import BASE_CONFIG, WRAPPERS, commands, extend, modernize, navigation_errors, transition_review
 from lib.myst_package import READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
-from lib.myst_tools import PWA, TOOLS, VERIFY, render_tool
+from lib.myst_tools import TOOLS, render_tool
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
 
 HOME = Path(__file__).resolve().parents[1]
@@ -68,7 +68,7 @@ def contract():
 
 
 def targets(base, profiles):
-    template = {"capabilities": ["pwa"], "siteCheck": True, "webPhotos": True, "hiddenPages": ["sources"]}
+    template = {"capabilities": ["pwa"], "siteCheck": True, "hiddenPages": ["sources"]}
     return {base["template"]: template, **profiles}
 
 
@@ -90,7 +90,7 @@ def audit(book, base, profile, reference):
         return default
 
     pkg = load(book / "package.json")
-    scripts = pkg["scripts"]
+    scripts = pkg["scripts"] = {key: modernize(value) for key, value in pkg["scripts"].items()}
     lock = load(book / "package-lock.json")["packages"]
     if "toolsVersion" in base:
         errors.extend(requirements(book, profile, pkg))
@@ -138,9 +138,9 @@ def audit(book, base, profile, reference):
     verify = scripts.get("verify", "").split(" && ")[0]
     wrapper = book / "scripts/verify-book.mjs"
     if verify == "node scripts/verify-book.mjs" and wrapper.is_file():
-        if not re.search(r"^import .*['\"]\./verify-myst\.mjs['\"]", wrapper.read_text(), re.M):
+        if not re.search(r"^import .*['\"](\./verify-myst\.mjs|@quadriviumpress/myst-tools/verify)['\"]", wrapper.read_text(), re.M):
             errors.append("scripts/verify-book.mjs must import the shared verifier")
-    elif verify != f"node {VERIFY}":
+    elif verify != "myst-tools verify":
         errors.append("package.json verify must start with the shared verifier")
     ci = profile.get("workflows", {}).get("ci", {})
     if ci.get("run-tests") is False and "test" in scripts:
@@ -149,14 +149,17 @@ def audit(book, base, profile, reference):
     for key, command in commands(base, profile).items():
         expected = override(key, command)
         if profile.get("siteCheck") and key in ("build", "check"):
-            expected += " && node scripts/check-site.mjs"
+            expected += " && myst-tools check-site"
         compare("package.json", key, scripts.get(key), expected)
+    wrappers = [path for path in WRAPPERS if (book / path).exists()]
     search = {}
     if profile.get("siteCheck"):
         try:
             checks = load(book / "scripts/site-check.json")
             jsonschema.validate(checks, load(CONFIG / "site-check.schema.json"))
             search = checks.get("search", {})
+            if "scripts/setup-pwa.mjs" not in wrappers:
+                compare("scripts/site-check.json", "themeColor", checks.get("themeColor"), profile.get("themeColor"))
             if not any(search.values()) and not profile.get("assetOnly"):
                 errors.append("scripts/site-check.json needs a searchable page")
             for slug in profile.get("hiddenPages", []):
@@ -173,6 +176,13 @@ def audit(book, base, profile, reference):
             errors.append(f"scripts/site-check.json: {exc}")
 
     config = yaml.safe_load((book / "myst.yml").read_text())
+    parent = config.get("extends")
+    if parent == BASE_CONFIG:
+        config = extend(yaml.safe_load((SOURCE / "myst.base.yml").read_text()), config)
+    elif parent is not None:
+        errors.append(f"myst.yml may only extend {BASE_CONFIG}")
+    if wrappers or parent is None:
+        review.append("Use the myst-tools commands and extend the shared myst.base.yml")
     project, site = config["project"], config["site"]
     for field in ("title", "short_title", "github", "license", "toc"):
         if not project.get(field):
@@ -206,8 +216,6 @@ def audit(book, base, profile, reference):
     style = profile.get("stylesheet", STYLE)
     compare("myst.yml", "site.options.style", site.get("options", {}).get("style"), style)
     for path, spec in base["files"].items():
-        if "feature" in spec and not profile.get(spec["feature"]):
-            continue
         if path == STYLE:
             original = (book / style).read_bytes()
             prefix, marker, local = original.partition(END_STYLE)
@@ -230,7 +238,10 @@ def audit(book, base, profile, reference):
                                 shared=sha(prefix + marker))
             continue
         target = book / path
-        actual = sha(target.read_bytes()) if target.is_file() else "absent"
+        data = target.read_bytes() if target.is_file() else None
+        if data is not None and path in WORKFLOWS:
+            data = modernize(data.decode()).encode()
+        actual = "absent" if data is None else sha(data)
         expected = spec["sha256"]
         status = "match"
         if book != reference and (path in WORKFLOWS or path == DEPENDABOT):
@@ -250,7 +261,7 @@ def audit(book, base, profile, reference):
                     and actual in spec.get("previous", [])):
                 status = "migration"
                 changes.append(path)
-            elif book == reference or "feature" in spec or path in TOOLS or (actual == "absent" and path != "css/custom.css"):
+            elif book == reference or path in TOOLS or (actual == "absent" and path != "css/custom.css"):
                 status = "error"
                 errors.append(f"{path} expected {expected[:12]}, found {actual[:12]}")
             elif path in WORKFLOWS or path == DEPENDABOT:

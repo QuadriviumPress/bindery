@@ -127,8 +127,8 @@ jobs:
           key: myst-execute-v1-${{ runner.os }}-${{ steps.execution.outputs.digest }}-${{ hashFiles('package-lock.json', 'myst.yml', 'content/**', 'data/**', 'scripts/**', '*.py') }}
 
       - name: Run shared MyST verification independently of book wrappers
-        if: hashFiles('scripts/verify-myst.mjs') != ''
-        run: node scripts/verify-myst.mjs
+        if: hashFiles('node_modules/@quadriviumpress/myst-tools/verify-myst.mjs') != ''
+        run: node node_modules/@quadriviumpress/myst-tools/verify-myst.mjs
 
       - name: Pre-build step
         if: inputs.pre-build-command != ''

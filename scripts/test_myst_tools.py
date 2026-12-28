@@ -8,7 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from myst_drift import HOME, contract
-from lib.myst_tools import PWA, VERIFY, WORKER, OFFLINE
+from lib.myst_tools import WORKER, OFFLINE
 
 
 def exercise(book, profile, base):
@@ -17,9 +17,11 @@ def exercise(book, profile, base):
         for path in (WORKER, OFFLINE, ".github/workflows/ci.yml", ".github/workflows/deploy.yml"):
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(book / path, root / path)
-        installer = PWA
-        (root / installer).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(book / installer, root / installer)
+        (root / "scripts").mkdir()
+        shutil.copyfile(book / "scripts/site-check.json", root / "scripts/site-check.json")
+        if (book / "h5p/embed.html").exists():
+            (root / "h5p").mkdir()
+            (root / "h5p/embed.html").touch()
         config = """project:
   title: Scratch book
   short_title: Scratch
@@ -35,8 +37,8 @@ def exercise(book, profile, base):
         (root / "myst.yml").write_text(config)
         (root / "index.md").touch()
 
-        def run(script, expected_error=None):
-            result = subprocess.run(["node", book / script], cwd=root, capture_output=True, text=True,
+        def run(command, expected_error=None):
+            result = subprocess.run([book / "node_modules/.bin/myst-tools", command], cwd=root, capture_output=True, text=True,
                                     env={**os.environ, "BASE_URL": "/test/book/"})
             if expected_error:
                 if not result.returncode or expected_error not in result.stderr:
@@ -44,11 +46,11 @@ def exercise(book, profile, base):
             elif result.returncode:
                 raise RuntimeError(result.stderr)
 
-        run(VERIFY, "Missing or external TOC file")
+        run("verify", "Missing or external TOC file")
         (root / "chapter.md").touch()
-        run(VERIFY)
+        run("verify")
         (root / "myst.yml").write_text(config.replace("chapter.md", "./index.md"))
-        run(VERIFY, "Duplicate TOC file")
+        run("verify", "Duplicate TOC file")
         (root / "myst.yml").write_text(config)
         (root / "images").mkdir()
         for logo in ("logo.svg", "logo.png"):
@@ -61,13 +63,13 @@ def exercise(book, profile, base):
         (out / "h5p/embed.html").write_text("keep")
         page = out / "index.html"
         page.write_text('<html><head></head><body><iframe src="/test/book/h5p/embed.html"></iframe></body></html>')
-        run(PWA)
+        run("pwa")
         html = page.read_text()
         # Exercise the PNG fallback using a valid icon from the first pass.
         if (root / "images/logo.svg").exists():
             (root / "images/logo.svg").unlink()
             shutil.copyfile(out / "icons/icon-512.png", root / "images/logo.png")
-        run(PWA)
+        run("pwa")
         manifest = json.loads((out / "manifest.webmanifest").read_text())
         color = profile.get("themeColor", base["themeColor"])
         h5p = "h5p" in profile["capabilities"]

@@ -63,7 +63,7 @@ class MystCiTests(unittest.TestCase):
         for name in ("ci.yml", "deploy.yml"):
             steps = workflow(name)["build"]["steps"]
             commands = [step.get("run") for step in steps]
-            direct = commands.index("node scripts/verify-myst.mjs")
+            direct = commands.index("node node_modules/@quadriviumpress/myst-tools/verify-myst.mjs")
             self.assertLess(direct, commands.index("${{ inputs.build-command }}"))
             self.assertGreater(direct, commands.index("${{ inputs.install-command || 'npm ci' }}"))
 

@@ -2,10 +2,10 @@
   "standard": {
     "dependencies": ["mystmd", "sharp", "yaml"],
     "scripts": ["start", "build", "check", "verify"],
-    "files": ["scripts/check-site.mjs", "scripts/site-check.json", "scripts/verify-myst.mjs"],
-    "steps": {"check": ["npm run verify", "node scripts/check-site.mjs"], "build": ["node scripts/check-site.mjs"]}
+    "files": ["scripts/site-check.json"],
+    "steps": {"check": ["npm run verify", "myst-tools check-site"], "build": ["myst-tools check-site"]}
   },
-  "pwa": {"files": ["pwa/service-worker.js", "pwa/offline.html", "scripts/setup-pwa.mjs"], "steps": {"build": ["node scripts/setup-pwa.mjs"]}},
+  "pwa": {"files": ["pwa/service-worker.js", "pwa/offline.html"], "steps": {"build": ["myst-tools pwa"]}},
   "animations": {"files": ["animations/lib/animlib.js"], "scripts": ["check:project"], "steps": {"verify": ["npm run check:project"]}},
   "h5p": {
     "dependencies": ["fflate"],

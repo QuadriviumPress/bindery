@@ -14,7 +14,8 @@ if [[ -e $target ]]; then
 fi
 tmp=$(mktemp -d "$parent/.theme.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-curl -fsSL --retry 3 "https://github.com/myst-templates/book-theme/archive/$revision.zip" -o "$tmp/template.zip"
+# A stalled connection must not use up the job time limit.
+curl -fsSL --connect-timeout 15 --max-time 60 --retry 3 "https://github.com/myst-templates/book-theme/archive/$revision.zip" -o "$tmp/template.zip"
 echo "$digest  $tmp/template.zip" | sha256sum -c -
 unzip -q "$tmp/template.zip" -d "$tmp"
 mv "$tmp/template.zip" "$tmp/book-theme-$revision/"

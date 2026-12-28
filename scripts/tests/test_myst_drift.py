@@ -12,6 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import myst_drift as drift
 from lib import myst_sync
 
+OFFLINE = "pwa/offline.html"
+
 
 class DriftTest(unittest.TestCase):
     def setUp(self):
@@ -23,7 +25,7 @@ class DriftTest(unittest.TestCase):
         self.ref = self.root / "template"
         self.book = self.root / "book"
         for path, spec in self.base["files"].items():
-            data = b"theme #315c8c" if path == drift.PWA else b"sample"
+            data = b"theme #315c8c" if path == OFFLINE else b"sample"
             if path == drift.STYLE:
                 data = drift.READING.read_bytes()
             if path.startswith(".github/workflows/"):
@@ -37,11 +39,12 @@ class DriftTest(unittest.TestCase):
         self.target = self.book / drift.DEPLOY
         self.target.write_bytes(b"legacy")
         pkg = {key: self.base[key] for key in ("engines", "packageManager")}
-        pkg.update(private=True, scripts={**self.base["commands"], "verify": "node scripts/verify-myst.mjs && custom", "extra": "local"},
+        pkg.update(private=True, scripts={**self.base["commands"], "verify": "myst-tools verify && custom", "extra": "local"},
                    devDependencies={"mystmd": self.base["pins"]["mystmd"]})
         (self.book / "package.json").write_text(json.dumps(pkg))
         (self.book / "package-lock.json").write_text(json.dumps({"packages": {
             "": pkg, "node_modules/mystmd": {"version": self.base["pins"]["mystmd"]}}}))
+        (self.book / "scripts").mkdir()
         for file in ("README.md", "SOURCES.md", "AGENTS.md", "index.md"):
             (self.book / file).write_text("sample")
         (self.book / "myst.yml").write_text("""project:
@@ -144,14 +147,11 @@ site:
         self.assertTrue(drift.commands(self.base, self.profile)["check"].endswith("verify_rendered.py"))
 
     def test_optional_site_tools(self):
-        checker = self.book / "scripts/check-site.mjs"
-        checker.unlink()
         self.assertFalse(self.audit()["errors"])
-        self.profile.update(siteCheck=True, webPhotos=True)
+        self.profile.update(siteCheck=True)
         errors = "\n".join(self.audit()["errors"])
-        for missing in ("scripts/check-site.mjs", "scripts/site-check.json", "package.json build", "package.json check"):
+        for missing in ("scripts/site-check.json", "package.json build", "package.json check"):
             self.assertIn(missing, errors)
-        checker.write_bytes((self.ref / "scripts/check-site.mjs").read_bytes())
         site = self.book / "scripts/site-check.json"
         for invalid in ({}, {"search": {"ch": 1}}, {"required": ["../bad"]},
                         {"search": {"ch": False}}, {"required": ["a"], "typo": 1}):
@@ -161,11 +161,14 @@ site:
         package = self.book / "package.json"
         data = json.loads(package.read_text())
         for key in ("build", "check"):
-            data["scripts"][key] += " && node scripts/check-site.mjs"
+            data["scripts"][key] += " && myst-tools check-site"
         package.write_text(json.dumps(data))
         self.assertFalse(self.audit()["errors"])
-        (self.book / "scripts/web-photos.mjs").write_text("changed")
-        self.assertIn("scripts/web-photos.mjs", "\n".join(self.audit()["errors"]))
+        self.profile["themeColor"] = "#abcdef"
+        (self.book / OFFLINE).write_text("theme #abcdef")
+        self.assertIn("themeColor", "\n".join(self.audit()["errors"]))
+        site.write_text('{"search":{"ch":true,"sources":false},"themeColor":"#abcdef"}')
+        self.assertFalse(self.audit()["errors"])
 
     def test_deployment_migration(self):
         self.git("init")
@@ -198,7 +201,7 @@ site:
 
     def test_branding_is_exact(self):
         self.profile["themeColor"] = "#abcdef"
-        path = self.book / drift.PWA
+        path = self.book / OFFLINE
         path.write_text("theme #abcdef")
         self.assertEqual(self.audit()["errors"], [])
         path.write_text("custom")
@@ -255,15 +258,15 @@ site:
         self.assertFalse(self.audit()["errors"])
 
     def test_tool_migration_renders_branding_and_preflights_every_target(self):
-        path = self.book / drift.PWA
+        path = self.book / OFFLINE
         self.profile["themeColor"] = "#abcdef"
-        self.base["files"][drift.PWA]["previous"] = [drift.sha(b"original")]
+        self.base["files"][OFFLINE]["previous"] = [drift.sha(b"original")]
         path.write_bytes(b"original")
         self.git("init")
         self.git("add", ".")
         self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "fixture")
         row = self.audit()
-        self.assertEqual(set(row["changes"]), {drift.PWA, drift.DEPLOY})
+        self.assertEqual(set(row["changes"]), {OFFLINE, drift.DEPLOY})
         preview = drift.sync(self.book, self.ref, row, False, self.base, self.profile)
         self.assertIn("+theme #abcdef", preview)
         self.assertEqual(path.read_bytes(), b"original")
@@ -286,6 +289,37 @@ site:
         wrapper.write_text("console.log('ok')")
         self.assertTrue(self.audit()["errors"])
         wrapper.write_text("import { pages } from './verify-myst.mjs';")
+        self.assertFalse(self.audit()["errors"])
+        wrapper.write_text("import { pages } from '@quadriviumpress/myst-tools/verify';")
+        self.assertFalse(self.audit()["errors"])
+
+    def test_shared_configuration(self):
+        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
+        path = self.book / "myst.yml"
+        full = drift.yaml.safe_load(path.read_text())
+        self.assertIn("extend the shared", str(self.audit()["review"]))
+
+        def errors(**changes):
+            config = {"extends": drift.BASE_CONFIG, "project": dict(full["project"]), "site": dict(full["site"])}
+            del config["project"]["error_rules"], config["site"]["nav"], config["site"]["template"]
+            config["project"].update(changes.get("project", {}))
+            config["site"].update(changes.get("site", {}))
+            config["extends"] = changes.get("extends", config["extends"])
+            path.write_text(drift.yaml.safe_dump(config))
+            return str(self.audit()["errors"])
+
+        self.assertEqual(errors(), "[]")
+        self.assertNotIn("extend the shared", str(self.audit()["review"]))
+        # A book list replaces the shared one, so an incomplete list must fail.
+        self.assertIn("ignore rule", errors(project={"error_rules": [{"rule": "math-renders", "severity": "ignore"}]}))
+        self.assertIn("site.nav", errors(site={"nav": [{"title": "Image credits", "url": "/credits"}]}))
+        self.assertIn("may only extend", errors(extends="https://example.org/base.yml"))
+
+    def test_old_commands_pass_until_the_book_moves(self):
+        package = self.book / "package.json"
+        package.write_text(package.read_text().replace("myst-tools pwa", "node scripts/setup-pwa.mjs")
+                           .replace("myst-tools verify", "node scripts/verify-myst.mjs"))
+        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
         self.assertFalse(self.audit()["errors"])
 
     def test_worker_keeps_existing_cache_identity(self):
@@ -431,29 +465,14 @@ site:
         self.git("add", ".")
         self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "fixture")
         updates = {(self.book, name): ((self.book / name).read_bytes(), b"new")
-                   for name in (drift.DEPLOY, drift.PWA)}
+                   for name in (drift.DEPLOY, OFFLINE)}
         replace = myst_sync.replace
 
         def fail_second(path, data):
-            if path == self.book / drift.PWA:
+            if path == self.book / OFFLINE:
                 raise OSError("write failed")
             replace(path, data)
 
         with patch.object(myst_sync, "replace", fail_second), self.assertRaisesRegex(OSError, "write failed"):
             drift.apply(updates)
         self.git("diff", "--exit-code")
-
-    def test_managed_site_checker_can_migrate(self):
-        self.profile["siteCheck"] = True
-        (self.book / "scripts/site-check.json").write_text('{"search":{"intro":true,"sources":false}}')
-        package = self.book / "package.json"
-        data = json.loads(package.read_text())
-        for key in ("build", "check"):
-            data["scripts"][key] += " && node scripts/check-site.mjs"
-        package.write_text(json.dumps(data))
-        name = "scripts/check-site.mjs"
-        self.base["files"][name]["previous"] = [drift.sha(b"old checker")]
-        (self.book / name).write_bytes(b"old checker")
-        row = self.audit()
-        self.assertIn(name, row["changes"])
-        self.assertIn("-old checker", drift.sync(self.book, self.ref, row, False, self.base, self.profile))

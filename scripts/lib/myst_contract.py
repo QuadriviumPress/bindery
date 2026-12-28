@@ -7,11 +7,34 @@ def commands(base, profile):
     result = base["commands"].copy()
     if "rendered" in profile["capabilities"]:
         verify = " && python3 scripts/verify_rendered.py"
-        pwa = " && node scripts/setup-pwa.mjs"
+        pwa = " && myst-tools pwa"
         if not result["build"].endswith(pwa):
             raise ValueError("Expected the standard PWA installer after build")
         result["build"] = result["build"].removesuffix(pwa) + verify + pwa
         result["check"] += verify + (pwa if profile["checkPwa"] else "")
+    return result
+
+
+BASE_CONFIG = "node_modules/@quadriviumpress/myst-tools/myst.base.yml"
+# Books moving to the shared commands may still have these until each one is migrated.
+LEGACY_COMMANDS = {"node scripts/setup-pwa.mjs": "myst-tools pwa",
+                   "node scripts/check-site.mjs": "myst-tools check-site",
+                   "node scripts/verify-myst.mjs": "myst-tools verify"}
+WRAPPERS = [f"scripts/{name}.mjs" for name in ("setup-pwa", "check-site", "verify-myst", "web-photos")]
+
+
+def modernize(text):
+    for old, new in LEGACY_COMMANDS.items():
+        text = text.replace(old, new)
+    return text
+
+
+def extend(base, config):
+    """Combine configurations as MyST does. Mappings merge and lists are replaced."""
+    result = dict(base)
+    for key, value in config.items():
+        inherited = result.get(key)
+        result[key] = extend(inherited, value) if isinstance(inherited, dict) and isinstance(value, dict) else value
     return result
 
 

@@ -1,6 +1,6 @@
 {
   "name": "@quadriviumpress/myst-tools",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Shared verification, offline setup, publishing checks and photo tools for MyST books",
   "license": "MIT",
   "repository": {
@@ -13,11 +13,13 @@
     "registry": "https://registry.npmjs.org/"
   },
   "type": "module",
+  "bin": { "myst-tools": "cli.mjs" },
   "files": [
     "*.mjs",
     "*.js",
     "*.sh",
     "*.css",
+    "myst.base.yml",
     "capabilities.json",
     "reading-history.json",
     "pwa"
