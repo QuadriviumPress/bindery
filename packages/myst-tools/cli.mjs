@@ -6,6 +6,23 @@ import { fileURLToPath } from 'node:url';
 
 const [command, ...args] = process.argv.slice(2);
 const commands = {
+  async 'check-toolchain'() {
+    (await import('./check-toolchain.mjs')).checkToolchain();
+  },
+  'fetch-exports'() {
+    const script = fileURLToPath(new URL('./fetch-exports.sh', import.meta.url));
+    const { status, error } = spawnSync('bash', [script, ...args], { stdio: 'inherit' });
+    if (error) throw error;
+    process.exitCode = status ?? 1;
+  },
+  async 'export-metadata'() {
+    const [action, slug] = args;
+    if (!['prepare', 'write'].includes(action) || !/^[a-zA-Z0-9_-]+$/.test(slug ?? '')) {
+      throw new Error('Usage: myst-tools export-metadata prepare|write SLUG');
+    }
+    const { writeMetadata, prepareDownloads } = await import('./export-metadata.mjs');
+    (action === 'write' ? writeMetadata : prepareDownloads)(process.cwd(), slug);
+  },
   verify: () => import('./verify-myst.mjs'),
   structure() {
     const script = fileURLToPath(new URL('./verify_book.py', import.meta.url));
@@ -26,7 +43,7 @@ const commands = {
 };
 
 if (!Object.hasOwn(commands, command ?? '')) {
-  console.error('Usage: myst-tools verify | structure | pwa | check-site | photos photo.jpg [...]');
+  console.error('Usage: myst-tools verify | structure | pwa | check-site | check-toolchain | export-metadata | fetch-exports | photos photo.jpg [...]');
   process.exit(2);
 }
 await commands[command]();

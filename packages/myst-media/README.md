@@ -24,3 +24,7 @@ The book stylesheet hides the static version on screen and supplies the
 frame sizes. Simulations without a screenshot use
 `images/simulation-placeholder.png`, or `images/social-card.png` if that is
 missing.
+
+Run `myst-prepare-h5p` in a book root with the `fflate` peer installed.
+It resolves the libraries used by activities in `h5p/`, validates their
+assets and stages the reader under `.generated/h5p/`.

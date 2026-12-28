@@ -67,3 +67,27 @@ jobs:
             echo
             echo "See the individual **check (repo)** job logs for per-repo pass/fail detail."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  duplication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install PyYAML jsonschema
+      - name: Compare scripts, workflow jobs and dependency pins
+        run: |
+          set -euo pipefail
+          mkdir targets
+          jq -r '.template' config/myst/baseline.json > books
+          jq -r 'keys[]' config/myst/profiles.json >> books
+          while read -r book; do
+            git clone --depth=1 --filter=blob:none --sparse "https://github.com/QuadriviumPress/$book.git" "targets/$book"
+            git -C "targets/$book" sparse-checkout set scripts .github/workflows
+          done < books
+          scripts/quire myst duplication --root targets > duplication.txt
+          sed 's/^/    /' duplication.txt >> "$GITHUB_STEP_SUMMARY"

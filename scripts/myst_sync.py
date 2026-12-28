@@ -11,7 +11,7 @@ from myst_drift import HOME, ci_report, collect, contract, targets
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["status", "diff", "sync", "verify", "upgrade", "rollout-status"])
+    parser.add_argument("action", choices=["duplication", "status", "diff", "sync", "verify", "upgrade", "rollout-status"])
     parser.add_argument("--root", type=Path, default=HOME.parent)
     parser.add_argument("--book", help="Limit changes to one catalog entry")
     parser.add_argument("--dry-run", action="store_true", help="Preview sync or upgrade without writing")
@@ -30,6 +30,13 @@ def main():
     if args.book and args.book not in profiles:
         parser.error("Unknown book")
     root = args.root.resolve()
+    if args.action == "duplication":
+        from lib.myst_duplication import inventory
+        selected = {args.book: profiles[args.book]} if args.book else profiles
+        print(f"Surveyed {len(selected)} MyST repositories")
+        for finding in inventory(root, selected):
+            print(finding)
+        return 0
     reference = root / base["template"]
     if args.canary:
         profiles = {k: v for k, v in profiles.items() if k == reference.name or v.get("canary")}

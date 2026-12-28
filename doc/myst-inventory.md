@@ -1,4 +1,4 @@
-# MyST inventory v2.5.0
+# MyST inventory v2.6.0
 
 Local source snapshot. Review counts include harmless file differences. Alt findings are candidates for editorial inspection. Builds were not measured.
 
@@ -13,15 +13,15 @@ Local source snapshot. Review counts include harmless file differences. Alt find
 | generalOrganicBiologicalChemistry | 29/29 | 0 | 0 | 0 | 0 | pwa, rendered |
 | introductoryChemistry | 119/119 | 0 | 0 | 0 | 0 | pwa |
 | modernClassicalMechanics | 39/39 | 0 | 0 | 0 | 0 | docx, execution, pdf, pwa |
-| modernPhysics | 20/20 | 0 | 0 | 0 | 0 | animations, docx, h5p, pdf, pwa |
-| modernPhysicsLab | 22/22 | 0 | 0 | 0 | 0 | pwa |
+| modernPhysics | 20/20 | 0 | 0 | 0 | 0 | animations, docx, figures, h5p, pdf, pwa |
+| modernPhysicsLab | 22/22 | 0 | 0 | 0 | 0 | figures, pwa |
 | musicTheory | 127/127 | 0 | 0 | 0 | 0 | audio, pwa |
 | opticsTextbook | 33/33 | 0 | 0 | 0 | 0 | docx, pdf, pwa |
-| physicsOfMusic | 22/22 | 0 | 0 | 0 | 0 | animations, audio, docx, h5p, notation, pdf, pwa |
+| physicsOfMusic | 22/22 | 0 | 0 | 0 | 0 | animations, audio, docx, figures, h5p, notation, pdf, pwa |
 | physicsOfWaves | 18/18 | 0 | 0 | 0 | 0 | pwa |
 | principlesOfMechanics | 13/13 | 0 | 0 | 0 | 0 | pwa |
 | quantumComputingForTheQuantumCurious | 12/12 | 0 | 0 | 0 | 0 | pdf, pwa |
-| quantumMechanics | 14/14 | 0 | 0 | 0 | 0 | animations, docx, h5p, pdf, pwa |
+| quantumMechanics | 14/14 | 0 | 0 | 0 | 0 | animations, docx, figures, h5p, pdf, pwa |
 | thermodynamics | 26/26 | 0 | 0 | 0 | 0 | pwa |
 | understandingMusicTheory | 49/49 | 0 | 0 | 0 | 0 | notation, pwa |
 | universityPhysicsIClassicalMechanics | 16/16 | 0 | 0 | 0 | 0 | pwa |

@@ -231,7 +231,7 @@ site:
         self.assertTrue(self.audit()["errors"])
 
     def test_python_dependencies_need_pip_updates(self):
-        (self.book / "requirements-figures.txt").touch()
+        (self.book / "requirements-extra.txt").touch()
         self.assertTrue(self.audit()["errors"])
         self.profile["pip"] = True
         self.assertTrue(self.audit()["errors"])
