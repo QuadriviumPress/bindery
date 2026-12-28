@@ -16,17 +16,6 @@ def commands(base, profile):
 
 
 BASE_CONFIG = "node_modules/@quadriviumpress/myst-tools/myst.base.yml"
-# Books moving to the shared commands may still have these until each one is migrated.
-LEGACY_COMMANDS = {"node scripts/setup-pwa.mjs": "myst-tools pwa",
-                   "node scripts/check-site.mjs": "myst-tools check-site",
-                   "node scripts/verify-myst.mjs": "myst-tools verify"}
-WRAPPERS = [f"scripts/{name}.mjs" for name in ("setup-pwa", "check-site", "verify-myst", "web-photos")]
-
-
-def modernize(text):
-    for old, new in LEGACY_COMMANDS.items():
-        text = text.replace(old, new)
-    return text
 
 
 def extend(base, config):

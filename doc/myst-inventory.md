@@ -1,4 +1,4 @@
-# MyST inventory v2.2.0
+# MyST inventory v2.4.0
 
 Local source snapshot. Review counts include harmless file differences. Alt findings are candidates for editorial inspection. Builds were not measured.
 
@@ -62,7 +62,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > The sample chapters demonstrate the target markup. There is no deferred gap in this starter.
 
-- Verification runs `node scripts/verify-book.mjs && node --test tests/site.test.mjs`
+- Verification runs `myst-tools verify`
 
 ## atomicPhysicsForEveryone
 
@@ -70,7 +70,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Worked examples are `{prf:example}` with the solution written in the open. Problems are `{exercise}` with a manual `:enumerator:`, and headings already contain their numbers. Aligning this converted book to hidden `{solution}` dropdowns is deferred so the source numbering stays intact.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## beginningStatistics
 
@@ -80,7 +80,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Learning objectives and key takeaways use MyST callouts, and worked examples use admonitions. Source questions and answer lists retain their numbering, including deliberately empty even-numbered answer slots. Answer groups are dropdowns. This preserves the source pedagogy; newly authored exercises should use the standard exercise/solution directives. Appendix probability tables retain their original high-resolution scans and descriptive alternative text.
 
-- Verification runs `node scripts/verify-book.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## dynamicsTextbook
 
@@ -89,7 +89,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Learning objectives use `{note}` and key takeaways and important equations use `{important}`. Worked examples use `{prf:example}` with visible solutions. Each `{exercise}` links to its answer in Appendix C. Preserve source numbers and the return links. After PDF extraction run `python3 scripts/link_references.py` to restore labels and callouts.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## energyAndHumanAmbitions
 
@@ -97,7 +97,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Worked examples use `{prf:example}` with source numbers and labels. Definitions remain numbered callouts. Keep the ordered problem lists and their original numbering.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## generalChemistry
 
@@ -110,7 +110,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 >
 > Preserve source attribution and third-party credits. Make editorial corrections in Markdown and document substantive changes in SOURCES.md. Rerunning the importer overwrites converted pages.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## generalOrganicBiologicalChemistry
 
@@ -120,7 +120,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Learning objectives, key takeaways, and source callouts become MyST admonitions. Source question and answer groups retain their original numbering and order: the HTML does not always pair individual questions with answers, so the conversion preserves that pedagogy. Glossary definitions become footnotes; tables become MyST list tables. Every figure has alternative text, drawn from its title or surrounding source context for retained instructional artwork and written explicitly for replacements. An import is not a new scientific or medical edition; source-era statements remain except for documented figure-related corrections.
 
-- Verification runs `node scripts/verify-book.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## introductoryChemistry
 
@@ -143,7 +143,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Homework is written as notebook sections titled Exercise N, including paper-and-pencil and Jupyter submissions. It does not use `{exercise}` or `{solution}`. Aligning that computational pedagogy is deferred.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## modernPhysics
 
@@ -152,20 +152,20 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `plugins/simulation.css`
 - ci inputs `[{"build-command": "npm run check", "run-tests": false}]`
-- deploy inputs `[{"build-command": "myst build --html --check-links && node scripts/setup-pwa.mjs && node scripts/check-site.mjs", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
+- deploy inputs `[{"build-command": "myst build --html --check-links && myst-tools pwa && myst-tools check-site", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
 - Presentation gap recorded by the book
 > Learning objectives use titled `{note}` callouts. Problems use `{exercise}` with `{solution}` dropdowns.
 > Figure and equation labels use `chNN` as the chapter token. Exercise and solution labels
 > use the existing chapter slug and problem number to preserve published fragment links.
 
-- Verification runs `node scripts/verify-myst.mjs && npm run h5p:check && npm run h5p:prepare && npm run check:project && npm test`
+- Verification runs `myst-tools verify && npm run h5p:check && npm run h5p:prepare && npm run check:project && npm test`
 
 ## modernPhysicsLab
 
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
-- deploy inputs `[{"build-command": "npm run check", "output-dir": "_build/html", "post-build-command": "node scripts/setup-pwa.mjs"}]`
+- deploy inputs `[{"build-command": "npm run check", "output-dir": "_build/html", "post-build-command": "myst-tools pwa"}]`
 - Presentation gap recorded by the book
 > Experiment 5 includes a worked prediction with a dropdown solution. Keep assessed lab answers in the instructor notes. Regenerate the comparison panels with `python3 scripts/slit-comparison.py`.
 
@@ -186,11 +186,11 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Stylesheet `css/custom.css`
 - ci inputs `[{"build-command": "npm run check", "run-tests": false}]`
-- deploy inputs `[{"build-command": "bash scripts/deploy-site.sh && node scripts/check-site.mjs", "node-options": "--max-old-space-size=8192", "output-dir": "_build/html", "pre-build-command": "npm run verify", "setup-typst": true, "timeout-minutes": 45}]`
+- deploy inputs `[{"build-command": "bash scripts/deploy-site.sh && myst-tools check-site", "node-options": "--max-old-space-size=8192", "output-dir": "_build/html", "pre-build-command": "npm run verify", "setup-typst": true, "timeout-minutes": 45}]`
 - Presentation gap recorded by the book
 > Problems are bold `**Problem X.Y**` on child pages, as described in [`doc/STYLE_GUIDE.md`](https://github.com/QuadriviumPress/opticsTextbook/blob/main/doc/STYLE_GUIDE.md). Callouts already use `{note}`, `{important}`, `{tip}`, and `{warning}`. There is no `{exercise}` or `{solution}` directive. Rewriting problem sets is deferred.
 
-- Verification runs `node scripts/verify-myst.mjs && npm run lint:quiet && npm run validate:references -- --quiet && npm run standardize:labels:check -- --quiet && npm run validate:images -- --quiet && npm run validate:style:quiet && npm run validate:alt-text -- --strict && npm test`
+- Verification runs `myst-tools verify && npm run lint:quiet && npm run validate:references -- --quiet && npm run standardize:labels:check -- --quiet && npm run validate:images -- --quiet && npm run validate:style:quiet && npm run validate:alt-text -- --strict && npm test`
 
 ## physicsOfMusic
 
@@ -202,11 +202,11 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
 - ci inputs `[{"build-command": "npm run check", "run-tests": false}]`
-- deploy inputs `[{"build-command": "node scripts/run-myst.mjs build --html --check-links && node scripts/setup-pwa.mjs && node scripts/check-site.mjs", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
+- deploy inputs `[{"build-command": "node scripts/run-myst.mjs build --html --check-links && myst-tools pwa && myst-tools check-site", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
 - Presentation gap recorded by the book
 > Problems already use `{exercise}` and `{solution}` dropdowns. Fences are colon-style (`:::`) and labels use hyphens (`ex-…`) rather than the backtick fences and `ex:` labels in the presentation skill. Fence and label alignment is deferred.
 
-- Verification runs `node scripts/verify-myst.mjs && npm run h5p:check && npm run h5p:prepare && npm run check:project && npm test`
+- Verification runs `myst-tools verify && npm run h5p:check && npm run h5p:prepare && npm run check:project && npm test`
 
 ## physicsOfWaves
 
@@ -214,7 +214,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Problems are `{exercise}` directives with a manual `:enumerator:`. Chapter numbers are typed into headings, and the sampled chapters do not hide answers in `{solution}` dropdowns. Source numbering is kept until a later presentation pass.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## principlesOfMechanics
 
@@ -222,7 +222,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Problems are `{exercise}` directives with a manual `:enumerator:` under `## Problems`. They do not use `{solution}` dropdowns. Adding hidden solutions is deferred so the converted problem numbers stay as published.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## quantumComputingForTheQuantumCurious
 
@@ -234,7 +234,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 > shared presentation pattern for new standalone problems when it helps the
 > reader; review existing questions individually before converting them.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## quantumMechanics
 
@@ -243,11 +243,11 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
 - ci inputs `[{"build-command": "npm run check", "run-tests": false}]`
-- deploy inputs `[{"build-command": "myst build --html --check-links && node scripts/setup-pwa.mjs && node scripts/check-site.mjs", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
+- deploy inputs `[{"build-command": "myst build --html --check-links && myst-tools pwa && myst-tools check-site", "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify"}]`
 - Presentation gap recorded by the book
 > Exercises are a plain numbered list under `## Exercises`, and partial answers use a `{dropdown}` titled Exercise N. The export plugin's `{exercise}` / `{solution}` rewrite is unused on purpose. Switching to those directives is deferred.
 
-- Verification runs `node scripts/verify-myst.mjs && npm run h5p:prepare && python3 scripts/verify_book.py && npm run check:project && npm test`
+- Verification runs `myst-tools verify && npm run h5p:prepare && python3 scripts/verify_book.py && npm run check:project && npm test`
 
 ## thermodynamics
 
@@ -259,7 +259,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Worked examples use `{prf:example}`. Exercises retain their source labels and numbers. Each existing answer is a linked `{solution}` dropdown. Exercises 8.5 and 10.1 have no supplied answer in the converted chapters.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## understandingMusicTheory
 
@@ -277,7 +277,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Problems are heading trees (`### Problem 1`), sometimes with an explicit target. They are not `{exercise}` directives, and answers are not `{solution}` dropdowns. The LibreTexts heading style is kept until a later presentation pass.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
 
 ## variationalPrinciples
 
@@ -285,4 +285,4 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Problem sets are `### Problems` headings rather than `{exercise}` / `{solution}` directives. The converted reference markup is kept until a later presentation pass.
 
-- Verification runs `node scripts/verify-myst.mjs && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && python3 scripts/verify_book.py`

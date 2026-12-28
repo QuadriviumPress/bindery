@@ -47,7 +47,8 @@ class DriftTest(unittest.TestCase):
         (self.book / "scripts").mkdir()
         for file in ("README.md", "SOURCES.md", "AGENTS.md", "index.md"):
             (self.book / file).write_text("sample")
-        (self.book / "myst.yml").write_text("""project:
+        (self.book / "myst.yml").write_text("""extends: node_modules/@quadriviumpress/myst-tools/myst.base.yml
+project:
   title: Book
   short_title: B
   license: MIT
@@ -288,8 +289,6 @@ site:
         wrapper = self.book / "scripts/verify-book.mjs"
         wrapper.write_text("console.log('ok')")
         self.assertTrue(self.audit()["errors"])
-        wrapper.write_text("import { pages } from './verify-myst.mjs';")
-        self.assertFalse(self.audit()["errors"])
         wrapper.write_text("import { pages } from '@quadriviumpress/myst-tools/verify';")
         self.assertFalse(self.audit()["errors"])
 
@@ -297,7 +296,6 @@ site:
         self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
         path = self.book / "myst.yml"
         full = drift.yaml.safe_load(path.read_text())
-        self.assertIn("extend the shared", str(self.audit()["review"]))
 
         def errors(**changes):
             config = {"extends": drift.BASE_CONFIG, "project": dict(full["project"]), "site": dict(full["site"])}
@@ -309,18 +307,10 @@ site:
             return str(self.audit()["errors"])
 
         self.assertEqual(errors(), "[]")
-        self.assertNotIn("extend the shared", str(self.audit()["review"]))
         # A book list replaces the shared one, so an incomplete list must fail.
         self.assertIn("ignore rule", errors(project={"error_rules": [{"rule": "math-renders", "severity": "ignore"}]}))
         self.assertIn("site.nav", errors(site={"nav": [{"title": "Image credits", "url": "/credits"}]}))
-        self.assertIn("may only extend", errors(extends="https://example.org/base.yml"))
-
-    def test_old_commands_pass_until_the_book_moves(self):
-        package = self.book / "package.json"
-        package.write_text(package.read_text().replace("myst-tools pwa", "node scripts/setup-pwa.mjs")
-                           .replace("myst-tools verify", "node scripts/verify-myst.mjs"))
-        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
-        self.assertFalse(self.audit()["errors"])
+        self.assertIn("must extend", errors(extends="https://example.org/base.yml"))
 
     def test_worker_keeps_existing_cache_identity(self):
         source = "const VERSION = 'v1';\nconst bookSlug = dynamic();\n"
