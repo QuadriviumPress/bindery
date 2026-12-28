@@ -10,8 +10,8 @@ import subprocess
 import jsonschema
 import yaml
 
-from lib.myst_contract import BASE_CONFIG, WRAPPERS, commands, extend, modernize, navigation_errors, transition_review
-from lib.myst_package import READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
+from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors, transition_review
+from lib.myst_package import MEDIA, MEDIA_VERSION, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib.myst_tools import TOOLS, render_tool
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
@@ -90,13 +90,16 @@ def audit(book, base, profile, reference):
         return default
 
     pkg = load(book / "package.json")
-    scripts = pkg["scripts"] = {key: modernize(value) for key, value in pkg["scripts"].items()}
+    scripts = pkg["scripts"]
     lock = load(book / "package-lock.json")["packages"]
     if "toolsVersion" in base:
         errors.extend(requirements(book, profile, pkg))
         # Books pick up a release from their own Dependabot update.
         if note := package_status(pkg, lock):
             review.append(note)
+        if MEDIA in pkg.get("devDependencies", {}):
+            if note := package_status(pkg, lock, MEDIA, MEDIA_VERSION):
+                review.append(note)
     compare("package.json", "private", pkg.get("private"), True)
     expected = {key: base[key] for key in ("packageManager", "engines")}
     actual = {key: pkg.get(key) for key in expected}
@@ -138,7 +141,7 @@ def audit(book, base, profile, reference):
     verify = scripts.get("verify", "").split(" && ")[0]
     wrapper = book / "scripts/verify-book.mjs"
     if verify == "node scripts/verify-book.mjs" and wrapper.is_file():
-        if not re.search(r"^import .*['\"](\./verify-myst\.mjs|@quadriviumpress/myst-tools/verify)['\"]", wrapper.read_text(), re.M):
+        if not re.search(r"^import .*['\"]@quadriviumpress/myst-tools/verify['\"]", wrapper.read_text(), re.M):
             errors.append("scripts/verify-book.mjs must import the shared verifier")
     elif verify != "myst-tools verify":
         errors.append("package.json verify must start with the shared verifier")
@@ -151,15 +154,13 @@ def audit(book, base, profile, reference):
         if profile.get("siteCheck") and key in ("build", "check"):
             expected += " && myst-tools check-site"
         compare("package.json", key, scripts.get(key), expected)
-    wrappers = [path for path in WRAPPERS if (book / path).exists()]
     search = {}
     if profile.get("siteCheck"):
         try:
             checks = load(book / "scripts/site-check.json")
             jsonschema.validate(checks, load(CONFIG / "site-check.schema.json"))
             search = checks.get("search", {})
-            if "scripts/setup-pwa.mjs" not in wrappers:
-                compare("scripts/site-check.json", "themeColor", checks.get("themeColor"), profile.get("themeColor"))
+            compare("scripts/site-check.json", "themeColor", checks.get("themeColor"), profile.get("themeColor"))
             if not any(search.values()) and not profile.get("assetOnly"):
                 errors.append("scripts/site-check.json needs a searchable page")
             for slug in profile.get("hiddenPages", []):
@@ -176,13 +177,10 @@ def audit(book, base, profile, reference):
             errors.append(f"scripts/site-check.json: {exc}")
 
     config = yaml.safe_load((book / "myst.yml").read_text())
-    parent = config.get("extends")
-    if parent == BASE_CONFIG:
+    if config.get("extends") == BASE_CONFIG:
         config = extend(yaml.safe_load((SOURCE / "myst.base.yml").read_text()), config)
-    elif parent is not None:
-        errors.append(f"myst.yml may only extend {BASE_CONFIG}")
-    if wrappers or parent is None:
-        review.append("Use the myst-tools commands and extend the shared myst.base.yml")
+    else:
+        errors.append(f"myst.yml must extend {BASE_CONFIG}")
     project, site = config["project"], config["site"]
     for field in ("title", "short_title", "github", "license", "toc"):
         if not project.get(field):
@@ -238,10 +236,7 @@ def audit(book, base, profile, reference):
                                 shared=sha(prefix + marker))
             continue
         target = book / path
-        data = target.read_bytes() if target.is_file() else None
-        if data is not None and path in WORKFLOWS:
-            data = modernize(data.decode()).encode()
-        actual = "absent" if data is None else sha(data)
+        actual = sha(target.read_bytes()) if target.is_file() else "absent"
         expected = spec["sha256"]
         status = "match"
         if book != reference and (path in WORKFLOWS or path == DEPENDABOT):
@@ -281,6 +276,13 @@ def audit(book, base, profile, reference):
         workflows[kind] = [job.get("with", {}) for job in jobs.values() if job.get("uses") == caller]
         if not workflows[kind]:
             errors.append(f"{path} missing {caller}")
+    # Shared plugins and the print workflow must not drift back into local copies.
+    for plugin in ("simulation", "animation", "video", "h5p", "export"):
+        if (book / f"plugins/{plugin}.mjs").exists():
+            review.append(f"Replace plugins/{plugin}.mjs with {MEDIA}")
+    exports = book / ".github/workflows/exports.yml"
+    if exports.exists() and "uses: QuadriviumPress/bindery/.github/workflows/exports.yml@main" not in exports.read_text():
+        review.append(".github/workflows/exports.yml should call the shared exports workflow")
     nav = navigation_errors(project, site)
     if profile.get("siteCheck") and search.get("sources") is not False:
         nav.append("scripts/site-check.json must check sources search exclusion")

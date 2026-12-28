@@ -25,7 +25,7 @@ limits). Not a substitute for normal prose structure.
 ## Interactive simulations
 
 A chapter embeds a running browser simulation with `{openlyceum}`, `{phet}`,
-`{phet-legacy}`, or `{simulation}`, supplied by a repo's `plugins/simulation.mjs`:
+`{phet-legacy}`, or `{simulation}`, supplied by `simulation.mjs` in `@quadriviumpress/myst-media`:
 
 ````markdown
 ```{openlyceum} InterferometryLab

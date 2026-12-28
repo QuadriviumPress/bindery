@@ -7,6 +7,8 @@ import re
 HOME = Path(__file__).resolve().parents[2]
 SOURCE = HOME / "packages/myst-tools"
 PACKAGE = "@quadriviumpress/myst-tools"
+MEDIA = "@quadriviumpress/myst-media"
+MEDIA_VERSION = json.loads((HOME / "packages/myst-media/package.json").read_text())["version"]
 META = json.loads((SOURCE / "package.json").read_text())
 READING_HISTORY = json.loads((SOURCE / "reading-history.json").read_text())
 RULES = json.loads((SOURCE / "capabilities.json").read_text())
@@ -19,22 +21,23 @@ def verify_package(base):
         raise ValueError("reading-history.json lists earlier releases only")
 
 
-def package_status(pkg, lock):
+def package_status(pkg, lock, name=PACKAGE, current=None):
     """Return a review note for a supported older release, or None when current."""
-    spec = pkg.get("devDependencies", {}).get(PACKAGE)
-    entry = lock.get("node_modules/" + PACKAGE, {})
-    if lock[""].get("devDependencies", {}).get(PACKAGE) != spec:
-        raise ValueError("MyST tools dependency differs from the lockfile")
+    current = current or META["version"]
+    spec = pkg.get("devDependencies", {}).get(name)
+    entry = lock.get("node_modules/" + name, {})
+    if lock[""].get("devDependencies", {}).get(name) != spec:
+        raise ValueError(f"{name} dependency differs from the lockfile")
     if not re.fullmatch(r"\d+\.\d+\.\d+", spec or ""):
-        raise ValueError(f"{PACKAGE} needs an exact published version, found {spec!r}")
-    url = f"https://registry.npmjs.org/{PACKAGE}/-/myst-tools-{spec}.tgz"
+        raise ValueError(f"{name} needs an exact published version, found {spec!r}")
+    url = f"https://registry.npmjs.org/{name}/-/{name.split('/')[1]}-{spec}.tgz"
     if (entry.get("version") != spec or entry.get("resolved") != url
             or not entry.get("integrity", "").startswith("sha512-")):
-        raise ValueError("MyST tools lockfile does not match the published release")
-    used, current = (tuple(map(int, v.split("."))) for v in (spec, META["version"]))
-    if used > current or used[0] != current[0]:
-        raise ValueError(f"{PACKAGE} {spec} is not supported by release {META['version']}")
-    return f"Update {PACKAGE} from {spec} to {META['version']}" if used < current else None
+        raise ValueError(f"{name} lockfile entry does not match the published release")
+    used, latest = (tuple(map(int, v.split("."))) for v in (spec, current))
+    if used > latest or used[0] != latest[0]:
+        raise ValueError(f"{name} {spec} is not supported by release {current}")
+    return f"Update {name} from {spec} to {current}" if used < latest else None
 
 
 def requirements(book, profile, pkg):

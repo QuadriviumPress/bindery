@@ -22,8 +22,9 @@ equation. At the scale of a full textbook (`modernPhysics` has roughly 470 displ
 and DOCX therefore always share one set of numbers and cross-references, because they're built
 from the same source file, not built in parallel from Markdown.
 
-## `plugins/export.mjs`: teaching the LaTeX renderer five node types
+## `export.mjs`: teaching the LaTeX renderer five node types
 
+This plugin ships in [`@quadriviumpress/myst-media`](../../packages/myst-media/README.md).
 `myst-to-tex` only renders a fixed set of node types and silently drops anything else. Five
 types most books lean on heavily aren't in that set: `exercise`, `solution`, `aside` (`{margin}`
 notes), `details` (`{dropdown}`), and `iframe` (every embedded simulation/animation/video --
@@ -137,7 +138,7 @@ match the PDF's and the website's.
 - **`export-smoke.yml`** runs on pull requests that touch `plugins/`, `templates/`,
   `scripts/build-exports.sh`, `scripts/tex-to-docx.py`, `myst.yml`, or `chapters/**`, and is
   deliberately cheap: it runs the fast unit/content tests (`npm run test:exports`, which exercises
-  `plugins/export.mjs`'s node-rewriting logic directly rather than building a full PDF) plus a
+  the shared `export.mjs` in a small fixture rather than building a full PDF) plus a
   **PDF build of one representative chapter and whichever chapters the PR actually changed** —
   not the whole book — so a broken export transform is caught on the PR, without paying the full
   book's XeLaTeX build time on every push.
@@ -155,8 +156,8 @@ to shipping print editions. To bring it into an existing MyST book, copy from `m
 chapters changes the `articles:` list below) and rename the book-specific slug everywhere it
 appears:
 
-1. `plugins/export.mjs` and `templates/book/{template.tex,template.yml}` -- copy as-is; nothing
-   in either is book-specific except the title-page/copyright text inside `template.tex`'s
+1. Install `@quadriviumpress/myst-media` and list its `export.mjs` last under `project.plugins`.
+   Copy `templates/book/{template.tex,template.yml}` -- nothing in either is book-specific except the title-page/copyright text inside `template.tex`'s
    `\frontmatter` block and the `title/authors/license` in `template.yml`.
 2. `scripts/build-exports.sh`, `scripts/tex-to-docx.py`, and `scripts/export-metadata.mjs` --
    copy as-is; `build-exports.sh`'s `BOOK` path and `tex-to-docx.py`'s `--tex-dir`/`--output`
@@ -168,9 +169,9 @@ appears:
    exist to download.
 4. `package.json`: the `build:pdf`/`build:docx`/`build:chapters`/`build:exports` scripts and
    `test:exports`, verbatim.
-5. `.github/workflows/exports.yml` and `.github/workflows/export-smoke.yml` -- copy as-is except
-   the artifact names (`<slug>-exports`, `<slug>-docx`), the release-upload filenames, and
-   `export-smoke.yml`'s representative chapter path and `paths:` trigger list (which should name
+5. `.github/workflows/exports.yml` -- copy the short caller of Bindery's shared workflow and set
+   `name` to the slug. `.github/workflows/export-smoke.yml` -- copy as-is except the
+   representative chapter path and `paths:` trigger list (which should name
    this book's own `plugins/`, `templates/`, `chapters/` -- copying another book's exact paths
    silently makes the smoke test never trigger).
 6. Confirm `scripts/fetch-exports.sh` (see

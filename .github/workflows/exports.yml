@@ -1,0 +1,136 @@
+# Reusable print build for MyST books. Builds the PDF and Word editions with
+# the book's scripts/build-exports.sh and keeps them as workflow artifacts.
+#
+# deploy.yml does not rebuild these. Each book's scripts/fetch-exports.sh
+# downloads the latest successful run of its own exports.yml, so the calling
+# workflow must keep that file name and the artifact names below must not change.
+name: Exports (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: Base name of the files in exports/, such as quantum-mechanics.
+        type: string
+        required: true
+      docx-artifact:
+        description: Upload the Word file as its own <name>-docx artifact instead of with the PDFs.
+        type: boolean
+        default: true
+      timeout-minutes:
+        type: number
+        default: 45
+
+permissions:
+  contents: write
+
+concurrency:
+  group: exports-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build PDF and DOCX
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    env:
+      NAME: ${{ inputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # Fleet Node major. Keep in sync with ci.yml and deploy.yml.
+          node-version: "26"
+          cache: npm
+
+      # Only books with executable notebooks have a root requirements.txt.
+      - uses: actions/setup-python@v7
+        if: hashFiles('requirements.txt') != ''
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies
+        if: hashFiles('requirements.txt') != ''
+        run: |
+          pip install -r requirements.txt
+          python -m ipykernel install --user --name python3 --display-name "Python 3"
+
+      - name: Install the print toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            inkscape \
+            latexmk \
+            texlive-fonts-recommended \
+            texlive-latex-base \
+            texlive-latex-extra \
+            texlive-latex-recommended \
+            texlive-plain-generic \
+            texlive-xetex \
+            pandoc \
+            poppler-utils \
+            qpdf
+          # MyST converts SVG to PDF with Inkscape and nothing else. Without
+          # it, SVG figures go missing with only a warning.
+          inkscape --version
+          # pdftoppm rasterizes PDF figures for the Word file. Ubuntu's
+          # ImageMagick policy refuses to read PDF.
+          pdftoppm -v
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the print editions
+        env:
+          # Chapter offprints link here for references to other chapters.
+          MYST_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: scripts/build-exports.sh all
+
+      # deploy.yml serves the site's downloads from these artifacts. When they
+      # expire after 90 days, the maximum, the download menu goes empty.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.name }}-exports
+          path: |
+            exports/*.pdf
+            exports/metadata.json
+            ${{ !inputs.docx-artifact && 'exports/*.docx' || '' }}
+          if-no-files-found: error
+          retention-days: 90
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.docx-artifact
+        with:
+          name: ${{ inputs.name }}-docx
+          path: exports/*.docx
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish durable release downloads
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=("exports/$NAME.pdf" "exports/$NAME.docx")
+          for optional in "exports/$NAME-student.pdf" exports/metadata.json; do
+            if [[ -f $optional ]]; then files+=("$optional"); fi
+          done
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --generate-notes --title "$GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+
+      - name: Write build summary
+        if: always()
+        run: |
+          {
+            echo "## Print editions"
+            echo
+            echo "| File | Size |"
+            echo "|------|------|"
+            for f in exports/*.pdf exports/*.docx; do
+              [ -e "$f" ] || continue
+              printf '| `%s` | %s |\n' "$(basename "$f")" "$(du -h "$f" | cut -f1)"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

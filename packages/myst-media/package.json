@@ -1,0 +1,28 @@
+{
+  "name": "@quadriviumpress/myst-media",
+  "version": "1.0.0",
+  "description": "Simulation, animation, video, H5P and print export plugins for QuadriviumPress MyST books",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/QuadriviumPress/bindery.git",
+    "directory": "packages/myst-media"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "files": [
+    "*.mjs"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "exports": {
+    "./*.mjs": "./*.mjs"
+  }
+}

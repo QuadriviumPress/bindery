@@ -34,6 +34,8 @@ class PackageTest(unittest.TestCase):
                     ("2.10.0", {"resolved": "https://example.org/x.tgz"}, "published release")):
                 with self.assertRaisesRegex(ValueError, message):
                     published(version, **changes)
+        with self.assertRaisesRegex(ValueError, "myst-media needs an exact"):
+            tools.package_status(manifest, lock, tools.MEDIA, tools.MEDIA_VERSION)
 
     def test_composition(self):
         schema = json.loads((tools.HOME / "config/myst/contract.schema.json").read_text())
