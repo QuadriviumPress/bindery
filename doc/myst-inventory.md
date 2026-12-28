@@ -1,4 +1,4 @@
-# MyST inventory v2.4.0
+# MyST inventory v2.5.0
 
 Local source snapshot. Review counts include harmless file differences. Alt findings are candidates for editorial inspection. Builds were not measured.
 
@@ -70,7 +70,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Worked examples are `{prf:example}` with the solution written in the open. Problems are `{exercise}` with a manual `:enumerator:`, and headings already contain their numbers. Aligning this converted book to hidden `{solution}` dropdowns is deferred so the source numbering stays intact.
 
-- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && myst-tools structure`
 
 ## beginningStatistics
 
@@ -132,8 +132,6 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## modernClassicalMechanics
 
-- Recognized variation in `build — Execute notebooks during the strict build.`
-- Recognized variation in `check — Execute notebooks during the strict build.`
 - Recognized variation in `.github/workflows/ci.yml matches book profile`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
@@ -143,7 +141,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Homework is written as notebook sections titled Exercise N, including paper-and-pencil and Jupyter submissions. It does not use `{exercise}` or `{solution}`. Aligning that computational pedagogy is deferred.
 
-- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && myst-tools structure`
 
 ## modernPhysics
 
@@ -181,7 +179,6 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## opticsTextbook
 
-- Recognized variation in `build — Copy exports and inject optics scripts before installing the shared PWA.`
 - Recognized variation in `.github/workflows/ci.yml matches book profile`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Stylesheet `css/custom.css`
@@ -194,9 +191,6 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## physicsOfMusic
 
-- Recognized variation in `start — Run MyST through the book wrapper.`
-- Recognized variation in `build — Run MyST through the book wrapper.`
-- Recognized variation in `check — Run MyST through the book wrapper.`
 - Recognized variation in `.github/workflows/ci.yml matches book profile`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
@@ -222,7 +216,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Problems are `{exercise}` directives with a manual `:enumerator:` under `## Problems`. They do not use `{solution}` dropdowns. Adding hidden solutions is deferred so the converted problem numbers stay as published.
 
-- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && myst-tools structure`
 
 ## quantumComputingForTheQuantumCurious
 
@@ -234,7 +228,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 > shared presentation pattern for new standalone problems when it helps the
 > reader; review existing questions individually before converting them.
 
-- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && myst-tools structure --print`
 
 ## quantumMechanics
 
@@ -247,7 +241,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Exercises are a plain numbered list under `## Exercises`, and partial answers use a `{dropdown}` titled Exercise N. The export plugin's `{exercise}` / `{solution}` rewrite is unused on purpose. Switching to those directives is deferred.
 
-- Verification runs `myst-tools verify && npm run h5p:prepare && python3 scripts/verify_book.py && npm run check:project && npm test`
+- Verification runs `myst-tools verify && npm run h5p:prepare && myst-tools structure && npm run check:project && npm test`
 
 ## thermodynamics
 
@@ -277,7 +271,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Problems are heading trees (`### Problem 1`), sometimes with an explicit target. They are not `{exercise}` directives, and answers are not `{solution}` dropdowns. The LibreTexts heading style is kept until a later presentation pass.
 
-- Verification runs `myst-tools verify && python3 scripts/verify_book.py`
+- Verification runs `myst-tools verify && myst-tools structure`
 
 ## variationalPrinciples
 

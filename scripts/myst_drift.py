@@ -41,8 +41,10 @@ def contract():
     for name, profile in profiles.items():
         if ("rendered" in profile["capabilities"]) != ("checkPwa" in profile):
             raise ValueError(f"{name} specify checkPwa only for rendered books")
-        if not profile.get("siteCheck") or "pwa" not in profile["capabilities"]:
-            raise ValueError(f"{name} must enable the standard site checks and offline assets")
+        profile["siteCheck"] = True
+        profile["capabilities"].insert(0, "pwa")
+        for exception in profile.get("exceptions", {}).values():
+            date.fromisoformat(exception["reviewAfter"])
         if set(profile["capabilities"]) - RULES.keys():
             raise ValueError(f"{name} uses an undefined capability")
     names = {r["name"] for r in load(HOME / "structure/repos.json")["repos"]
@@ -76,6 +78,10 @@ def audit(book, base, profile, reference):
     errors, review, accepted, changes = [], [], [], []
     files = {}
     exceptions = profile.get("exceptions", {})
+
+    for key, rule in exceptions.items():
+        if rule.get("reviewAfter") and date.today() > date.fromisoformat(rule["reviewAfter"]):
+            errors.append(f"{key} exception expired {rule['reviewAfter']} ({rule['owner']})")
 
     def compare(path, field, actual, expected):
         if actual != expected:
@@ -277,12 +283,26 @@ def audit(book, base, profile, reference):
         if not workflows[kind]:
             errors.append(f"{path} missing {caller}")
     # Shared plugins and the print workflow must not drift back into local copies.
+    prefix = f"node_modules/{MEDIA}/"
+    shared = [path for path in project.get("plugins", []) if isinstance(path, str) and path.startswith(prefix)]
+    compare("myst.yml", "shared plugins", sorted(shared),
+            sorted(f"{prefix}{plugin}.mjs" for plugin in profile.get("media", [])))
+    compare("package.json", MEDIA, MEDIA in pkg["devDependencies"], bool(profile.get("media")))
+    for hook in profile.get("afterHtml", []):
+        if not scripts.get(hook):
+            errors.append(f"Missing post-build script {hook}")
+    if profile.get("mystWrapper") and not (book / profile["mystWrapper"]).is_file():
+        errors.append("Missing MyST wrapper")
     for plugin in ("simulation", "animation", "video", "h5p", "export"):
         if (book / f"plugins/{plugin}.mjs").exists():
-            review.append(f"Replace plugins/{plugin}.mjs with {MEDIA}")
+            errors.append(f"Replace plugins/{plugin}.mjs with {MEDIA}")
     exports = book / ".github/workflows/exports.yml"
-    if exports.exists() and "uses: QuadriviumPress/bindery/.github/workflows/exports.yml@main" not in exports.read_text():
-        review.append(".github/workflows/exports.yml should call the shared exports workflow")
+    if exports.exists() or "exports" in profile:
+        jobs = yaml.safe_load(exports.read_text())["jobs"]
+        job = jobs.get("exports", {})
+        compare("exports.yml", "workflow", job.get("uses"),
+                "QuadriviumPress/bindery/.github/workflows/exports.yml@main")
+        compare("exports.yml", "inputs", job.get("with", {}), profile.get("exports"))
     nav = navigation_errors(project, site)
     if profile.get("siteCheck") and search.get("sources") is not False:
         nav.append("scripts/site-check.json must check sources search exclusion")
