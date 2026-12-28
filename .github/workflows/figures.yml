@@ -1,0 +1,38 @@
+name: Reproduce figures
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        type: string
+        required: true
+      pillow-headers:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+# Keep the same NumPy math kernels on AVX2 and AVX-512 runners. Last-bit
+# differences can change SVG path IDs and embedded rasters. A caller's env
+# does not reach a reusable workflow, so this must be set here.
+env:
+  NPY_DISABLE_CPU_FEATURES: X86_V4,AVX512_ICL,AVX512_SPR
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-figures.txt
+      - name: Install headers for Pillow source builds
+        if: inputs.pillow-headers
+        run: sudo apt-get update -qq && sudo apt-get install -y libjpeg-dev zlib1g-dev
+      - run: python -m pip install -r requirements-figures.txt
+      - run: scripts/check-figures.sh

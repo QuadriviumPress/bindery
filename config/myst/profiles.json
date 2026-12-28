@@ -110,7 +110,8 @@
       "animations",
       "h5p",
       "pdf",
-      "docx"
+      "docx",
+      "figures"
     ],
     "pip": true,
     "workflows": {
@@ -143,10 +144,18 @@
     ],
     "exports": {
       "name": "modern-physics"
-    }
+    },
+    "figures": {
+      "renderer": "3.11.2",
+      "python": "3.14",
+      "headers": true
+    },
+    "smokeChapter": "chapters/ch-04-interference-of-light.md"
   },
   "modernPhysicsLab": {
-    "capabilities": [],
+    "capabilities": [
+      "figures"
+    ],
     "pip": true,
     "workflows": {
       "deploy": {
@@ -155,7 +164,11 @@
         "post-build-command": "myst-tools pwa"
       }
     },
-    "cacheSlug": "modern-physics-lab"
+    "cacheSlug": "modern-physics-lab",
+    "figures": {
+      "renderer": "3.11.2",
+      "python": "3.14"
+    }
   },
   "musicTheory": {
     "capabilities": [
@@ -196,7 +209,8 @@
       "animations",
       "h5p",
       "pdf",
-      "docx"
+      "docx",
+      "figures"
     ],
     "pip": true,
     "workflows": {
@@ -228,7 +242,12 @@
     ],
     "exports": {
       "name": "physics-of-music"
-    }
+    },
+    "figures": {
+      "renderer": "3.11.2",
+      "python": "3.14"
+    },
+    "smokeChapter": "chapters/ch-05-fourier-analysis-harmonics-and-timbre.md"
   },
   "physicsOfWaves": {
     "capabilities": [],
@@ -250,7 +269,8 @@
       "animations",
       "h5p",
       "pdf",
-      "docx"
+      "docx",
+      "figures"
     ],
     "pip": true,
     "workflows": {
@@ -277,7 +297,12 @@
     ],
     "exports": {
       "name": "quantum-mechanics"
-    }
+    },
+    "figures": {
+      "renderer": "3.11.2",
+      "python": "3.12"
+    },
+    "smokeChapter": "chapters/ch-01-stern-gerlach.md"
   },
   "thermodynamics": {
     "capabilities": [],

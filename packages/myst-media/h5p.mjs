@@ -6,7 +6,7 @@
  *
  * H5P content is not authored through h5p.com or any other external service;
  * authoring inputs live in `h5p/` as unpacked content or standard `.h5p`
- * packages. `scripts/prepare-h5p.mjs` resolves their dependency union into a
+ * packages. `myst-prepare-h5p` resolves their dependency union into a
  * generated static tree, played client-side by the vendored `h5p-standalone`
  * runtime. There is no server and no database. See `h5p/README.md` for how to
  * add an activity.

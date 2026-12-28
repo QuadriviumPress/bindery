@@ -1,0 +1,60 @@
+name: Export smoke test
+on:
+  workflow_call:
+    inputs:
+      chapter:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install PDF toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            inkscape latexmk texlive-xetex texlive-latex-base \
+            texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended texlive-plain-generic pandoc poppler-utils qpdf
+      - run: npm ci
+      - run: npm test
+      - name: Verify full and student PDFs and Word content
+        run: npm run test:exports
+      - name: Build representative and changed chapter offprints
+        env:
+          MYST_PRINT: full
+          MYST_SITE_URL: https://quadriviumpress.github.io/${{ github.event.repository.name }}
+          CHAPTER: ${{ inputs.chapter }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          chapters=("$CHAPTER")
+          if [ -n "$BASE_SHA" ]; then
+            while IFS= read -r -d '' chapter; do
+              if [ -f "$chapter" ] && [ "$chapter" != "${chapters[0]}" ]; then
+                chapters+=("$chapter")
+              fi
+            done < <(git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD -- 'chapters/*.md')
+          fi
+          # As in scripts/build-exports.sh: keep Inkscape off the session bus,
+          # and build one chapter at a time to limit concurrent conversions.
+          unset DISPLAY WAYLAND_DISPLAY
+          export DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null
+          launcher=(npx myst)
+          if [[ -f scripts/run-myst.mjs ]]; then launcher=(node scripts/run-myst.mjs); fi
+          for chapter in "${chapters[@]}"; do
+            "${launcher[@]}" build --pdf "$chapter"
+          done
+          if [[ -f scripts/check-exports.py ]]; then
+            python3 scripts/check-exports.py offprints "${chapters[@]}"
+          fi

@@ -10,9 +10,10 @@
   "h5p": {
     "dependencies": ["fflate"],
     "scripts": ["h5p:prepare", "prebuild"],
-    "files": ["h5p/embed.html", "scripts/prepare-h5p.mjs"],
+    "files": ["h5p/embed.html"],
     "steps": {"verify": ["npm run h5p:prepare"], "prebuild": ["npm run h5p:prepare"]}
   },
+  "figures": {"files": ["requirements-figures.txt", "scripts/check-figures.sh", ".github/workflows/figures.yml"]},
   "pdf": {"scripts": ["build:pdf|pdf"]},
   "docx": {"scripts": ["build:docx|docx"]},
   "execution": {"workflow": {"deploy": {"install-ipykernel": true}}, "flags": {"build": "--execute", "check": "--execute"}},

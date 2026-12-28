@@ -2,13 +2,20 @@
 from pathlib import Path
 
 DEPENDABOT = ".github/dependabot.yml"
-PIP = Path(__file__).resolve().parents[2] / "config/dependabot-pip.yml"
+CONFIG = Path(__file__).resolve().parents[2] / "config"
+PIP = CONFIG / "dependabot-pip.yml"
 WORKFLOWS = {f".github/workflows/{kind}.yml": kind for kind in ("ci", "deploy")}
 
 
 def render(path, template, profile):
     if path == DEPENDABOT and profile.get("pip"):
-        return template + PIP.read_text().split("updates:\n", 1)[1]
+        pip = PIP.read_text().split("updates:\n", 1)[1]
+        if figures := profile.get("figures"):
+            # Bindery owns these pins, so a bump in one book would fail its drift check.
+            pins = (CONFIG / f"myst/figures/matplotlib-{figures['renderer']}.txt").read_text()
+            pip += "    # Pinned by the renderer profile in Bindery.\n    ignore:\n"
+            pip += "".join(f"      - dependency-name: {line.split('==')[0]}\n" for line in pins.splitlines())
+        return template + pip
     kind = WORKFLOWS.get(path)
     options = profile.get("workflows", {}).get(kind)
     if not options:

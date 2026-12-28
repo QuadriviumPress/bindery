@@ -31,6 +31,68 @@ python3 scripts/myst_drift.py > doc/myst-inventory.tmp &&
   mv doc/myst-inventory.tmp doc/myst-inventory.md
 ```
 
+## Shared infrastructure and duplication
+
+Run `scripts/quire myst duplication` to compare scripts, workflow steps and
+dependency versions across the catalog. The weekly compliance job runs the
+same advisory survey. It reads tracked and unignored files under `scripts/`
+and `.github/workflows/` and root package and requirements files. It never
+executes book code. Scripts of at least twelve lines are compared after
+replacing repository names and slugs. Same-path variants and matches with
+shared utility names are investigation leads. A profile may deliberately
+select a different renderer or provide a book-specific adapter.
+
+The 2.6 migration started with five repeated groups covering toolchain checks,
+H5P preparation and review text, export metadata and download retrieval.
+The shared packages now own all five. Their tests live with the packages.
+The books still supply their own chapters, templates, metadata, image paths,
+and any specialized checks.
+
+### Editing shared blocks
+
+Edit [the standard instructions](../config/myst/agents.md),
+[ignore patterns](../config/myst/gitignore) or a
+[renderer profile](../config/myst/figures/) in Bindery. Keep local rules and
+prose outside the marked blocks. Review `scripts/quire myst diff` and run
+`scripts/quire myst sync` on clean checkouts. The audit rejects missing or
+duplicate delimiters. A change within a marked block shows as a migration.
+
+The `figures` capability requires a reproducibility adapter, a renderer
+profile, Python version and the [shared job](../.github/workflows/figures.yml).
+The book supplies generator paths and additional Python packages. All
+four figure books use the Matplotlib 3.11.2 profile. To upgrade, add a new
+profile and move one book at a time, comparing generated SVGs and reviewing
+geometry before each switch. The shared job sets `NPY_DISABLE_CPU_FEATURES`
+so runners with different CPUs draw identical figures. Dependabot skips
+the shared pins in these books, including security updates, so watch for
+advisories and upgrade the profile in Bindery. Run `npm ci`, install
+`requirements-figures.txt` and run `scripts/check-figures.sh`. This uses a
+temporary directory and ignores trailing whitespace. Modern Physics Lab
+records paired SHA-256 digests in `scripts/figures/reviewed.json` for 23
+diagrams with existing editorial differences. Changes on either side fail.
+Retire each entry once its generator matches the reviewed SVG.
+
+The [export smoke job](../.github/workflows/export-smoke.yml) builds the
+book's PDF and DOCX fixture, its representative chapter and changed offprints.
+Set `smokeChapter` in the profile and mirror it in the caller. Modern Classical
+Mechanics runs notebooks and keeps its single-edition build. All four export
+callers use the same Pandoc converter and artifact retrieval code.
+
+### Testing an unpublished release
+
+Run `scripts/prime-myst-cache.sh` in Bindery to put the exact local npm packs
+in the cache. Run `npm ci --prefer-offline` in the staged books. The npm
+lockfile digest must match the package. Keep publishing in dependency order.
+Merge Bindery first and check both npm integrity values against the staged
+locks before releasing the starter and books. During the migration, books
+still on myst-tools 2.5.0 without the new standard block receive a review
+notice. Remove this transition after the final book upgrades.
+
+Release 2.6 from complete book migrations. Changing only the package version
+fails the audit because the shared blocks and adapters are missing. The
+rollout workflow and Dependabot open version-only pull requests, so skip the
+workflow for this release and close any such Dependabot pull requests.
+
 ## Continuous enforcement
 
 The [reusable CI workflow](../.github/workflows/ci.yml) runs a separate

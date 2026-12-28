@@ -10,8 +10,9 @@ import subprocess
 import jsonschema
 import yaml
 
+from lib.myst_shared import BLOCKS, adapter_errors, render_block
 from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors, transition_review
-from lib.myst_package import MEDIA, MEDIA_VERSION, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
+from lib.myst_package import MEDIA, MEDIA_VERSION, PACKAGE, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib.myst_tools import TOOLS, render_tool
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
@@ -41,6 +42,8 @@ def contract():
     for name, profile in profiles.items():
         if ("rendered" in profile["capabilities"]) != ("checkPwa" in profile):
             raise ValueError(f"{name} specify checkPwa only for rendered books")
+        if ("figures" in profile["capabilities"]) != ("figures" in profile):
+            raise ValueError(f"{name} needs both a figures profile and capability")
         profile["siteCheck"] = True
         profile["capabilities"].insert(0, "pwa")
         for exception in profile.get("exceptions", {}).values():
@@ -98,8 +101,27 @@ def audit(book, base, profile, reference):
     pkg = load(book / "package.json")
     scripts = pkg["scripts"]
     lock = load(book / "package-lock.json")["packages"]
+    rendered = profile
     if "toolsVersion" in base:
-        errors.extend(requirements(book, profile, pkg))
+        # Keep existing 2.5 callers buildable while Bindery and npm roll out first.
+        legacy = (pkg["devDependencies"].get(PACKAGE) == "2.5.0"
+                  and "<!-- Bindery standard -->" not in (book / "AGENTS.md").read_text())
+        rules = profile
+        if legacy:
+            rules = dict(profile, capabilities=[k for k in profile["capabilities"] if k != "figures"])
+            rendered = {k: v for k, v in profile.items() if k != "figures"}
+            review.append("Migrate shared blocks and adapters with the 2.6 release")
+        else:
+            errors.extend(adapter_errors(book, profile, scripts))
+            for path in BLOCKS:
+                if path == "requirements-figures.txt" and not profile.get("figures"):
+                    continue
+                original = (book / path).read_bytes()
+                expected_block = render_block(path, original.decode(), profile).encode()
+                if original != expected_block:
+                    changes.append(path)
+                    files[path] = dict(status="migration", sha256=sha(original), expected=sha(expected_block))
+        errors.extend(requirements(book, rules, pkg))
         # Books pick up a release from their own Dependabot update.
         if note := package_status(pkg, lock):
             review.append(note)
@@ -210,6 +232,7 @@ def audit(book, base, profile, reference):
     if editorial["missing_toc_files"] or not editorial["toc_pages"]:
         errors.append(f"myst.yml incomplete TOC {editorial['missing_toc_files']}")
     caps = editorial["capabilities"]
+    caps["figures"] = (book / "requirements-figures.txt").is_file()
     caps.update(pwa="pwa" in scripts.get("build", "") and (book / "pwa/service-worker.js").is_file(),
                 rendered="verify_rendered.py" in scripts.get("build", ""))
     for field in ("animations", "audio", "notation"):
@@ -246,7 +269,7 @@ def audit(book, base, profile, reference):
         expected = spec["sha256"]
         status = "match"
         if book != reference and (path in WORKFLOWS or path == DEPENDABOT):
-            expected = sha(render(path, (reference / path).read_text(), profile).encode())
+            expected = sha(render(path, (reference / path).read_text(), rendered).encode())
             if expected != spec["sha256"]:
                 status = "profile"
                 if actual == expected:

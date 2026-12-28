@@ -70,8 +70,17 @@
         "properties": {
           "capabilities": {
             "type": "array", "uniqueItems": true,
-            "items": {"enum": ["pdf", "docx", "execution", "h5p", "notation", "audio", "animations", "rendered"]}
+            "items": {"enum": ["pdf", "docx", "execution", "h5p", "notation", "audio", "animations", "rendered", "figures"]}
           },
+          "figures": {
+            "type": "object", "additionalProperties": false, "required": ["renderer", "python"],
+            "properties": {
+              "renderer": {"type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$"},
+              "python": {"type": "string", "pattern": "^3[.][0-9]+$"},
+              "headers": {"type": "boolean"}
+            }
+          },
+          "smokeChapter": {"type": "string", "pattern": "^chapters/[a-zA-Z0-9_-]+[.]md$"},
           "themeColor": {"$ref": "#/$defs/color"},
           "stylesheet": {"type": "string", "pattern": "^[-A-Za-z0-9_]+/[-A-Za-z0-9_]+[.]css$"},
           "cacheSlug": {"type": "string", "pattern": "^[a-z0-9-]+$"},

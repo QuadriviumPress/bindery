@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 from .myst_infrastructure import DEPENDABOT, WORKFLOWS, render
+from .myst_shared import BLOCKS, render_block
 from .myst_tools import TOOLS, render_tool
 
 
@@ -62,6 +63,8 @@ def plan(book, reference, result, base, profile):
             continue
         if name == (profile or {}).get("stylesheet", STYLE):
             data = READING.read_bytes() + old[name].partition(END_STYLE)[2]
+        elif name in BLOCKS:
+            data = render_block(name, old[name].decode(), profile or {}).encode()
         elif name in WORKFLOWS or name == DEPENDABOT:
             data = render(name, (reference / name).read_text(), profile or {}).encode()
         elif name in TOOLS:
