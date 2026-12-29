@@ -10,7 +10,7 @@ import subprocess
 import jsonschema
 import yaml
 
-from lib.myst_media import assets, styles
+from lib.myst_media import assets, styles, preparation, configuration, render_yaml
 from lib.myst_shared import BLOCKS, adapter_errors, render_block
 from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors, transition_review
 from lib.myst_package import MEDIA, MEDIA_VERSION, PACKAGE, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
@@ -323,21 +323,23 @@ def audit(book, base, profile, reference):
             errors.append(f"{path} missing {caller}")
     # Shared plugins and the print workflow must not drift back into local copies.
     media = profile.get("media", [])
-    if "h5p" in media:
-        compare("package.json", "player", dev.get("h5p-standalone"), base["pins"]["h5p-standalone"])
-        compare("package.json", "preh5p:prepare", scripts.get("preh5p:prepare"), 'node -e "const fs = require(\'node:fs\'); fs.rmSync(\'h5p/player\', {recursive:true, force:true}); fs.cpSync(\'node_modules/h5p-standalone/dist\', \'h5p/player\', {recursive:true})"')
-    local = profile.get("localPlugins", [])
-    expected = [f"node_modules/{MEDIA}/{name}.mjs" for name in media if name != "export"]
-    expected.extend(local)
-    if "export" in media:
-        expected.append(f"node_modules/{MEDIA}/export.mjs")
+    expected, static = configuration(profile)
     compare("myst.yml", "shared plugins and local plugins in order", project.get("plugins", []), expected)
-    for path in local:
+    for path in profile.get("localPlugins", []):
         if not (book / path).is_file():
             errors.append(f"Missing local plugin {path}")
-    for plugin, path in (("animation", "animations"), ("h5p", ".generated/h5p")):
-        if plugin in media and path not in project.get("static_files", []):
-            errors.append(f"Missing project.static_files entry {path}")
+    if media:
+        compare("myst.yml", "static_files", project.get("static_files", []), static)
+        text = (book / "myst.yml").read_text()
+        try:
+            compare("myst.yml", "generated configuration", text == render_yaml(profile, text), True)
+        except ValueError as exc:
+            errors.append(str(exc))
+        for key, cmd in preparation(profile, dev.get(MEDIA, MEDIA_VERSION)).items():
+            compare("package.json", key, scripts.get(key), cmd)
+        for name in ["fflate"] + (["h5p-standalone"] if "h5p" in media else []):
+            if name not in dev:
+                errors.append(f"Missing media dependency {name}")
     compare("package.json", MEDIA, MEDIA in pkg["devDependencies"], bool(profile.get("media")))
     for hook in profile.get("afterHtml", []):
         if not scripts.get(hook):

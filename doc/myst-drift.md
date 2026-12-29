@@ -511,3 +511,22 @@ After building Modern Physics, Optics, Physics of Music and Quantum Mechanics,
 run `node scripts/test-openlyceum-theme.cjs` in Bindery. The test uses the
 reader controls in Chromium and intercepts external requests to check the
 messages and iframe state offline.
+
+### Regenerating media configuration
+
+Edit a book's media profile, then run `scripts/quire myst media --book NAME --dry-run`.
+Review the diff and repeat without `--dry-run` to apply it to clean tracked files.
+Use `scripts/quire myst verify --book NAME` afterwards. The generator owns the
+marked MyST plugin and static file lists, marked media CSS, media dependencies
+and H5P preparation scripts. Declare local plugin paths in `localPlugins` and
+extra assets in `localStatic`. Local plugins run before the final export transform.
+Keep book CSS overrides after the managed block. Adding a first media profile
+requires placing the marker pairs in the project and stylesheet first.
+Removing an unused dependency or hook requires review because other book scripts
+can still use it.
+
+The regular sync command maintains shared asset copies. The H5P player comes
+from the pinned npm distribution. Books on myst-media 1.1 stage it locally
+for compatibility. After upgrading to 1.2, regenerate media configuration to
+remove the compatibility hook. The CLI then reads the package's H5P templates
+and player distribution directly. Keep the managed embed source for PWA detection.

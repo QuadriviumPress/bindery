@@ -23,3 +23,77 @@ def styles(profile, text):
             parts.append((ROOT / "styles" / f"{name}.css").read_text().rstrip())
     parts.append(END)
     return text.partition(START)[0] + "\n\n".join(parts) + text.partition(END)[2]
+
+
+YAML_START = "  # Bindery media configuration"
+YAML_END = "  # End Bindery media configuration"
+
+
+def configuration(profile):
+    media = profile.get("media", [])
+    plugins = [f"node_modules/@quadriviumpress/myst-media/{key}.mjs" for key in media if key != "export"]
+    plugins.extend(profile.get("localPlugins", []))
+    if "export" in media:
+        plugins.append("node_modules/@quadriviumpress/myst-media/export.mjs")
+    static = list(profile.get("localStatic", []))
+    for key, path in (("animation", "animations"), ("h5p", ".generated/h5p")):
+        if key in media:
+            static.append(path)
+    return plugins, static
+
+
+def render_yaml(profile, text):
+    if text.count(YAML_START) != 1 or text.count(YAML_END) != 1 or text.index(YAML_START) > text.index(YAML_END):
+        raise ValueError("Expected one Bindery media configuration block")
+    plugins, static = configuration(profile)
+    lines = [YAML_START, "  plugins:", *["    - " + item for item in plugins]]
+    if static:
+        lines.extend(["  static_files:", *["    - " + item for item in static]])
+    lines.append(YAML_END)
+    return text.partition(YAML_START)[0] + "\n".join(lines) + text.partition(YAML_END)[2]
+
+
+def preparation(profile, version):
+    if "h5p" not in profile.get("media", []):
+        return {}
+    scripts = {"h5p:prepare": "myst-prepare-h5p", "check:toolchain": "myst-tools check-toolchain"}
+    for key in ("prestart", "prebuild"):
+        scripts[key] = "npm run check:toolchain && npm run h5p:prepare"
+    if tuple(map(int, version.split("."))) < (1, 2, 0):
+        scripts["preh5p:prepare"] = PLAYER_HOOK
+    return scripts
+
+
+def media_plan(book, profile, base):
+    """Regenerate owned configuration, retaining the installed release until rollout."""
+    import json
+    from .myst_package import MEDIA, MEDIA_VERSION
+    from .myst_sync import upgrade
+
+    style = profile.get("stylesheet", "css/custom.css")
+    old = {name: (book / name).read_bytes() for name in ("myst.yml", style, "package.json", "package-lock.json")}
+    new = {"myst.yml": render_yaml(profile, old["myst.yml"].decode()).encode(),
+           style: styles(profile, old[style].decode()).encode()}
+    package = json.loads(old["package.json"])
+    dev = package["devDependencies"]
+    version = dev.get(MEDIA, MEDIA_VERSION)
+    pins = {MEDIA: version, "fflate": base["pins"]["fflate"]}
+    if "h5p" in profile["media"]:
+        pins["h5p-standalone"] = base["pins"]["h5p-standalone"]
+    scripts = package["scripts"]
+    if scripts.get("preh5p:prepare") == PLAYER_HOOK:
+        scripts.pop("preh5p:prepare")
+    scripts.update(preparation(profile, version))
+    changed = any(dev.get(key) != value for key, value in pins.items())
+    dev.update(pins)
+    order = ["mystmd", "sharp", "yaml", *sorted(dev)]
+    package["devDependencies"] = {key: dev[key] for key in order if key in dev}
+    manifest = (json.dumps(package, ensure_ascii=False, indent=2) + "\n").encode()
+    if changed:
+        new.update(upgrade({**old, "package.json": manifest}, pins, {}))
+    elif package != json.loads(old["package.json"]):
+        new["package.json"] = manifest
+    return {(book, key): (old[key], value) for key, value in new.items() if old[key] != value}
+
+
+PLAYER_HOOK = 'node -e "const fs = require(\'node:fs\'); fs.rmSync(\'h5p/player\', {recursive:true, force:true}); fs.cpSync(\'node_modules/h5p-standalone/dist\', \'h5p/player\', {recursive:true})"'

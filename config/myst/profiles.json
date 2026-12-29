@@ -253,6 +253,10 @@
     "smokeChapter": "chapters/ch-05-fourier-analysis-harmonics-and-timbre.md",
     "localPlugins": [
       "plugins/audio.mjs"
+    ],
+    "localStatic": [
+      "audio",
+      "audio-player.html"
     ]
   },
   "physicsOfWaves": {

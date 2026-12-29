@@ -11,7 +11,7 @@ from myst_drift import HOME, ci_report, collect, contract, targets
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["duplication", "status", "diff", "sync", "verify", "upgrade", "rollout-status"])
+    parser.add_argument("action", choices=["media", "duplication", "status", "diff", "sync", "verify", "upgrade", "rollout-status"])
     parser.add_argument("--root", type=Path, default=HOME.parent)
     parser.add_argument("--book", help="Limit changes to one catalog entry")
     parser.add_argument("--dry-run", action="store_true", help="Preview sync or upgrade without writing")
@@ -23,13 +23,25 @@ def main():
         parser.error("Choose one upgrade scope")
     if args.action == "upgrade" and not (args.dry_run or args.book or args.canary or args.all):
         parser.error("Specify --dry-run, --book, --canary or --all")
-    if args.dry_run and args.action not in ("sync", "upgrade"):
-        parser.error("--dry-run applies to sync or upgrade")
+    if args.dry_run and args.action not in ("sync", "upgrade", "media"):
+        parser.error("--dry-run applies to sync, media or upgrade")
     base, profiles = contract()
     profiles = targets(base, profiles)
     if args.book and args.book not in profiles:
         parser.error("Unknown book")
     root = args.root.resolve()
+    if args.action == "media":
+        from lib.myst_media import media_plan
+        updates = {}
+        for name, profile in profiles.items():
+            if profile.get("media") and (not args.book or args.book == name):
+                updates.update(media_plan(root / name, profile, base))
+        if args.dry_run:
+            print(preview(updates), end="")
+        else:
+            apply(updates)
+            print(f"Updated {len(updates)} media configuration files.")
+        return 0
     if args.action == "duplication":
         from lib.myst_duplication import inventory
         selected = {args.book: profiles[args.book]} if args.book else profiles
