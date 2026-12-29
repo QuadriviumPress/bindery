@@ -98,16 +98,24 @@ $\text{solution}$
         self.assertEqual([entry["line"] for entry in report["findings"]], [2, 5, 8, 11])
 
     def test_inline_placeholders_and_raw_markup_need_review(self):
-        for alt in ("Figure", "Plot of $\\theta_{1}$", "Forces in [Figure 3.3](#fig-3-3)", "Mode A^{1}"):
+        for alt in ("Figure", "Plot of $\\theta_{1}$", "Forces in [Figure 3.3](#fig-3-3)", "Mode A^{1}",
+                    "Figure 14.6", "Fig. 3", "Two engines, each with $980 hp$", "No heat transfer $(Q = 0)$",
+                    "A chart from [the agency](https://example.org/chart)", "Photo: http://example.org/1",
+                    "Wakes at sea.<sup>1</sup>"):
             self.assertTrue(AUDIT.weak_alt(alt), alt)
-        for alt in ("Two blocks joined by a spring", "Items cost $2 or $3 each", "Angle θ₁ versus θ"):
+        for alt in ("Two blocks joined by a spring", "Items cost $2 or $3 each", "Prices of $2-$3 a unit",
+                    "Figure 14.6 shows two blocks", "Region where x < a and b > c", "Region x<w and y>c",
+                    "Ions of [Fe(CN)₆](aq)", "Plot of [A](t)", "Angle θ₁ versus θ"):
             self.assertFalse(AUDIT.weak_alt(alt), alt)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             page = root / "index.md"
-            page.write_text("Text\n\n![Figure](a.png)\n")
+            page.write_text("Text\n\n![Figure](a.png)\n![See [the chart](#c)](b.png)\n"
+                            '<img src="c.png" alt="Figure 2">\n<img src="d.png" alt="">\n')
             self.assertEqual(AUDIT.inspect_page(page, root)["findings"],
-                             [{"line": 3, "kind": "image-weak-alt"}])
+                             [{"line": 3, "kind": "image-weak-alt"},
+                              {"line": 4, "kind": "image-weak-alt"},
+                              {"line": 5, "kind": "image-weak-alt"}])
 
     def test_captions_split_from_a_sentence_need_review(self):
         with tempfile.TemporaryDirectory() as directory:

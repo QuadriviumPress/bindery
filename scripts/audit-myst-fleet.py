@@ -16,17 +16,22 @@ from pathlib import Path
 CONTENT_DIRS = ("chapters", "content", "experiments", "front", "back", "appendices")
 TOC_FILE = re.compile(r"(?m)^\s*-?\s*file:\s*['\"]?([^'\"\n#]+?)['\"]?\s*$")
 FIGURE_OPEN = re.compile(r"^\s*(`{3,}|:{3,})\{figure\}\s+(\S+)")
-MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+MARKDOWN_IMAGE = re.compile(r"!\[((?:[^\[\]]|\[[^\]]*\])*)\]\(([^)]+)\)")
 HTML_IMAGE = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
 WORD = re.compile(r"\b[\w]+(?:[’'-][\w]+)*\b", re.UNICODE)
 DIRECTIVE = re.compile(r"^\s*(?:`{3,}|:{3,})\{([\w:-]+)\}\s*(.*)$")
 ROLES = ("exercise", "solution", "prf:example", "note", "important", "tip", "warning")
 PLACEHOLDER = re.compile(
-    r"image|figure|image of the figure|chapter opening illustration|"
+    r"image|fig(?:ure|\.)?(?: [\d.]+[a-z]?)?|image of the figure|chapter opening illustration|"
     r"illustration from the original text|figure [\d.]+ from the source textbook", re.I
 )
-# Alternative text is read aloud as plain text, so links and LaTeX survive as noise.
-RAW_MARKUP = re.compile(r"\]\(#|\\[A-Za-z]{2,}|[_^]\{|\$[^$]*[\\_^][^$]*\$|\$\S{1,40}\$")
+# Alternative text is read aloud as plain text, so links, tags and LaTeX survive as noise.
+# A closing $ follows a non-space and precedes a non-digit, which leaves prices alone.
+RAW_MARKUP = re.compile(
+    r"\]\((?:#|/|\.|\w+:)|https?://|</?(?:a|b|br|em|i|p|span|strong|su[bp]|u)\b[^<>=]*(?:=[^<>]*)?>|"
+    r"\\[A-Za-z]{2,}|[_^]\{|"
+    r"\$[^$\\_^]*[\\_^][^$]*\$|\$(?!\s)[^$]*(?<!\s)\$(?!\d)"
+)
 # Findings for an editor. Everything else fails the drift check.
 REVIEW_KINDS = {"figure-weak-alt", "image-weak-alt", "figure-caption-fragment"}
 # Count pages with recognizable structures. A page can use several formats.
@@ -152,6 +157,8 @@ def inspect_page(path: Path, root: Path) -> dict:
         for match in HTML_IMAGE.finditer(line):
             if not re.search(r"\balt\s*=", match.group(0), re.IGNORECASE):
                 findings.append({"line": number, "kind": "html-image-missing-alt"})
+            elif (alt := re.search(r"\balt\s*=\s*([\"'])(.*?)\1", match.group(0), re.I)) and weak_alt(alt[2].strip()):
+                findings.append({"line": number, "kind": "image-weak-alt"})
     if in_figure:
         findings.append({"line": figure_line, "kind": "unclosed-figure"})
     content = "\n".join(lines)

@@ -405,7 +405,8 @@ The audit lists three kinds of finding for an editor to read. They never fail a
 build, because only a person can judge the wording.
 
 - `image-weak-alt` and `figure-weak-alt`: the description is a placeholder such
-  as "Figure", ends in an ellipsis, or contains LaTeX or a link.
+  as "Figure" or "Figure 14.6", ends in an ellipsis, or contains LaTeX, an HTML
+  tag, a link or a web address.
 - `figure-caption-fragment`: the caption starts in mid-sentence. An import
   probably took it out of the paragraph.
 
