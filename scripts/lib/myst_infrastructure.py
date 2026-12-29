@@ -34,3 +34,35 @@ def render(path, template, profile):
         else:
             defaults[name] = str(value).lower() if isinstance(value, bool) else str(value)
     return header + "    with:\n" + "".join(f"      {k}: {v}\n" for k, v in defaults.items())
+
+
+def derive(profile):
+    """Translate reader features and production requirements into workflow inputs."""
+    caps = profile["capabilities"]
+    common, deploy = {}, {}
+    if "figures" in caps:
+        profile["figures"] = {"renderer": "3.11.2", "python": "3.14", "headers": True,
+                              "extras": profile.get("figureExtras", [])}
+    elif "figureExtras" in profile:
+        raise ValueError("figureExtras requires figures")
+    if profile.get("pythonSources") and set(caps) & {"figures", "execution"}:
+        raise ValueError("Python coverage is already enabled")
+    if "execution" in caps:
+        common["install-ipykernel"] = True
+        if "exports" in profile:
+            # The notebook backend produces one PDF and bundles its DOCX with it.
+            profile["exports"]["docx-artifact"] = False
+    if profile.get("spelling"):
+        common["install-hunspell"] = True
+    if profile.get("printBackend") == "typst":
+        if not {"pdf", "docx"} <= set(caps):
+            raise ValueError("Typst requires PDF and Word output")
+        deploy.update({"setup-typst": True, "timeout-minutes": 45})
+    if size := profile.get("memory"):
+        deploy["node-options"] = f"--max-old-space-size={size * 1024}"
+    if common or deploy:
+        profile["workflows"] = {"deploy": {**common, **deploy}}
+        if common:
+            profile["workflows"]["ci"] = common
+    if "figures" in caps or "execution" in caps or profile.get("pythonSources"):
+        profile["pip"] = True

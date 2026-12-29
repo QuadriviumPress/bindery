@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { install } from '../keyboard.mjs';
+import { install } from '../../../config/myst/shared/keyboard.mjs';
 import vm from 'node:vm';
 
 test('only MyST pages get one listener, respecting controls and browser shortcuts', t => {

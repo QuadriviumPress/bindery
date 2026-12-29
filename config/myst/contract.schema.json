@@ -72,19 +72,13 @@
             "type": "array", "uniqueItems": true,
             "items": {"enum": ["pdf", "docx", "execution", "h5p", "notation", "audio", "animations", "rendered", "figures", "keyboard"]}
           },
-          "figures": {
-            "type": "object", "additionalProperties": false, "required": ["renderer", "python"],
-            "properties": {
-              "renderer": {"type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$"},
-              "python": {"type": "string", "pattern": "^3[.][0-9]+$"},
-              "extras": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["scipy", "brotli"]}},
-              "headers": {"type": "boolean"}
-            }
-          },
+          "figureExtras": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["scipy", "brotli"]}},
           "smokeChapter": {"type": "string", "pattern": "^chapters/[a-zA-Z0-9_-]+[.]md$"},
           "themeColor": {"$ref": "#/$defs/color"},
-          "cacheFromPath": {"const": true},
-          "cacheVersion": {"type": "string", "pattern": "^v[0-9]+$"},
+          "pythonSources": {"const": true},
+          "spelling": {"const": true},
+          "memory": {"enum": [6, 8]},
+          "printBackend": {"const": "typst"},
           "hiddenPages": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "requiredAssets": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "canary": {"const": true},
@@ -96,11 +90,9 @@
           "exports": {
             "type": "object", "additionalProperties": false, "required": ["name"],
             "properties": {
-              "name": {"type": "string", "pattern": "^[a-zA-Z0-9_-]+$"},
-              "docx-artifact": {"type": "boolean"}
+              "name": {"type": "string", "pattern": "^[a-zA-Z0-9_-]+$"}
             }
           },
-          "pip": {"type": "boolean"},
           "workflows": {
             "type": "object", "additionalProperties": false,
             "properties": {

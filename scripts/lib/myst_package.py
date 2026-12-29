@@ -12,6 +12,7 @@ MEDIA_VERSION = json.loads((HOME / "packages/myst-media/package.json").read_text
 META = json.loads((SOURCE / "package.json").read_text())
 READING_HISTORY = json.loads((SOURCE / "reading-history.json").read_text())
 RULES = json.loads((SOURCE / "capabilities.json").read_text())
+RULES["keyboard"] = {"files": ["scripts/keyboard.mjs"]}
 
 
 def verify_package(base):

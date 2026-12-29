@@ -48,8 +48,8 @@
       "ownership": "parameterized"
     },
     "pwa/service-worker.js": {
-      "sha256": "7feba241c76263121160a24e1bfc08e93690c0d38667907eb9a22ec6d8bb935e",
-      "ownership": "parameterized"
+      "sha256": "b39011dd5e8940fc5ebc3ea974bd544149733fd3e5595e40f5711df74bf9073c",
+      "ownership": "managed"
     },
     "css/custom.css": {
       "ownership": "prefix",

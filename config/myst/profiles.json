@@ -12,16 +12,15 @@
       "image-credits",
       "figure-audit"
     ],
-    "canary": true,
-    "cacheFromPath": true
+    "canary": true
   },
   "dynamicsTextbook": {
     "capabilities": [],
-    "pip": true,
     "hiddenPages": [
       "app-c-solutions-to-problems",
       "provenance"
-    ]
+    ],
+    "pythonSources": true
   },
   "energyAndHumanAmbitions": {
     "capabilities": [],
@@ -34,18 +33,13 @@
     "capabilities": [
       "rendered"
     ],
-    "pip": true,
-    "workflows": {
-      "deploy": {
-        "node-options": "--max-old-space-size=6144"
-      }
-    },
     "hiddenPages": [
       "license",
       "art-and-photo-credits",
       "sources"
     ],
-    "cacheFromPath": true
+    "pythonSources": true,
+    "memory": 6
   },
   "generalOrganicBiologicalChemistry": {
     "capabilities": [
@@ -56,16 +50,14 @@
       "sources",
       "image-credits",
       "figure-audit"
-    ],
-    "cacheFromPath": true
+    ]
   },
   "introductoryChemistry": {
     "capabilities": [],
     "themeColor": "#1d6a4f",
     "hiddenPages": [
       "license"
-    ],
-    "cacheFromPath": true
+    ]
   },
   "modernClassicalMechanics": {
     "capabilities": [
@@ -73,18 +65,8 @@
       "docx",
       "execution"
     ],
-    "pip": true,
-    "workflows": {
-      "ci": {
-        "install-ipykernel": true
-      },
-      "deploy": {
-        "install-ipykernel": true
-      }
-    },
     "exports": {
-      "name": "modernClassicalMechanics",
-      "docx-artifact": false
+      "name": "modernClassicalMechanics"
     }
   },
   "modernPhysics": {
@@ -95,8 +77,6 @@
       "docx",
       "figures"
     ],
-    "pip": true,
-    "cacheVersion": "v2",
     "requiredAssets": [
       "animations/lib/animlib.js",
       "h5p/embed.html"
@@ -115,28 +95,18 @@
     "exports": {
       "name": "modern-physics"
     },
-    "figures": {
-      "renderer": "3.11.2",
-      "python": "3.14",
-      "headers": true,
-      "extras": [
-        "scipy"
-      ]
-    },
-    "smokeChapter": "chapters/ch-04-interference-of-light.md"
+    "smokeChapter": "chapters/ch-04-interference-of-light.md",
+    "figureExtras": [
+      "scipy"
+    ]
   },
   "modernPhysicsLab": {
     "capabilities": [
       "figures"
     ],
-    "pip": true,
-    "figures": {
-      "renderer": "3.11.2",
-      "python": "3.14",
-      "extras": [
-        "scipy"
-      ]
-    }
+    "figureExtras": [
+      "scipy"
+    ]
   },
   "musicTheory": {
     "capabilities": [
@@ -150,19 +120,13 @@
       "docx",
       "keyboard"
     ],
-    "workflows": {
-      "deploy": {
-        "setup-typst": true,
-        "timeout-minutes": 45,
-        "node-options": "--max-old-space-size=8192"
-      }
-    },
     "themeColor": "#1e40af",
     "media": [
       "simulation"
     ],
     "docxNavigation": true,
-    "cacheFromPath": true
+    "printBackend": "typst",
+    "memory": 8
   },
   "physicsOfMusic": {
     "capabilities": [
@@ -174,8 +138,6 @@
       "docx",
       "figures"
     ],
-    "pip": true,
-    "cacheVersion": "v2",
     "requiredAssets": [
       "animations/lib/animlib.js",
       "h5p/embed.html",
@@ -195,15 +157,11 @@
     "exports": {
       "name": "physics-of-music"
     },
-    "figures": {
-      "renderer": "3.11.2",
-      "python": "3.14",
-      "extras": [
-        "scipy",
-        "brotli"
-      ]
-    },
-    "smokeChapter": "chapters/ch-05-fourier-analysis-harmonics-and-timbre.md"
+    "smokeChapter": "chapters/ch-05-fourier-analysis-harmonics-and-timbre.md",
+    "figureExtras": [
+      "scipy",
+      "brotli"
+    ]
   },
   "physicsOfWaves": {
     "capabilities": []
@@ -224,8 +182,6 @@
       "docx",
       "figures"
     ],
-    "pip": true,
-    "cacheVersion": "v2",
     "requiredAssets": [
       "animations/lib/animlib.js",
       "h5p/embed.html"
@@ -240,22 +196,11 @@
     "exports": {
       "name": "quantum-mechanics"
     },
-    "figures": {
-      "renderer": "3.11.2",
-      "python": "3.12"
-    },
     "smokeChapter": "chapters/ch-01-stern-gerlach.md"
   },
   "thermodynamics": {
     "capabilities": [],
-    "workflows": {
-      "ci": {
-        "install-hunspell": true
-      },
-      "deploy": {
-        "install-hunspell": true
-      }
-    }
+    "spelling": true
   },
   "understandingMusicTheory": {
     "capabilities": [

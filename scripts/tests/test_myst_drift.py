@@ -277,11 +277,14 @@ site:
         pkg.write_text(json.dumps(data))
         self.assertTrue(any("exactly once" in e for e in self.audit()["errors"]))
 
-    def test_cache_names_come_from_repository_names(self):
+    def test_derived_workflow_inputs(self):
         profiles = drift.contract()[1]
-        self.assertEqual(profiles["universityPhysicsIClassicalMechanics"]["cacheSlug"],
-                         "university-physics-i-classical-mechanics")
-        self.assertNotIn("cacheSlug", profiles["opticsTextbook"])
+        self.assertTrue(profiles["modernClassicalMechanics"]["workflows"]["ci"]["install-ipykernel"])
+        self.assertTrue(profiles["thermodynamics"]["workflows"]["deploy"]["install-hunspell"])
+        self.assertEqual(profiles["generalChemistry"]["workflows"]["deploy"]["node-options"],
+                         "--max-old-space-size=6144")
+        self.assertTrue(profiles["opticsTextbook"]["workflows"]["deploy"]["setup-typst"])
+        self.assertFalse(any("cacheSlug" in p or "cacheVersion" in p for p in profiles.values()))
 
     def test_tool_migration_renders_branding_and_preflights_every_target(self):
         path = self.book / OFFLINE
@@ -325,12 +328,6 @@ site:
         self.assertIn("ignore rule", errors(project={"error_rules": [{"rule": "math-renders", "severity": "ignore"}]}))
         self.assertIn("site.nav", errors(site={"nav": [{"title": "Image credits", "url": "/credits"}]}))
         self.assertIn("must extend", errors(extends="https://example.org/base.yml"))
-
-    def test_worker_keeps_existing_cache_identity(self):
-        source = "const VERSION = 'v1';\nconst bookSlug = dynamic();\n"
-        result = drift.render_tool("pwa/service-worker.js", source, self.base,
-                                   {"cacheSlug": "my-book", "cacheVersion": "v2"})
-        self.assertEqual(result, "const VERSION = 'v2';\nconst bookSlug = 'my-book';\n")
 
     def test_shared_style_migration_preserves_local_suffix(self):
         path = self.book / drift.STYLE

@@ -17,7 +17,7 @@ from lib.myst_package import MEDIA, MEDIA_VERSION, PACKAGE, READING_HISTORY, RUL
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib.myst_tools import TOOLS, render_tool
 from lib import myst_exceptions
-from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
+from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, derive, render
 
 HOME = Path(__file__).resolve().parents[1]
 CONFIG = HOME / "config/myst"
@@ -39,14 +39,14 @@ def contract():
             raise ValueError("Invalid transition version or book")
     verify_package(base)
     for path in ("pwa/offline.html", "pwa/service-worker.js"):
-        if sha((SOURCE / path).read_bytes()) != base["files"][path]["sha256"]:
+        source = CONFIG / "shared/service-worker.js" if path.endswith(".js") else SOURCE / path
+        if sha(source.read_bytes()) != base["files"][path]["sha256"]:
             raise ValueError(f"Update the shared {path} fingerprint")
     if problems := myst_exceptions.validate(base, profiles):
         raise ValueError("\n".join(problems))
     myst_exceptions.annotate(base, profiles)
     for name, profile in profiles.items():
-        if not profile.get("cacheFromPath"):
-            profile["cacheSlug"] = re.sub(r"([A-Z])", r"-\1", name).lower()
+        derive(profile)
         if ("figures" in profile["capabilities"]) != ("figures" in profile):
             raise ValueError(f"{name} needs both a figures profile and capability")
         profile["siteCheck"] = True

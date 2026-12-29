@@ -59,13 +59,11 @@ duplicate delimiters. A change within a marked block shows as a migration.
 
 The `figures` capability requires a reproducibility adapter, a renderer
 profile, Python version and the [shared job](../.github/workflows/figures.yml).
-The book supplies generator paths. Bindery adds Pillow to every renderer
-and selects SciPy and Brotli through `figures.extras`. Edit their exact
-pins in [dependencies.json](../config/myst/figures/dependencies.json).
-The `headers` option selects the source-pinned Pillow build and installs
-the required headers. Keep the source hash until the reviewed replacement
-reproduces the illustrations. All
-four figure books use the Matplotlib 3.11.2 profile. To upgrade, add a new
+The book supplies generator paths and optional `figureExtras` for SciPy and Brotli.
+All four books use Python 3.14, Matplotlib 3.11.2 and the same source-pinned
+Pillow with JPEG and zlib headers. Keep the source hash until a replacement
+includes the ImageMath fix and reproduces the artwork. Edit the
+[pins](../config/myst/figures/dependencies.json) centrally. To upgrade, add a new
 profile and move one book at a time, comparing generated SVGs and reviewing
 geometry before each switch. The shared job sets `NPY_DISABLE_CPU_FEATURES`
 so runners with different CPUs draw identical figures. Dependabot skips
@@ -185,9 +183,11 @@ or a directive that renders as literal text.
 ## Infrastructure profiles
 
 The audit renders the expected CI, deployment and Dependabot files from the
-template. The `workflows` section of a profile supplies only the inputs that
-differ. A custom pre-build command needs [an exception](#keep-exceptions-temporary). Preserve the template's single job and final flat `with`
-mapping. The `pip` flag adds the updates from [the pip configuration](../config/dependabot-pip.yml).
+template. Bindery derives kernel setup from execution, dictionary setup from
+`spelling`, and print setup and timeout from `printBackend`. The optional
+`memory` value selects a 6 or 8 GiB Node heap. Python updates follow figures,
+execution or `pythonSources`. Notebook exports bundle Word with the single
+PDF. Other export jobs provide a separate Word artifact and student PDF.
 The audit compares full files, including comments and whitespace. It also
 checks both local Node version files, the reusable workflow defaults, and
 shared dependencies in the manifest and lockfile.
@@ -250,8 +250,8 @@ a slow or unavailable website cannot hold up publication. Books with
 an `exports` profile download them in the workflow's pre-build step, the only
 step with the Actions token. Export media books prepare metadata and build
 with link checks. Typst books build their print editions during deployment.
-Bindery derives fixed cache names from repository names. Keep
-`cacheFromPath` for existing URL-based workers to preserve cache identities.
+The [shared worker](../config/myst/shared/service-worker.js) derives cache names
+from the registration scope and removes superseded versions within that scope.
 
 The [site schema](../config/myst/site-check.schema.json) validates each
 enabled book's `scripts/site-check.json`. Include at least one searchable page.
