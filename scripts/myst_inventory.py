@@ -14,13 +14,13 @@ def disposition(line):
         return "review"
     name = line.split(":")[0].split("/")[-1]
     if name.startswith(("verify", "validate", "generate-h5p", "render-notation")):
-        return "extract common checks and keep content adapters"
+        return "retain local questions, font settings and editorial checks on shared engines"
     if "figure" in name or name in ("brand_assets.py", "figstyle.py"):
-        return "compare renderer infrastructure and preserve artwork"
+        return "retain book artwork, palettes and replacement ledgers with shared renderer pins"
     if name in ("build_book.py", "config.py", "crawl_libretexts.py", "emit.py", "extract.py",
                 "html_to_myst.py", "import_source.py", "layout.py", "mathtext.py",
                 "resolve_references.py", "textutil.py"):
-        return "preserve source conversion rules and compare helpers"
+        return "retain source-specific layout, numbering and parsing rules"
     return "review"
 
 

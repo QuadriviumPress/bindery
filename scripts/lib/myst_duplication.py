@@ -7,6 +7,8 @@ import subprocess
 
 import yaml
 
+from .myst_media import assets
+
 
 def inventory(root, profiles):
     groups, versions, variants = (defaultdict(lambda: defaultdict(list)) for _ in range(3))
@@ -15,6 +17,7 @@ def inventory(root, profiles):
     for name, profile in profiles.items():
         book = root / name
         pkg = json.loads((book / "package.json").read_text())
+        managed = assets(profile)
         aliases = {name, pkg["name"], profile.get("cacheSlug", name), profile.get("exports", {}).get("name", name)}
         pattern = re.compile("|".join(map(re.escape, sorted(aliases, key=len, reverse=True))))
         for key, value in pkg.get("devDependencies", {}).items():
@@ -25,6 +28,8 @@ def inventory(root, profiles):
             file = book / path
             if not file.is_file() or file.is_symlink() or file.suffix not in (".py", ".sh", ".mjs", ".js", ".cjs", ".yml", ".txt"):
                 continue
+            if path in managed and file.read_bytes() == managed[path].read_bytes():
+                continue  # Already compared byte-for-byte by the drift audit.
             source = file.read_text()
             if path.startswith("requirements"):
                 for key, pin in re.findall(r"(?m)^([\w.-]+)(?:==| @ )([^\n]+)", source):

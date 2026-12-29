@@ -616,3 +616,24 @@ manage the optional Word navigation transform from myst-media. Run
 `node scripts/test-myst-media.cjs` with Chromium installed and the media
 books checked out as siblings to check screen and print visibility and
 reduced-motion playback.
+
+## Managed source modules
+
+Bindery keeps [shared modules](../config/myst/shared/) alongside its contract.
+The files in each selected book work with clean npm installs and standalone
+source imports. Edit the canonical file first, review `scripts/quire myst diff`,
+then run `scripts/quire myst sync`. The duplication survey omits only exact
+matches already checked by the drift audit.
+
+| Selection | Bindery owns | Book owns |
+|---|---|---|
+| keyboard | Page navigation and event filtering | Whether to enable it |
+| notation | VexFlow rendering, SVG labels and overlays | Definitions, font metrics, subset and print conversion |
+| quizGenerator | H5P builders, metadata, images and output checking | Questions and whether to update Markdown fallback text |
+| html-index | Source and asset checksums, chapter coverage and restricted bytes | Chapter counts, replacement ledger formats and credits |
+| pdf-glyphs | Decoding mathematical alphanumerics | Fonts, OCR, column boundaries and equation layout |
+| libretexts | Cached section conversion, front and back pages and image retrieval | Source URLs, reference conventions, review links and TOC |
+
+Other project validators cover local requirements such as experiment figures,
+source PDF coverage, licensing, audio directives and exercise difficulty.
+Shared structure and site checks run independently of those validators.

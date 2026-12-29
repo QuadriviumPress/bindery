@@ -7,9 +7,21 @@ END = "/* End Bindery media styles */"
 
 
 def assets(profile):
-    paths = {}
-    if "keyboard" in profile.get("capabilities", []):
-        paths["scripts/keyboard.mjs"] = ROOT.parents[1] / "config/myst/shared/keyboard.mjs"
+    shared = ROOT.parents[1] / "config/myst/shared"
+    caps = profile.get("capabilities", [])
+    modules = []
+    if "keyboard" in caps:
+        modules.append("keyboard.mjs")
+    if "notation" in caps:
+        modules.append("notation-engine.mjs")
+    if profile.get("quizGenerator"):
+        if "h5p" not in caps:
+            raise ValueError("quizGenerator requires H5P")
+        modules.append("quiz-engine.mjs")
+    if source := profile.get("sourceFormat"):
+        modules.append({"pdf-glyphs": "math_glyphs.py", "html-index": "source_checks.py",
+                        "libretexts": "libretexts_sections.py"}[source])
+    paths = {"scripts/" + name: shared / name for name in modules}
     media = profile.get("media", [])
     if "audio" in media:
         paths["audio-player.html"] = ROOT / "runtime/audio-player.html"

@@ -14,7 +14,7 @@ from .myst_package import HOME
 
 COMMANDS = ("start", "build", "check", "deploy")
 # Settings that describe what a book needs. Every other profile setting is an exception.
-CONFIGURATION = {"capabilities", "figureExtras", "smokeChapter", "themeColor", "pythonSources", "spelling", "memory", "printBackend",
+CONFIGURATION = {"capabilities", "figureExtras", "smokeChapter", "themeColor", "quizGenerator", "sourceFormat", "pythonSources", "spelling", "memory", "printBackend",
                  "hiddenPages", "requiredAssets", "canary", "docxNavigation", "localStatic", "media",
                  "exports", "workflows"}
 WORKAROUNDS = {"afterHtml", "localPlugins", "exceptions"}

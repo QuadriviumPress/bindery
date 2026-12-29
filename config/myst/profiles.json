@@ -12,7 +12,8 @@
       "image-credits",
       "figure-audit"
     ],
-    "canary": true
+    "canary": true,
+    "sourceFormat": "html-index"
   },
   "dynamicsTextbook": {
     "capabilities": [],
@@ -20,14 +21,16 @@
       "app-c-solutions-to-problems",
       "provenance"
     ],
-    "pythonSources": true
+    "pythonSources": true,
+    "sourceFormat": "pdf-glyphs"
   },
   "energyAndHumanAmbitions": {
     "capabilities": [],
     "hiddenPages": [
       "image-attributions",
       "app-c-selected-answers"
-    ]
+    ],
+    "sourceFormat": "pdf-glyphs"
   },
   "generalChemistry": {
     "capabilities": [
@@ -50,7 +53,8 @@
       "sources",
       "image-credits",
       "figure-audit"
-    ]
+    ],
+    "sourceFormat": "html-index"
   },
   "introductoryChemistry": {
     "capabilities": [],
@@ -98,7 +102,8 @@
     "smokeChapter": "chapters/ch-04-interference-of-light.md",
     "figureExtras": [
       "scipy"
-    ]
+    ],
+    "quizGenerator": true
   },
   "modernPhysicsLab": {
     "capabilities": [
@@ -161,10 +166,12 @@
     "figureExtras": [
       "scipy",
       "brotli"
-    ]
+    ],
+    "quizGenerator": true
   },
   "physicsOfWaves": {
-    "capabilities": []
+    "capabilities": [],
+    "sourceFormat": "libretexts"
   },
   "principlesOfMechanics": {
     "capabilities": []
@@ -200,7 +207,8 @@
   },
   "thermodynamics": {
     "capabilities": [],
-    "spelling": true
+    "spelling": true,
+    "sourceFormat": "pdf-glyphs"
   },
   "understandingMusicTheory": {
     "capabilities": [
@@ -213,6 +221,7 @@
     "capabilities": []
   },
   "variationalPrinciples": {
-    "capabilities": []
+    "capabilities": [],
+    "sourceFormat": "libretexts"
   }
 }

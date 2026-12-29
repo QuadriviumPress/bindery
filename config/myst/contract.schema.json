@@ -75,6 +75,8 @@
           "figureExtras": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["scipy", "brotli"]}},
           "smokeChapter": {"type": "string", "pattern": "^chapters/[a-zA-Z0-9_-]+[.]md$"},
           "themeColor": {"$ref": "#/$defs/color"},
+          "sourceFormat": {"enum": ["pdf-glyphs", "html-index", "libretexts"]},
+          "quizGenerator": {"const": true},
           "pythonSources": {"const": true},
           "spelling": {"const": true},
           "memory": {"enum": [6, 8]},
