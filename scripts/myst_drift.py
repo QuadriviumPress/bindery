@@ -101,13 +101,6 @@ def audit(book, base, profile, reference):
 
     pkg = load(book / "package.json")
     scripts = pkg["scripts"]
-    # Accept callers from before myst-tools 2.8 until every book has upgraded.
-    old_rendered = "python3 scripts/verify_rendered.py"
-    if any(old_rendered in command.split(" && ") for command in scripts.values()):
-        review.append("Replace scripts/verify_rendered.py in package.json with myst-tools rendered")
-        scripts = {key: " && ".join("myst-tools rendered" if step == old_rendered else step
-                                    for step in command.split(" && ")) for key, command in scripts.items()}
-        pkg = dict(pkg, scripts=scripts)
     lock = load(book / "package-lock.json")["packages"]
     rendered = profile
     if "toolsVersion" in base:
@@ -174,15 +167,8 @@ def audit(book, base, profile, reference):
     for key in base["requiredScripts"]:
         if not isinstance(scripts.get(key), str) or not scripts[key].strip():
             errors.append(f"package.json missing script {key}")
-    verify = scripts.get("verify", "").split(" && ")[0]
-    wrapper = book / "scripts/verify-book.mjs"
-    if verify == "node scripts/verify-book.mjs" and wrapper.is_file():
-        if not re.search(r"^import .*['\"]@quadriviumpress/myst-tools/verify['\"]", wrapper.read_text(), re.M):
-            errors.append("scripts/verify-book.mjs must import the shared verifier")
-    elif verify != "myst-tools verify":
-        errors.append("package.json verify must start with the shared verifier")
-    if "myst-tools structure" not in " ".join(scripts.get("verify", "").split(" && ")[1:2]):
-        review.append("Run myst-tools structure right after myst-tools verify, and book checks in check:project")
+    if [step.split(" --")[0] for step in scripts.get("verify", "").split(" && ")[:2]] != ["myst-tools verify", "myst-tools structure"]:
+        errors.append("package.json verify must start with myst-tools verify && myst-tools structure")
     if "test" in scripts and scripts["test"] != "npm run check":
         if scripts.get("verify", "").split(" && ").count("npm test") != 1:
             errors.append("package.json verify must run tests exactly once")
