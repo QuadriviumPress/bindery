@@ -154,3 +154,28 @@ test a fresh book, preview changes with `scripts/quire myst diff` and run
 separately. Keep each migration independently reversible. Pause expansion
 on a regression, revert the affected book while compatibility remains open,
 and add a regression test before resuming.
+
+## Baseline 2.7 verification
+
+Local verification on 29 December 2026 covered the template and all 21 active
+MyST books. See the [infrastructure inventory](myst-infrastructure.md).
+
+| Check | Result |
+|---|---|
+| `scripts/quire myst audit` on clean clones | 22 of 22 conform |
+| Outstanding package updates | 0 |
+| Registered exceptions and open migrations | 0 |
+| Repeated script paths | 27, all classified in `config/myst/adapters.json` |
+| Clean `npm ci` and `npm run check` with `BASE_URL` | 22 of 22 passed |
+| Shared verifier and PWA installer (`scripts/test_myst_tools.py`) | 22 of 22 passed |
+| Browser layout, navigation, search and offline checks | 22 of 22 passed |
+| Media styles, playback and OpenLyceum theme sync | 4 of 4 passed |
+| Figure reproducibility | 4 of 4 passed |
+| PDF and DOCX export builds | 6 of 6 passed |
+
+These results precede publication. Book CI and deployment read Bindery's
+`main` branch and compare against the template's `main` branch, and baseline
+2.7 has no transition open. Publish Bindery, the template and the books close
+together. A book deployed in between will fail its drift check until all are
+published. Confirm each deployment and live site afterwards with the `verify`
+stage of the [rollout workflow](../.github/workflows/myst-rollout.yml).

@@ -29,6 +29,8 @@ successful inventory, use the following commands.
 ```bash
 python3 scripts/myst_drift.py > doc/myst-inventory.tmp &&
   mv doc/myst-inventory.tmp doc/myst-inventory.md
+python3 scripts/myst_inventory.py > doc/myst-infrastructure.tmp &&
+  mv doc/myst-infrastructure.tmp doc/myst-infrastructure.md
 ```
 
 ## Shared infrastructure and duplication
