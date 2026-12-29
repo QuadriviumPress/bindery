@@ -9,6 +9,7 @@ textbooks. Each interactive item also has a static version for print and Word.
 | `animation.mjs` | `{animation}` for local canvas animations |
 | `video.mjs` | `{video}` for YouTube and Vimeo |
 | `h5p.mjs` | `{h5p}` for self-hosted activities |
+| `reader-navigation.mjs` | Omits top-level `no-docx` blocks only for Word exports |
 | `export.mjs` | Rewrites unsupported content for PDF and Word. It does nothing in website builds |
 
 Install an exact version, then list the plugins a book needs in `myst.yml`.
@@ -28,3 +29,8 @@ missing.
 Run `myst-prepare-h5p` in a book root with the `fflate` peer installed.
 It resolves the libraries used by activities in `h5p/`, validates their
 assets and stages the reader under `.generated/h5p/`.
+
+Bindery synchronizes the browser runtime from `runtime/animlib.js` into each
+animation book's `animations/lib/core/`. Keep `animations/lib/style.js` local.
+It supplies COLORS, CYCLE, ROLES.primary and WIDTH.primary/guide. The stable
+entry point remains `animations/lib/animlib.js`.

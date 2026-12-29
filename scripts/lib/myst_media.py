@@ -7,9 +7,17 @@ END = "/* End Bindery media styles */"
 
 
 def assets(profile):
-    if "h5p" in profile.get("media", []):
-        return {f"h5p/{name}": ROOT / "h5p" / name for name in ("embed.html", "overrides.css")}
-    return {}
+    paths = {}
+    media = profile.get("media", [])
+    if "h5p" in media:
+        for name in ("embed.html", "overrides.css"):
+            paths[f"h5p/{name}"] = ROOT / "h5p" / name
+    if "animation" in media:
+        paths["animations/lib/animlib.js"] = ROOT / "runtime/entry.js"
+        paths["animations/lib/core/animlib.js"] = ROOT / "runtime/animlib.js"
+    if profile.get("docxNavigation"):
+        paths["plugins/reader-navigation.mjs"] = ROOT / "reader-navigation.mjs"
+    return paths
 
 
 def styles(profile, text):
@@ -32,6 +40,8 @@ YAML_END = "  # End Bindery media configuration"
 def configuration(profile):
     media = profile.get("media", [])
     plugins = [f"node_modules/@quadriviumpress/myst-media/{key}.mjs" for key in media if key != "export"]
+    if profile.get("docxNavigation"):
+        plugins.append("plugins/reader-navigation.mjs")
     plugins.extend(profile.get("localPlugins", []))
     if "export" in media:
         plugins.append("node_modules/@quadriviumpress/myst-media/export.mjs")

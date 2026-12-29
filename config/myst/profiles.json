@@ -158,9 +158,7 @@
     "media": [
       "simulation"
     ],
-    "localPlugins": [
-      "plugins/reader-navigation.mjs"
-    ],
+    "docxNavigation": true,
     "cacheFromPath": true
   },
   "physicsOfMusic": {
