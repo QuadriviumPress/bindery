@@ -217,6 +217,7 @@ def audit(book, base, profile, reference):
         errors.append(f"myst.yml incomplete TOC {editorial['missing_toc_files']}")
     caps = editorial["capabilities"]
     caps["figures"] = (book / "requirements-figures.txt").is_file()
+    caps["keyboard"] = (book / "scripts/keyboard.mjs").is_file()
     caps.update(pwa="pwa" in scripts.get("build", "") and (book / "pwa/service-worker.js").is_file(),
                 rendered="myst-tools rendered" in scripts.get("build", ""))
     for field in ("animations", "audio", "notation"):

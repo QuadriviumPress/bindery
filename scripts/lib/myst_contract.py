@@ -28,6 +28,9 @@ def commands(base, profile):
     if hooks := profile.get("afterHtml"):
         steps = "".join(f" && npm run {hook}" for hook in hooks)
         result["build"] = result["build"].replace("--html", "--html" + steps)
+    if "keyboard" in profile["capabilities"]:
+        for key in ("build", "check", "deploy"):
+            result[key] += " && node scripts/keyboard.mjs"
     return result
 
 

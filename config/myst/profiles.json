@@ -147,7 +147,8 @@
   "opticsTextbook": {
     "capabilities": [
       "pdf",
-      "docx"
+      "docx",
+      "keyboard"
     ],
     "workflows": {
       "deploy": {
@@ -157,28 +158,11 @@
       }
     },
     "themeColor": "#1e40af",
-    "afterHtml": [
-      "inject-scripts"
-    ],
     "media": [
       "simulation"
     ],
     "docxNavigation": true,
-    "cacheFromPath": true,
-    "exceptions": {
-      "afterHtml/inject-scripts": {
-        "reason": "Adds the book's custom JavaScript to built pages because MyST has no setting for it.",
-        "retireWhen": "MyST supports custom site scripts or Bindery offers a shared way to add them.",
-        "owner": "QuadriviumPress maintainers",
-        "reviewAfter": "2027-06-30"
-      },
-      "structure/allow-unused-footnotes": {
-        "reason": "Ten footnotes in Polarization and in Interference and Coherence have no marker in the text.",
-        "retireWhen": "An editor links each of those footnotes from the text or deletes it.",
-        "owner": "QuadriviumPress maintainers",
-        "reviewAfter": "2027-03-31"
-      }
-    }
+    "cacheFromPath": true
   },
   "physicsOfMusic": {
     "capabilities": [

@@ -8,6 +8,8 @@ END = "/* End Bindery media styles */"
 
 def assets(profile):
     paths = {}
+    if "keyboard" in profile.get("capabilities", []):
+        paths["scripts/keyboard.mjs"] = ROOT.parent / "myst-tools/keyboard.mjs"
     media = profile.get("media", [])
     if "audio" in media:
         paths["audio-player.html"] = ROOT / "runtime/audio-player.html"

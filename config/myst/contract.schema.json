@@ -70,7 +70,7 @@
         "properties": {
           "capabilities": {
             "type": "array", "uniqueItems": true,
-            "items": {"enum": ["pdf", "docx", "execution", "h5p", "notation", "audio", "animations", "rendered", "figures"]}
+            "items": {"enum": ["pdf", "docx", "execution", "h5p", "notation", "audio", "animations", "rendered", "figures", "keyboard"]}
           },
           "figures": {
             "type": "object", "additionalProperties": false, "required": ["renderer", "python"],

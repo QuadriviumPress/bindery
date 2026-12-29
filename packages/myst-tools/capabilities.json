@@ -6,6 +6,7 @@
     "steps": {"check": ["npm run verify", "myst-tools check-site"], "build": ["myst-tools check-site"]}
   },
   "pwa": {"files": ["pwa/service-worker.js", "pwa/offline.html"], "steps": {"build": ["myst-tools pwa"]}},
+  "keyboard": {"files": ["scripts/keyboard.mjs"]},
   "animations": {"files": ["animations/lib/animlib.js"]},
   "h5p": {
     "dependencies": ["fflate"],
