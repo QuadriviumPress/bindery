@@ -1,0 +1,145 @@
+name: MyST timing pilot
+run-name: MyST pilot ${{ inputs.stage }} width ${{ inputs.width }}
+on:
+  workflow_dispatch:
+    inputs:
+      width:
+        description: Maximum concurrent books per job type
+        type: choice
+        options: ['2', '6']
+        default: '2'
+      stage:
+        type: choice
+        options: [canary, extended]
+        default: canary
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      books: ${{ steps.pin.outputs.books }}
+    steps:
+      - id: pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE: ${{ inputs.stage }}
+        run: |
+          books=(beginningStatistics modernPhysics understandingMusicTheory)
+          if [[ $STAGE == extended ]]; then
+            books+=(opticsTextbook modernClassicalMechanics generalChemistry)
+          fi
+          for book in "${books[@]}"; do
+            sha=$(gh api "repos/QuadriviumPress/$book/commits/main" --jq .sha)
+            jq -nc --arg book "$book" --arg sha "$sha" '{book:$book,sha:$sha}'
+          done > pins.jsonl
+          echo "books=$(jq -sc . pins.jsonl)" >> "$GITHUB_OUTPUT"
+          cat pins.jsonl >> "$GITHUB_STEP_SUMMARY"
+
+  audit:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy: &books
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.width) }}
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.books) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: bindery
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: QuadriviumPress/${{ matrix.book }}
+          ref: ${{ matrix.sha }}
+          path: targets/${{ matrix.book }}
+          persist-credentials: false
+      - uses: ./bindery/.github/actions/myst-drift
+        with:
+          repo: ${{ matrix.book }}
+
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: *books
+    env:
+      BASE_URL: /${{ matrix.book }}
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: QuadriviumPress/${{ matrix.book }}
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - uses: actions/setup-python@v7
+        if: matrix.book == 'modernClassicalMechanics'
+        with:
+          python-version: '3.12'
+          cache: pip
+      - if: matrix.book == 'modernClassicalMechanics'
+        run: |
+          pip install -r requirements.txt
+          python -m ipykernel install --user --name python3
+      - uses: typst-community/setup-typst@v5
+        if: matrix.book == 'opticsTextbook'
+      - run: |
+          npm ci
+          echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
+          bash node_modules/@quadriviumpress/myst-tools/install-theme.sh
+          node node_modules/@quadriviumpress/myst-tools/verify-myst.mjs
+      # Match the Pages build commands while omitting external print downloads.
+      - name: Build site
+        if: matrix.book != 'opticsTextbook'
+        env:
+          BOOK: ${{ matrix.book }}
+        run: |
+          case "$BOOK" in
+            beginningStatistics|modernClassicalMechanics) npm run check ;;
+            understandingMusicTheory|generalChemistry) npm run verify && npm run build ;;
+            modernPhysics)
+              node scripts/export-metadata.mjs prepare
+              npm run verify
+              myst build --html --check-links
+              myst-tools pwa
+              myst-tools check-site
+              ;;
+            *) exit 1 ;;
+          esac
+      - name: Verify Optics and fingerprint print inputs
+        if: matrix.book == 'opticsTextbook'
+        run: |
+          npm run verify
+          test -f scripts/build/print-cache.js
+          bash scripts/deploy-site.sh --prepare-print
+          echo "PRINT_CACHE_DIR=$RUNNER_TEMP/optics-print" >> "$GITHUB_ENV"
+          key=$(node scripts/build/print-cache.js key)
+          echo "PRINT_CACHE_KEY=$key" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        id: print
+        if: matrix.book == 'opticsTextbook' && env.PRINT_CACHE_KEY != ''
+        with:
+          path: ${{ runner.temp }}/optics-print
+          key: pilot-optics-v1-${{ env.PRINT_CACHE_KEY }}
+      - name: Build Optics and verify downloads
+        if: matrix.book == 'opticsTextbook'
+        run: |
+          echo "Print cache hit = ${{ steps.print.outputs.cache-hit == 'true' }}" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/deploy-site.sh
+          myst-tools check-site
+
+  verdict:
+    if: always()
+    needs: [audit, build]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          test "${{ needs.audit.result }}" = success
+          test "${{ needs.build.result }}" = success
