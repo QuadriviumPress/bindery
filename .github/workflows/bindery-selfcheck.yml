@@ -49,6 +49,45 @@ jobs:
         with:
           repo: ${{ matrix.repo }}
 
+  mcp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The servers expect book checkouts beside a folder named bindery.
+      - uses: actions/checkout@v7
+        with:
+          path: bindery
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: QuadriviumPress/modernPhysics
+          path: modernPhysics
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: QuadriviumPress/opiniatedMystmdBookTemplate
+          path: opiniatedMystmdBookTemplate
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: OpenLyceum/Baton
+          path: OpenLyceum/Baton
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: Test the MCP servers
+        working-directory: bindery/mcp
+        env:
+          OPENLYCEUM_ROOT: ${{ github.workspace }}/OpenLyceum
+        run: |
+          python3 -m pip install PyYAML jsonschema
+          npm ci
+          npm test
+
   selfcheck:
     runs-on: ubuntu-latest
     steps:

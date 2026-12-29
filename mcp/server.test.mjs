@@ -28,6 +28,8 @@ for (const [server, cases] of Object.entries(suites))
       new StdioClientTransport({
         command: process.execPath,
         args: [resolve(import.meta.dirname, server + ".mjs")],
+        // By default the transport drops variables such as OPENLYCEUM_ROOT.
+        env: process.env,
       }),
     );
     try {
