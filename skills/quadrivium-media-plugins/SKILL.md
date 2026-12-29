@@ -143,7 +143,7 @@ one to a book:
    `node_modules/@quadriviumpress/myst-media/video.mjs`.
 3. `{animation}` and `{h5p}` serve files from `animations/` and `.generated/h5p`. Add them to
    `project.static_files` so the build copies them unhashed.
-4. Copy the `*-frame` and `*-placeholder` rules from `modernPhysics/plugins/simulation.css` into
+4. Copy the `*-frame` and `*-placeholder` rules from `modernPhysics/css/custom.css` into
    the book stylesheet, below the shared block. Without them the live item and its static version
    both appear.
 5. If the book also builds PDF or DOCX (see

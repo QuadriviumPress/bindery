@@ -17,7 +17,10 @@ def render(path, template, profile):
             pip += "".join(f"      - dependency-name: {line.split('==')[0]}\n" for line in pins.splitlines())
         return template + pip
     kind = WORKFLOWS.get(path)
-    options = profile.get("workflows", {}).get(kind)
+    options = profile.get("workflows", {}).get(kind, {})
+    # Only the pre-build step has access to the Actions artifact token.
+    if kind == "deploy" and "exports" in profile:
+        options = {**options, "pre-build-command": "bash scripts/fetch-exports.sh"}
     if not options:
         return template
     # These two template callers end with a flat, single-job input mapping.

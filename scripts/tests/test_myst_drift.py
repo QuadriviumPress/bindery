@@ -131,7 +131,7 @@ site:
 
     def test_rendered_commands_are_exact(self):
         self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
-        self.profile.update(capabilities=["pwa", "rendered"], checkPwa=True)
+        self.profile.update(capabilities=["pwa", "rendered"])
         (self.book / "scripts/verify_rendered.py").touch()
         path = self.book / "package.json"
         package = json.loads(path.read_text())
@@ -144,8 +144,13 @@ site:
             package["scripts"]["build"] = " && ".join(invalid)
             path.write_text(json.dumps(package))
             self.assertIn("package.json build", str(self.audit()["errors"]))
-        self.profile["checkPwa"] = False
-        self.assertTrue(drift.commands(self.base, self.profile)["check"].endswith("verify_rendered.py"))
+        for key in ("check", "deploy"):
+            self.assertTrue(drift.commands(self.base, self.profile)[key].endswith("verify_rendered.py && myst-tools pwa"))
+
+    def test_deploy_is_strict_without_external_link_checks(self):
+        for capabilities in ([], ["rendered"], ["execution"]):
+            command = drift.commands(self.base, {"capabilities": ["pwa", *capabilities]})
+            self.assertEqual(command["deploy"], command["check"].replace(" --check-links", ""))
 
     def test_optional_site_tools(self):
         self.assertFalse(self.audit()["errors"])
@@ -161,7 +166,7 @@ site:
         site.write_text('{"search":{"ch":true,"sources":false}}')
         package = self.book / "package.json"
         data = json.loads(package.read_text())
-        for key in ("build", "check"):
+        for key in ("build", "check", "deploy"):
             data["scripts"][key] += " && myst-tools check-site"
         package.write_text(json.dumps(data))
         self.assertFalse(self.audit()["errors"])
@@ -244,7 +249,6 @@ site:
         self.assertTrue(any(".node-version" in e for e in self.audit()["errors"]))
 
     def test_skipping_tests_requires_coverage_in_verify(self):
-        self.profile["workflows"] = {"ci": {"run-tests": False}}
         path = ".github/workflows/ci.yml"
         source = (self.ref / path).read_text() + "    with:\n      build-command: npm run check\n"
         (self.ref / path).write_text(source)
@@ -257,6 +261,15 @@ site:
         data["scripts"]["verify"] += " && npm test"
         pkg.write_text(json.dumps(data))
         self.assertFalse(self.audit()["errors"])
+        data["scripts"]["verify"] += " && npm test"
+        pkg.write_text(json.dumps(data))
+        self.assertTrue(any("exactly once" in e for e in self.audit()["errors"]))
+
+    def test_cache_names_come_from_repository_names(self):
+        profiles = drift.contract()[1]
+        self.assertEqual(profiles["universityPhysicsIClassicalMechanics"]["cacheSlug"],
+                         "university-physics-i-classical-mechanics")
+        self.assertNotIn("cacheSlug", profiles["opticsTextbook"])
 
     def test_tool_migration_renders_branding_and_preflights_every_target(self):
         path = self.book / OFFLINE
@@ -400,6 +413,13 @@ site:
         self.profile["exports"] = {"name": "book"}
         path = self.book / ".github/workflows/exports.yml"
         path.write_text("jobs: {exports: {uses: local}}")
+        source = (self.ref / drift.DEPLOY).read_text() + "    with:\n      build-command: npm run deploy\n"
+        (self.ref / drift.DEPLOY).write_text(source)
+        self.target.write_text(source)
+        # Only the pre-build step receives the Actions token for downloads.
+        self.assertIn(drift.DEPLOY, str(self.audit()["errors"]))
+        self.target.write_text(source + "      pre-build-command: bash scripts/fetch-exports.sh\n")
+        self.assertNotIn(drift.DEPLOY, str(self.audit()["errors"]))
         self.assertIn("exports.yml workflow", str(self.audit()["errors"]))
         path.write_text("jobs:\n  exports:\n    uses: QuadriviumPress/bindery/.github/workflows/exports.yml@main\n    with: {name: book}\n")
         self.assertNotIn("exports.yml", str(self.audit()["errors"]))

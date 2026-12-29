@@ -1,3 +1,5 @@
+import { errorFor, aspectFor, humanize, siteRoot } from './directive-helpers.mjs';
+
 /**
  * @fileoverview MyST plugin for embedding the book's own short animations.
  *
@@ -44,10 +46,7 @@
  *
  * @type {string}
  */
-const rawBaseUrl = process.env.BASE_URL || '/';
-const SITE_ROOT = rawBaseUrl === '/'
-  ? ''
-  : `/${ rawBaseUrl.replace( /^\/+|\/+$/g, '' ) }`;
+const SITE_ROOT = siteRoot();
 const ANIMATION_ROOT = `${ SITE_ROOT }/animations`;
 
 /** Directory holding the static figure that stands in for an animation everywhere but the website. */
@@ -88,41 +87,8 @@ function resolveAnimation( arg ) {
  * @param {string} aspect - A `w:h` or `wxh` ratio.
  * @returns {string}
  */
-function aspectClass( aspect ) {
-  return `animation-aspect-${ String( aspect ).trim().replace( /[:\s]+/g, 'x' ) }`;
-}
+const aspectClass = aspectFor( 'animation' );
 
-/**
- * Words left lowercase when title-casing a slug, unless they lead the name.
- *
- * @type {Set<string>}
- */
-const MINOR_WORDS = new Set( [ 'a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'vs' ] );
-
-/**
- * Turns `ch03-standing-wave-formation` into `Standing Wave Formation`.
- *
- * The chapter prefix is dropped: it disambiguates the file on disk, not the
- * animation on the page.
- *
- * @param {string} id
- * @returns {string}
- */
-function humanize( id ) {
-  const words = String( id )
-    .replace( /^ch\d{2}[-_]/, '' )
-    .replace( /[-_]+/g, ' ' )
-    .trim()
-    .split( ' ' );
-  return words
-    .map( ( word, index ) => {
-      if ( index > 0 && MINOR_WORDS.has( word.toLowerCase() ) ) {
-        return word.toLowerCase();
-      }
-      return word.charAt( 0 ).toUpperCase() + word.slice( 1 );
-    } )
-    .join( ' ' );
-}
 
 /**
  * Builds a paragraph node reporting a directive error.
@@ -131,17 +97,7 @@ function humanize( id ) {
  * @param {Object} [vfile]
  * @returns {Array<Object>}
  */
-function directiveError( message, vfile ) {
-  if ( vfile && typeof vfile.message === 'function' ) {
-    const reported = vfile.message( message );
-    reported.fatal = false;
-    reported.source = 'plugins/animation.mjs';
-  }
-  return [ {
-    type: 'paragraph',
-    children: [ { type: 'strong', children: [ { type: 'text', value: `Animation error: ${ message }` } ] } ]
-  } ];
-}
+const directiveError = errorFor( 'animation', 'Animation' );
 
 /**
  * Implementation behind `{animation}`.

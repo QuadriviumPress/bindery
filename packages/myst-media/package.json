@@ -1,6 +1,6 @@
 {
   "name": "@quadriviumpress/myst-media",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Simulation, animation, video, H5P and print export plugins for QuadriviumPress MyST books",
   "license": "MIT",
   "repository": {
@@ -16,7 +16,7 @@
   "bin": { "myst-prepare-h5p": "prepare-h5p.mjs" },
   "peerDependencies": { "fflate": "^0.8.4" },
   "files": [
-    "*.mjs"
+    "*.mjs", "styles", "h5p"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs"

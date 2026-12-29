@@ -8,16 +8,22 @@ def commands(base, profile):
     if "rendered" in profile["capabilities"]:
         verify = " && python3 scripts/verify_rendered.py"
         pwa = " && myst-tools pwa"
-        if not result["build"].endswith(pwa):
-            raise ValueError("Expected the standard PWA installer after build")
-        result["build"] = result["build"].removesuffix(pwa) + verify + pwa
-        result["check"] += verify + (pwa if profile["checkPwa"] else "")
+        for key in ("build", "check", "deploy"):
+            if not result[key].endswith(pwa):
+                raise ValueError(f"Expected the standard PWA installer after {key}")
+            result[key] = result[key].removesuffix(pwa) + verify + pwa
     if "execution" in profile["capabilities"]:
         flags = " --execute --execute-parallel 4"
         result["build"] = result["build"].replace("--html", "--html" + flags + " --strict")
-        result["check"] = result["check"].replace("--html", "--html" + flags) + " && myst-tools pwa"
-    if wrapper := profile.get("mystWrapper"):
-        result = {key: cmd.replace("myst ", f"node {wrapper} ") for key, cmd in result.items()}
+        for key in ("check", "deploy"):
+            result[key] = result[key].replace("--html", "--html" + flags)
+    if "export" in profile.get("media", []):
+        result["deploy"] = (
+            "node scripts/export-metadata.mjs prepare && "
+            "npm run verify && myst build --html --check-links && myst-tools pwa"
+        )
+    if profile.get("workflows", {}).get("deploy", {}).get("setup-typst"):
+        result["deploy"] = "npm run verify && bash scripts/deploy-site.sh"
     if hooks := profile.get("afterHtml"):
         steps = "".join(f" && npm run {hook}" for hook in hooks)
         result["build"] = result["build"].replace("--html", "--html" + steps)

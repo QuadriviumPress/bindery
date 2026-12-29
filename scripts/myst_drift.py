@@ -10,6 +10,7 @@ import subprocess
 import jsonschema
 import yaml
 
+from lib.myst_media import assets, styles, preparation, configuration, render_yaml
 from lib.myst_shared import BLOCKS, adapter_errors, render_block
 from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors, transition_review
 from lib.myst_package import MEDIA, MEDIA_VERSION, PACKAGE, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
@@ -40,8 +41,8 @@ def contract():
         if sha((SOURCE / path).read_bytes()) != base["files"][path]["sha256"]:
             raise ValueError(f"Update the shared {path} fingerprint")
     for name, profile in profiles.items():
-        if ("rendered" in profile["capabilities"]) != ("checkPwa" in profile):
-            raise ValueError(f"{name} specify checkPwa only for rendered books")
+        if not profile.get("cacheFromPath"):
+            profile["cacheSlug"] = re.sub(r"([A-Z])", r"-\1", name).lower()
         if ("figures" in profile["capabilities"]) != ("figures" in profile):
             raise ValueError(f"{name} needs both a figures profile and capability")
         profile["siteCheck"] = True
@@ -173,13 +174,12 @@ def audit(book, base, profile, reference):
             errors.append("scripts/verify-book.mjs must import the shared verifier")
     elif verify != "myst-tools verify":
         errors.append("package.json verify must start with the shared verifier")
-    ci = profile.get("workflows", {}).get("ci", {})
-    if ci.get("run-tests") is False and "test" in scripts:
-        if scripts["test"] != "npm run check" and "npm test" not in scripts.get("verify", "").split(" && "):
-            errors.append("package.json verify must run tests when CI skips the separate test step")
+    if "test" in scripts and scripts["test"] != "npm run check":
+        if scripts.get("verify", "").split(" && ").count("npm test") != 1:
+            errors.append("package.json verify must run tests exactly once")
     for key, command in commands(base, profile).items():
         expected = override(key, command)
-        if profile.get("siteCheck") and key in ("build", "check"):
+        if profile.get("siteCheck") and key in ("build", "check", "deploy"):
             expected += " && myst-tools check-site"
         compare("package.json", key, scripts.get(key), expected)
     search = {}
@@ -189,7 +189,7 @@ def audit(book, base, profile, reference):
             jsonschema.validate(checks, load(CONFIG / "site-check.schema.json"))
             search = checks.get("search", {})
             compare("scripts/site-check.json", "themeColor", checks.get("themeColor"), profile.get("themeColor"))
-            if not any(search.values()) and not profile.get("assetOnly"):
+            if not any(search.values()):
                 errors.append("scripts/site-check.json needs a searchable page")
             for slug in profile.get("hiddenPages", []):
                 compare("scripts/site-check.json", slug, search.get(slug), False)
@@ -240,8 +240,13 @@ def audit(book, base, profile, reference):
     observed = sorted(k for k, v in caps.items() if v)
     compare("profiles.json", "capabilities", observed, sorted(profile["capabilities"]))
 
-    style = profile.get("stylesheet", STYLE)
+    style = STYLE
     compare("myst.yml", "site.options.style", site.get("options", {}).get("style"), style)
+    for name, source in assets(profile).items():
+        data = (book / name).read_bytes()
+        if data != source.read_bytes():
+            changes.append(name)
+            files[name] = dict(status="migration", sha256=sha(data), expected=sha(source.read_bytes()))
     for path, spec in base["files"].items():
         if path == STYLE:
             original = (book / style).read_bytes()
@@ -261,6 +266,16 @@ def audit(book, base, profile, reference):
                 else:
                     errors.append(f"{style} contains unrecognized shared reading styles")
                     status = "error"
+            if profile.get("media"):
+                try:
+                    updated = styles(profile, local.decode()).encode()
+                    if updated != local:
+                        local = updated
+                        status = "migration"
+                        if style not in changes:
+                            changes.append(style)
+                except ValueError as exc:
+                    errors.append(str(exc))
             files[style] = dict(status=status, sha256=sha(original), expected=sha(READING.read_bytes() + local),
                                 shared=sha(prefix + marker))
             continue
@@ -306,16 +321,28 @@ def audit(book, base, profile, reference):
         if not workflows[kind]:
             errors.append(f"{path} missing {caller}")
     # Shared plugins and the print workflow must not drift back into local copies.
-    prefix = f"node_modules/{MEDIA}/"
-    shared = [path for path in project.get("plugins", []) if isinstance(path, str) and path.startswith(prefix)]
-    compare("myst.yml", "shared plugins", sorted(shared),
-            sorted(f"{prefix}{plugin}.mjs" for plugin in profile.get("media", [])))
+    media = profile.get("media", [])
+    expected, static = configuration(profile)
+    compare("myst.yml", "shared plugins and local plugins in order", project.get("plugins", []), expected)
+    for path in profile.get("localPlugins", []):
+        if not (book / path).is_file():
+            errors.append(f"Missing local plugin {path}")
+    if media:
+        compare("myst.yml", "static_files", project.get("static_files", []), static)
+        text = (book / "myst.yml").read_text()
+        try:
+            compare("myst.yml", "generated configuration", text == render_yaml(profile, text), True)
+        except ValueError as exc:
+            errors.append(str(exc))
+        for key, cmd in preparation(profile, dev.get(MEDIA, MEDIA_VERSION)).items():
+            compare("package.json", key, scripts.get(key), cmd)
+        for name in ["fflate"] + (["h5p-standalone"] if "h5p" in media else []):
+            if name not in dev:
+                errors.append(f"Missing media dependency {name}")
     compare("package.json", MEDIA, MEDIA in pkg["devDependencies"], bool(profile.get("media")))
     for hook in profile.get("afterHtml", []):
         if not scripts.get(hook):
             errors.append(f"Missing post-build script {hook}")
-    if profile.get("mystWrapper") and not (book / profile["mystWrapper"]).is_file():
-        errors.append("Missing MyST wrapper")
     for plugin in ("simulation", "animation", "video", "h5p", "export"):
         if (book / f"plugins/{plugin}.mjs").exists():
             errors.append(f"Replace plugins/{plugin}.mjs with {MEDIA}")
