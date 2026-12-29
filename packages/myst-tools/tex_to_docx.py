@@ -272,5 +272,10 @@ def main(slug: str, *, notebook=False, numbered=False) -> int:
     if result.returncode:
         return result.returncode
 
+    # Keep custom --output paths and smoke fixtures on the same validation path.
+    validation = subprocess.run(["node", str(Path(__file__).with_name("cli.mjs")), "check-docx", str(args.output)])
+    if validation.returncode:
+        return validation.returncode
+
     print(f"Wrote {args.output} ({args.output.stat().st_size // 1024} KB)")
     return 0

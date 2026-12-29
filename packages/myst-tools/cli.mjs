@@ -6,6 +6,12 @@ import { fileURLToPath } from 'node:url';
 
 const [command, ...args] = process.argv.slice(2);
 const commands = {
+  async 'check-docx'() {
+    if (!args.length) throw new Error('Usage: myst-tools check-docx FILE.docx [...]');
+    const { checkDocx } = await import('./check-docx.mjs');
+    for (const output of args) await checkDocx(output);
+    console.log('Verified ' + args.length + ' docx files.');
+  },
   async 'check-toolchain'() {
     (await import('./check-toolchain.mjs')).checkToolchain();
   },
@@ -43,7 +49,7 @@ const commands = {
 };
 
 if (!Object.hasOwn(commands, command ?? '')) {
-  console.error('Usage: myst-tools verify | structure | pwa | check-site | check-toolchain | export-metadata | fetch-exports | photos photo.jpg [...]');
+  console.error('Usage: myst-tools verify | structure | pwa | check-site | check-toolchain | check-docx | export-metadata | fetch-exports | photos photo.jpg [...]');
   process.exit(2);
 }
 await commands[command]();
