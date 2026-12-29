@@ -120,3 +120,20 @@ test( 'buildH5p fails when an activity dependency is unavailable', () => {
     fs.rmSync( root, { recursive: true, force: true } );
   }
 } );
+
+test( 'packaged templates and npm player work without a local runtime', t => {
+  const root = fs.mkdtempSync( path.join( os.tmpdir(), 'shared-player-' ) );
+  t.after( () => fs.rmSync( root, { recursive: true, force: true } ) );
+  const source = path.join( root, 'activities' );
+  const player = path.join( root, 'dist' );
+  const output = path.join( root, 'published' );
+  const runtime = path.join( import.meta.dirname, '../h5p' );
+  fs.mkdirSync( source );
+  fs.mkdirSync( player );
+  fs.writeFileSync( path.join( player, 'main.bundle.js' ), 'player' );
+  buildH5p( { source, runtime, player, output, logger: { log() {} } } );
+  for ( const name of [ 'embed.html', 'overrides.css' ] ) {
+    assert.deepEqual( fs.readFileSync( path.join( output, name ) ), fs.readFileSync( path.join( runtime, name ) ) );
+  }
+  assert.equal( fs.readFileSync( path.join( output, 'player/main.bundle.js' ), 'utf8' ), 'player' );
+} );

@@ -242,6 +242,8 @@ def audit(book, base, profile, reference):
 
     style = STYLE
     compare("myst.yml", "site.options.style", site.get("options", {}).get("style"), style)
+    if "animation" in profile.get("media", []) and not (book / "animations/lib/style.js").is_file():
+        errors.append("Missing local animation palette animations/lib/style.js")
     for name, source in assets(profile).items():
         data = (book / name).read_bytes()
         if data != source.read_bytes():

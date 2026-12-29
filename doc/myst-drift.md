@@ -538,6 +538,13 @@ can still use it.
 
 The regular sync command maintains shared asset copies. The H5P player comes
 from the pinned npm distribution. Books on myst-media 1.1 stage it locally
-for compatibility. After upgrading to 1.2, regenerate media configuration to
+for compatibility. After upgrading to 1.2 or later, regenerate media configuration to
 remove the compatibility hook. The CLI then reads the package's H5P templates
 and player distribution directly. Keep the managed embed source for PWA detection.
+
+For animation books, sync manages the runtime and its public entry point.
+The palette stays in each book's local style.js. Set `docxNavigation` to
+manage the optional Word navigation transform from myst-media. Run
+`node scripts/test-myst-media.cjs` with Chromium installed and the media
+books checked out as siblings to check screen and print visibility and
+reduced-motion playback.
