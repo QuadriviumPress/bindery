@@ -7,12 +7,9 @@ All current MyST books run site checks. Photo conversion is optional.
 
 1. Create `scripts/site-check.json` with the settings appropriate for the book.
    Include a searchable page or the required assets for an asset-only profile.
-2. Append ` && myst-tools check-site` to both npm commands, `build`
-   and `check`. Include it in any deployment command that bypasses them.
-3. Set `siteCheck` to true in the book's [profile](../config/myst/profiles.json).
-   Keep [command exceptions](myst-drift.md#keep-exceptions-temporary) as the original command before the shared suffix.
-   The same applies to `deploy` exceptions.
-4. Run both commands and check Bindery with `python3 scripts/myst_drift.py --ci`.
+2. Take `build`, `check` and `deploy` from `python3 scripts/myst_reference.py --book NAME`.
+   Each ends with ` && myst-tools check-site`.
+3. Run both commands and check Bindery with `python3 scripts/myst_drift.py --ci`.
    Review the asset count on a clean build before choosing a budget.
 
 For example, a book with animations and a separate answer key could use

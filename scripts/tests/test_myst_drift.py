@@ -47,6 +47,8 @@ class DriftTest(unittest.TestCase):
         (self.book / "scripts").mkdir()
         for file in ("README.md", "SOURCES.md", "AGENTS.md", "index.md"):
             (self.book / file).write_text("sample")
+        (self.book / "AGENTS.md").write_text("".join(
+            f"## {h}\n\n" for h in ("Standard", "Commands", "Intentional differences", "Presentation gap")))
         (self.book / "myst.yml").write_text("""extends: node_modules/@quadriviumpress/myst-tools/myst.base.yml
 project:
   title: Book
@@ -84,12 +86,15 @@ site:
         style.write_bytes(old)
         self.base["files"][drift.STYLE]["previous"] = [drift.sha(old)]
         self.base["transition"] = {
-            "from": "2.0.0", "owner": "press", "reviewDate": "2000-01-01",
+            "from": "2.0.0", "owner": "press", "reviewDate": "2999-01-01",
             "previous": {"book": {drift.STYLE: drift.sha(old), drift.DEPLOY: drift.sha(b"legacy")}},
         }
         status, output = self.ci()
         self.assertEqual(status, 0)
-        self.assertIn("OVERDUE", output)
+        self.assertIn("review by 2999-01-01", output)
+        self.base["transition"]["reviewDate"] = "2000-01-01"
+        self.assertEqual(self.ci()[0], 1)  # Expired transitions stop covering drift.
+        self.base["transition"]["reviewDate"] = "2999-01-01"
         self.assertIn("-legacy", drift.sync(self.book, self.ref, self.audit()))
         style.write_bytes(current)
         self.assertEqual(self.ci()[0], 1)  # mixed release
@@ -116,7 +121,7 @@ site:
         (self.book / "scripts/site-check.json").write_text("{}")
         previous = {name: drift.sha((self.book / name).read_bytes())
                     for name in ("SOURCES.md", "myst.yml", "scripts/site-check.json")}
-        self.base["transition"] = {"from": "2.1.0", "owner": "press", "reviewDate": "2027-01-31",
+        self.base["transition"] = {"from": "2.1.0", "owner": "press", "reviewDate": "2999-01-01",
                                    "previous": {"book": previous}}
         self.assertEqual(self.ci()[0], 0)
         self.assertIn("Pending 2.1.0", self.ci()[1])
@@ -400,27 +405,19 @@ site:
         self.assertIn("Review index.md:2 figure-weak-alt", summary)
         self.assertIn("Review index.md:7 Check visibility", summary)
 
-    def test_expired_command_exception(self):
-        self.profile["exceptions"] = {"start": {"expected": "myst start", "reason": "test override",
-                                                "owner": "press", "reviewAfter": "2000-01-01"}}
-        self.assertIn("exception expired", str(self.audit()["errors"]))
-
-    def test_relaxed_verifier_needs_an_exception(self):
+    def test_relaxed_verifier_always_fails(self):
         self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
         path = self.book / "package.json"
         package = json.loads(path.read_text())
         package["scripts"]["verify"] = "myst-tools verify && myst-tools structure --allow-unused-footnotes"
         path.write_text(json.dumps(package))
-        self.assertEqual(self.ci()[0], 1)
-        self.profile["exceptions"] = {"structure/allow-unused-footnotes": {
-            "reason": "footnotes await an editor", "owner": "press", "reviewAfter": "2000-01-01"}}
         status, output = self.ci()
-        self.assertEqual(status, 0)  # Overdue waivers fail Bindery, not the deployment.
-        self.assertIn("exception expired", output)
-        self.assertIn("Exception structure/allow-unused-footnotes", output)
-        package["scripts"]["verify"] = "myst-tools verify && myst-tools structure"
-        path.write_text(json.dumps(package))
-        self.assertIn("Remove unused", str(self.audit()["review"]))
+        self.assertEqual(status, 1)
+        self.assertIn("relaxes a shared check", output)
+
+    def test_missing_agents_heading_fails(self):
+        (self.book / "AGENTS.md").write_text("## Standard\n")
+        self.assertIn("AGENTS.md missing heading Commands", self.audit()["errors"])
 
     def test_required_plugins_and_exports(self):
         self.profile["media"] = ["simulation"]
@@ -439,24 +436,25 @@ site:
         path.write_text("jobs:\n  exports:\n    uses: QuadriviumPress/bindery/.github/workflows/exports.yml@main\n    with: {name: book}\n")
         self.assertNotIn("exports.yml", str(self.audit()["errors"]))
 
-    def test_site_coverage_and_redundant_exception(self):
+    def test_site_coverage(self):
         self.profile.update(siteCheck=True, hiddenPages=["answers"], requiredAssets=["audio/player.js"])
-        self.profile["exceptions"] = {"start": {"expected": self.base["commands"]["start"], "reason": "obsolete"}}
         site = self.book / "scripts/site-check.json"
         site.write_text('{"search":{"ch":true,"sources":false}}')
         row = self.audit()
         self.assertIn("answers", str(row["errors"]))
         self.assertIn("audio/player.js", str(row["errors"]))
-        self.assertIn("redundant start", str(row["errors"]))
         site.write_text('{"search":{"ch":true,"answers":false,"sources":false},"required":["audio/player.js"],"staticDirs":["audio"]}')
         self.assertNotIn("scripts/site-check.json", str(self.audit()["errors"]))
 
-    def test_style_from_earlier_release_is_advisory(self):
+    def test_style_from_earlier_release_needs_a_migration(self):
         self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
         old = b"/* earlier */\n" + drift.END_STYLE
         (self.book / drift.STYLE).write_bytes(old + b"local")
         self.assertEqual(self.ci()[0], 1)
         with patch.object(drift, "READING_HISTORY", [drift.sha(old)]):
+            self.assertEqual(self.ci()[0], 1)
+            self.base["migration"] = {"target": self.base["version"], "owner": "press", "deadline": "2999-01-01",
+                                 "repositories": ["book"], "packages": {drift.PACKAGE: {"from": "2.0.0", "to": "2.1.0"}}}
             status, output = self.ci()
         self.assertEqual(status, 0)
         self.assertIn("earlier shared reading styles", output)

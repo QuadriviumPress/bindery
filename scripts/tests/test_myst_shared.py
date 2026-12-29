@@ -9,7 +9,7 @@ import unittest
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from lib.myst_duplication import inventory
+from lib.myst_duplication import inventory, purpose
 from lib.myst_infrastructure import DEPENDABOT, render
 from lib.myst_shared import BLOCKS, adapter_errors, render_block
 from lib.myst_sync import plan, sha
@@ -76,6 +76,7 @@ jobs:
     uses: QuadriviumPress/bindery/.github/workflows/figures.yml@main
     with:
       python-version: '3.14'
+      pillow-headers: true
 """)
         self.assertFalse(adapter_errors(self.root, profile, {}))
         workflow.write_text(workflow.read_text().replace("3.14", "3.12"))
@@ -96,20 +97,15 @@ jobs:
         from lib.myst_shared import renderer_pins
         profile = {"renderer": "3.11.2"}
         default = renderer_pins(profile)
-        self.assertIn("pillow==", default)
+        self.assertIn("#sha256=", default)
         self.assertNotIn("scipy", default)
-        full = renderer_pins(dict(profile, headers=True, extras=["scipy", "brotli"]))
-        self.assertNotIn("pillow==", full)
-        self.assertIn("#sha256=", full)
+        full = renderer_pins(dict(profile, extras=["scipy", "brotli"]))
         self.assertIn("scipy==", full)
         self.assertIn("brotli==", full)
 
-    def test_backends_require_packages_that_ship_them(self):
-        from lib.myst_package import requirements, PACKAGE, MEDIA
-        profile = {"capabilities": [], "media": ["audio"], "workflows": {"deploy": {"setup-typst": True}}}
-        pkg = {"scripts": {}, "devDependencies": {PACKAGE: "2.8.0", MEDIA: "1.3.0"}}
-        def missing():
-            return [e for e in requirements(self.root, profile, pkg) if "Selected backend" in e]
-        self.assertEqual(len(missing()), 2)
-        pkg["devDependencies"].update({PACKAGE: "2.9.0", MEDIA: "1.4.0"})
-        self.assertEqual(missing(), [])
+    def test_only_reviewed_adapters_are_classified(self):
+        reviewed = {"scripts/verify_book.py": {"purpose": "Local exercises", "books": ["a", "b"]}}
+        self.assertEqual(purpose("Variants scripts/verify_book.py: a | b", reviewed), "Local exercises")
+        self.assertIsNone(purpose("Variants scripts/verify_book.py: a | b, c", reviewed))
+        self.assertIsNone(purpose("Variants scripts/other.py: a | b", reviewed))
+        self.assertIsNone(purpose("Repeated script: a/scripts/verify_book.py, b/scripts/verify_book.py", reviewed))

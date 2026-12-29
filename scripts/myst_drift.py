@@ -16,7 +16,7 @@ from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors, 
 from lib.myst_package import MEDIA, MEDIA_VERSION, PACKAGE, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib.myst_tools import TOOLS, render_tool
-from lib import myst_exceptions
+from lib import myst_exceptions, myst_migration
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, derive, render
 
 HOME = Path(__file__).resolve().parents[1]
@@ -32,7 +32,12 @@ def load(path):
 def contract():
     base = load(CONFIG / "baseline.json")
     profiles = load(CONFIG / "profiles.json")
+    # Report retired overrides in plain language before the schema rejects them.
+    if problems := myst_exceptions.validate(base, profiles):
+        raise ValueError("\n".join(problems))
     jsonschema.validate({"baseline": base, "profiles": profiles}, load(CONFIG / "contract.schema.json"))
+    if problems := myst_migration.validate(base, targets(base, profiles)):
+        raise ValueError("\n".join(problems))
     if release := base.get("transition"):
         date.fromisoformat(release["reviewDate"])
         if release["from"] == base["version"] or set(release["previous"]) - targets(base, profiles).keys():
@@ -42,9 +47,6 @@ def contract():
         source = CONFIG / "shared/service-worker.js" if path.endswith(".js") else SOURCE / path
         if sha(source.read_bytes()) != base["files"][path]["sha256"]:
             raise ValueError(f"Update the shared {path} fingerprint")
-    if problems := myst_exceptions.validate(base, profiles):
-        raise ValueError("\n".join(problems))
-    myst_exceptions.annotate(base, profiles)
     for name, profile in profiles.items():
         derive(profile)
         if ("figures" in profile["capabilities"]) != ("figures" in profile):
@@ -53,10 +55,19 @@ def contract():
         profile["capabilities"].insert(0, "pwa")
         if set(profile["capabilities"]) - RULES.keys():
             raise ValueError(f"{name} uses an undefined capability")
-    names = {r["name"] for r in load(HOME / "structure/repos.json")["repos"]
-             if r.get("isBook") and r.get("format") == "myst" and r["status"] == "active"}
-    if names != set(profiles):
-        raise ValueError(f"Catalog/profile mismatch: {sorted(names.symmetric_difference(profiles))}")
+    catalog = {r["name"]: r for r in load(HOME / "structure/repos.json")["repos"]
+               if r.get("isBook") and r.get("format") == "myst" and r["status"] == "active"}
+    if catalog.keys() != set(profiles):
+        raise ValueError(f"Catalog/profile mismatch: {sorted(catalog.keys() ^ profiles.keys())}")
+    for name, entry in catalog.items():
+        recipe = entry.get("build", {})
+        allowed = {"npm run build", "npm run check"}
+        if profiles[name].get("printBackend") == "typst":
+            # The weekly build reproduces the deployed site, print downloads included.
+            steps = commands(base, profiles[name])["deploy"].removeprefix("npm run verify && ")
+            allowed = {steps + " && npx myst-tools check-site"}
+        if recipe.get("installCommand") != "npm ci" or recipe.get("buildCommand") not in allowed:
+            raise ValueError(f"{name} catalog build recipe must use npm ci and {sorted(allowed)}")
     for key, versions in base.get("previousPins", {}).items():
         if key not in base["pins"] or base["pins"][key] in versions:
             raise ValueError(f"Invalid previousPins entry for {key}")
@@ -83,19 +94,10 @@ def targets(base, profiles):
 def audit(book, base, profile, reference):
     errors, review, accepted, changes = [], [], [], []
     files = {}
-    exceptions = profile.get("exceptions", {})
 
     def compare(path, field, actual, expected):
         if actual != expected:
             errors.append(f"{path} {field} expected {expected!r}, found {actual!r}")
-
-    def override(key, default):
-        if key in exceptions:
-            if exceptions[key]["expected"] == default:
-                errors.append(f"Remove redundant {key} exception from profiles.json")
-            accepted.append(f"{key} until {exceptions[key].get('reviewAfter')} — {exceptions[key]['reason']}")
-            return exceptions[key]["expected"]
-        return default
 
     pkg = load(book / "package.json")
     scripts = pkg["scripts"]
@@ -111,12 +113,11 @@ def audit(book, base, profile, reference):
                 changes.append(path)
                 files[path] = dict(status="migration", sha256=sha(original), expected=sha(expected_block))
         errors.extend(requirements(book, profile, pkg))
-        # Books pick up a release from their own Dependabot update.
-        if note := package_status(pkg, lock):
-            review.append(note)
-        if MEDIA in pkg.get("devDependencies", {}):
-            if note := package_status(pkg, lock, MEDIA, MEDIA_VERSION):
-                review.append(note)
+        installed = pkg.get("devDependencies", {})
+        notes = {PACKAGE: package_status(pkg, lock)}
+        if MEDIA in installed:
+            notes[MEDIA] = package_status(pkg, lock, MEDIA, MEDIA_VERSION)
+        myst_migration.package_errors(base, book.name, installed, {k: v for k, v in notes.items() if v}, errors, review)
     compare("package.json", "private", pkg.get("private"), True)
     expected = {key: base[key] for key in ("packageManager", "engines")}
     actual = {key: pkg.get(key) for key in expected}
@@ -160,9 +161,7 @@ def audit(book, base, profile, reference):
     if "test" in scripts and scripts["test"] != "npm run check":
         if scripts.get("verify", "").split(" && ").count("npm test") != 1:
             errors.append("package.json verify must run tests exactly once")
-    myst_exceptions.audit_book(profile, scripts, errors, review, accepted)
-    for key, command in commands(base, profile).items():
-        expected = override(key, command)
+    for key, expected in commands(base, profile).items():
         if profile.get("siteCheck") and key in ("build", "check", "deploy"):
             expected += " && myst-tools check-site"
         compare("package.json", key, scripts.get(key), expected)
@@ -202,13 +201,14 @@ def audit(book, base, profile, reference):
     rules = {r.get("rule"): r for r in project.get("error_rules", []) if r.get("severity") == "ignore"}
     if "doi-link-valid" not in rules or "{http,https}://**" not in rules.get("link-resolves", {}).get("keys", []):
         errors.append("myst.yml missing external link or DOI ignore rule")
+    myst_exceptions.audit_book(book, base, profile, scripts, project.get("error_rules", []), errors)
     for path in ("README.md", "SOURCES.md", "AGENTS.md"):
         if not (book / path).is_file():
             errors.append(f"Missing {path}")
     agents = (book / "AGENTS.md").read_text() if (book / "AGENTS.md").exists() else ""
     for heading in ("Standard", "Commands", "Intentional differences", "Presentation gap"):
         if not re.search(rf"^## {heading}\s*$", agents, re.M):
-            review.append(f"AGENTS.md missing heading {heading}")
+            errors.append(f"AGENTS.md missing heading {heading}")
 
     gap = agents.partition("## Presentation gap")[2].split("\n## ")[0].strip()
     gap = re.sub(r"\]\((?!https?://)([^)]+)\)", rf"](https://github.com/QuadriviumPress/{book.name}/blob/main/\1)", gap)
@@ -230,6 +230,9 @@ def audit(book, base, profile, reference):
     if "animation" in profile.get("media", []) and not (book / "animations/lib/style.js").is_file():
         errors.append("Missing local animation palette animations/lib/style.js")
     for name, source in assets(profile).items():
+        if not (book / name).is_file():
+            errors.append(f"Missing managed file {name}")
+            continue
         data = (book / name).read_bytes()
         if data != source.read_bytes():
             changes.append(name)
@@ -247,7 +250,7 @@ def audit(book, base, profile, reference):
                 if (book != reference or style in previous) and sha(prefix + marker) in spec.get("previous", []):
                     changes.append(style)
                     status = "migration"
-                elif sha(prefix + marker) in READING_HISTORY:
+                elif sha(prefix + marker) in READING_HISTORY and myst_migration.accepts_earlier_styles(base, book.name):
                     review.append(f"{style} has earlier shared reading styles. The verifier updates them")
                     status = "review"
                 else:
@@ -294,8 +297,8 @@ def audit(book, base, profile, reference):
                 status = "error"
                 errors.append(f"{path} differs from the template with declared profile inputs")
             else:
-                status = "review"
-                review.append(path)
+                status = "error"
+                errors.append(f"{path} expected {expected[:12]}, found {actual[:12]}")
         files[path] = dict(status=status, sha256=actual, expected=expected)
     workflows = {}
     for kind in ("ci", "deploy"):
@@ -310,10 +313,7 @@ def audit(book, base, profile, reference):
     # Shared plugins and the print workflow must not drift back into local copies.
     media = profile.get("media", [])
     expected, static = configuration(profile)
-    compare("myst.yml", "shared plugins and local plugins in order", project.get("plugins", []), expected)
-    for path in profile.get("localPlugins", []):
-        if not (book / path).is_file():
-            errors.append(f"Missing local plugin {path}")
+    compare("myst.yml", "shared plugins in order", project.get("plugins", []), expected)
     if media:
         compare("myst.yml", "static_files", project.get("static_files", []), static)
         text = (book / "myst.yml").read_text()
@@ -321,15 +321,12 @@ def audit(book, base, profile, reference):
             compare("myst.yml", "generated configuration", text == render_yaml(profile, text), True)
         except ValueError as exc:
             errors.append(str(exc))
-        for key, cmd in preparation(profile, dev.get(MEDIA, MEDIA_VERSION)).items():
+        for key, cmd in preparation(profile).items():
             compare("package.json", key, scripts.get(key), cmd)
         for name in ["fflate"] + (["h5p-standalone"] if "h5p" in media else []):
             if name not in dev:
                 errors.append(f"Missing media dependency {name}")
     compare("package.json", MEDIA, MEDIA in pkg["devDependencies"], bool(profile.get("media")))
-    for hook in profile.get("afterHtml", []):
-        if not scripts.get(hook):
-            errors.append(f"Missing post-build script {hook}")
     for plugin in ("simulation", "animation", "video", "h5p", "audio", "export"):
         if (book / f"plugins/{plugin}.mjs").exists():
             errors.append(f"Replace plugins/{plugin}.mjs with {MEDIA}")
@@ -362,7 +359,7 @@ def sync(book, reference, result, write=False, base=None, profile=None):
 
 def markdown(results, version):
     print(f"# MyST inventory v{version}\n")
-    print("Local source snapshot. Review counts include harmless file differences. "
+    print("Local source snapshot. "
           "Alt findings are candidates for editorial inspection. Builds were not measured.\n")
     print("| Book | Pages | Alt | Errors | Review | Migrations | Capabilities |")
     print("|---|---:|---:|---:|---:|---:|---|")
@@ -427,10 +424,7 @@ def ci_report(results, version):
                 print(f"    {category} {' '.join(message.split())[:500]}")
             if len(messages) > 40:
                 print(f"    {len(messages) - 40} more. Run the JSON audit for the full list.")
-        granted = [m for m in row.get("accepted", []) if not m.endswith(" matches book profile")]
-        for message in granted:
-            print(f"    Exception {' '.join(message.split())[:500]}")
-        if blocking or review or granted:
+        if blocking or review:
             print()
         if row["changes"]:
             print(f"Preview with `python3 scripts/myst_drift.py --book {row['book']} --dry-run`.\n")
@@ -471,8 +465,6 @@ def main():
     if args.ci:
         return ci_report(results, base["version"])
     errors = any(row["errors"] for row in results)
-    if args.write and results[-1].get("files", {}).get(DEPLOY, {}).get("status") == "review":
-        parser.error("Unrecognized deployment workflow. Review it manually.")
     if args.json:
         print(json.dumps(dict(version=base["version"], results=results), indent=2))
     elif args.dry_run or args.write:

@@ -18,13 +18,13 @@ Keep capability scripts in the books that need them.
   older peer's package versions over a book's newer dependency updates.
 - Provide `start`, `build`, `verify`, and `check`. `verify` contains the book's
   fast checks; `check` combines verification and a strict HTML/link build.
-- Preserve prebuild hooks such as `h5p:prepare` and postbuild PWA setup. Calling
+- Preserve generated hooks such as `h5p:prepare` and the PWA setup step. Calling
   `myst build --html` directly bypasses npm lifecycle hooks; explicitly cover
   those steps if a workflow needs a custom build command.
-- Record extra scripts, package keys, and command differences in `AGENTS.md`.
-  Custom commands, post-build hooks, local plugins and relaxed shared checks
-  also need a dated [exception](../../doc/myst-drift.md#keep-exceptions-temporary)
-  in the book's Bindery profile. `scripts/quire myst exceptions` lists them.
+- Record extra scripts and package keys in `AGENTS.md`. Bindery
+  [rejects](../../doc/myst-drift.md#zero-exceptions) custom commands, extra
+  hooks on managed commands, duplicate aliases, local plugins and relaxed
+  shared checks. Add new shared needs to Bindery as capabilities.
 
 Keep `--strict --check-links`. The baseline's `myst.yml` error rules ignore
 remote `link-resolves` failures for `"{http,https}://**"` and `doi-link-valid`,

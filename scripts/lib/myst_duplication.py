@@ -1,4 +1,4 @@
-"""Advisory inventory of repeated infrastructure in catalog checkouts."""
+"""Classification and advisory inventory of repeated infrastructure in catalog checkouts."""
 from collections import defaultdict
 import json
 from pathlib import Path
@@ -18,7 +18,7 @@ def inventory(root, profiles):
         book = root / name
         pkg = json.loads((book / "package.json").read_text())
         managed = assets(profile)
-        aliases = {name, pkg["name"], profile.get("cacheSlug", name), profile.get("exports", {}).get("name", name)}
+        aliases = {name, pkg["name"], profile.get("exports", {}).get("name", name)}
         pattern = re.compile("|".join(map(re.escape, sorted(aliases, key=len, reverse=True))))
         for key, value in pkg.get("devDependencies", {}).items():
             versions[key][value].append(name)
@@ -55,3 +55,16 @@ def inventory(root, profiles):
     for path, copies in sorted(variants.items()):
         if len(copies) > 1:
             yield f"Variants {path}: " + " | ".join(", ".join(names) for names in copies.values())
+
+
+REVIEWED = json.loads((Path(__file__).resolve().parents[2] / "config/myst/adapters.json").read_text())
+
+
+def purpose(finding, reviewed=REVIEWED):
+    """Return the documented purpose of a same-path variant, or None when it needs review."""
+    match = re.fullmatch(r"Variants (\S+): (.*)", finding)
+    if not match or match[1] not in reviewed:
+        return None
+    entry = reviewed[match[1]]
+    books = {name.strip() for name in re.split(r"[|,]", match[2])}
+    return entry["purpose"] if books <= set(entry["books"]) else None

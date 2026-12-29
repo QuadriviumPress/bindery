@@ -8,7 +8,7 @@ description: Add or repair offline support, install manifests, and service worke
 Run `myst-tools pwa` from the shared `@quadriviumpress/myst-tools` package and
 copy `pwa/` from `opiniatedMystmdBookTemplate`. The command also handles H5P
 when the book has `h5p/embed.html`, and reads `themeColor` from
-`scripts/site-check.json`. PWA exceptions belong in the book's `AGENTS.md`.
+`scripts/site-check.json`. Record a custom theme color in the book's `AGENTS.md`.
 
 ## Build and asset paths
 

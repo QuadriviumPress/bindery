@@ -14,9 +14,8 @@ BLOCKS = {
 def renderer_pins(figures):
     base = (CONFIG / f"figures/matplotlib-{figures['renderer']}.txt").read_text()
     deps = json.loads((CONFIG / "figures/dependencies.json").read_text())
-    # Source builds need JPEG and zlib headers in the reusable workflow.
-    pillow = "pillowSource" if figures.get("headers") else "pillow"
-    return base + "".join(deps[key] + "\n" for key in [pillow, *figures.get("extras", [])])
+    # The patched source build needs JPEG and zlib headers in the reusable workflow.
+    return base + "".join(deps[key] + "\n" for key in ["pillowSource", *figures.get("extras", [])])
 
 
 def render_block(path, source, profile):
@@ -47,9 +46,7 @@ def adapter_errors(book, profile, scripts):
             errors.append(f"{path} must use {command}")
 
     if figures := profile.get("figures"):
-        inputs = {"python-version": figures["python"]}
-        if figures.get("headers"):
-            inputs["pillow-headers"] = "true"
+        inputs = {"python-version": figures["python"], "pillow-headers": "true"}
         caller("figures", inputs)
         require("scripts/check-figures.sh", "exec bash node_modules/@quadriviumpress/myst-tools/check-figures.sh ")
     if chapter := profile.get("smokeChapter"):

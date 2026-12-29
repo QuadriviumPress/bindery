@@ -20,16 +20,19 @@ class MediaTest(unittest.TestCase):
         from lib.myst_media import render_yaml, YAML_START, YAML_END, preparation
         import yaml
         profile = {"media": ["animation", "h5p", "export"],
-                   "localPlugins": ["plugins/audio.mjs"], "localStatic": ["audio"]}
+                   "localStatic": ["audio"]}
         text = render_yaml(profile, f"project:\n{YAML_START}\n{YAML_END}\n  title: Local\n")
         self.assertEqual(render_yaml(profile, text), text)
         data = yaml.safe_load(text)["project"]
         self.assertEqual(data["title"], "Local")
         self.assertEqual(data["static_files"], ["audio", "animations", ".generated/h5p"])
-        self.assertEqual(data["plugins"][-2], "plugins/audio.mjs")
+        self.assertTrue(data["plugins"][-2].endswith("/h5p.mjs"))
         self.assertTrue(data["plugins"][-1].endswith("/export.mjs"))
-        self.assertIn("preh5p:prepare", preparation(profile, "1.1.0"))
-        self.assertNotIn("preh5p:prepare", preparation(profile, "1.2.0"))
+        hooks = preparation(profile)
+        self.assertNotIn("preh5p:prepare", hooks)
+        self.assertEqual(hooks["posth5p:prepare"], "node scripts/media-reader.mjs prepare")
+        for key in ("postbuild", "postcheck", "postdeploy"):
+            self.assertEqual(hooks[key], "node scripts/media-reader.mjs check")
         with self.assertRaises(ValueError):
             render_yaml(profile, "project: {}")
 

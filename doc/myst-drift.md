@@ -35,12 +35,14 @@ python3 scripts/myst_drift.py > doc/myst-inventory.tmp &&
 
 Run `scripts/quire myst duplication` to compare scripts, workflow steps and
 dependency versions across the catalog. The weekly compliance job runs the
-same advisory survey. It reads tracked and unignored files under `scripts/`
+same survey. It reads tracked and unignored files under `scripts/`
 and `.github/workflows/` and root package and requirements files. It never
 executes book code. Scripts of at least twelve lines are compared after
-replacing repository names and slugs. Same-path variants and matches with
-shared utility names are investigation leads. A profile may deliberately
-select a different renderer or provide a book-specific adapter.
+replacing repository names and slugs. [adapters.json](../config/myst/adapters.json)
+records the book-specific purpose and the books of each reviewed same-path
+variant. Any other finding, including a known path in an additional book,
+is reported for review. Add an entry only after confirming that a shared
+module would not serve those books.
 
 The 2.6 migration started with five repeated groups covering toolchain checks,
 H5P preparation and review text, export metadata and download retrieval.
@@ -60,6 +62,8 @@ duplicate delimiters. A change within a marked block shows as a migration.
 The `figures` capability requires a reproducibility adapter, a renderer
 profile, Python version and the [shared job](../.github/workflows/figures.yml).
 The book supplies generator paths and optional `figureExtras` for SciPy and Brotli.
+`audio` and `notation` jobs may run beside the shared job for books with those
+capabilities, and a `visuals` job for books with a `check:visuals` script.
 All four books use Python 3.14, Matplotlib 3.11.2 and the same source-pinned
 Pillow with JPEG and zlib headers. Keep the source hash until a replacement
 includes the ImageMath fix and reproduces the artwork. Edit the
@@ -87,14 +91,12 @@ Run `scripts/prime-myst-cache.sh` in Bindery to put the exact local npm packs
 in the cache. Run `npm ci --prefer-offline` in the staged books. The npm
 lockfile digest must match the package. Keep publishing in dependency order.
 Merge Bindery first and check both npm integrity values against the staged
-locks before releasing the starter and books. During the migration, books
-still on myst-tools 2.5.0 without the new standard block receive a review
-notice. Remove this transition after the final book upgrades.
+locks before releasing the starter and books.
 
-Release 2.6 from complete book migrations. Changing only the package version
-fails the audit because the shared blocks and adapters are missing. The
+When a release also changes managed files or adapters in the books, open a
+[transition](#staged-releases) and migrate each book in one change. The
 rollout workflow and Dependabot open version-only pull requests, so skip the
-workflow for this release and close any such Dependabot pull requests.
+workflow for such a release and close any such Dependabot pull requests.
 
 ## Continuous enforcement
 
@@ -110,7 +112,9 @@ default branches. Those integration jobs only inspect book sources.
 [Weekly compliance](../.github/workflows/shared-compliance-check.yml) runs
 the same [action](../.github/actions/myst-drift/action.yml) every Monday at
 06:00 UTC and on demand. It checks the default branches even when a book
-has had no pull requests. Both workflows use catalog names for the checkouts.
+has had no pull requests. Its fleet audit, `scripts/quire myst audit`, also
+reports outstanding upgrades, fails on expired or completed migrations and
+lists unclassified duplication. A later step reports npm advisories.
 Only the active MyST books and the template enter the MyST audit.
 
 Run `python3 scripts/myst_drift.py --ci` locally for the same checks across
@@ -122,10 +126,18 @@ repository. Use `--json` for full details.
 | Condition | CI result |
 |---|---|
 | Contract error, missing TOC target or migration outside a reviewed transition | Fail |
+| Shared package or pinned dependency at another version outside an open migration | Fail |
+| Edited managed block, file or asset outside a reviewed transition | Fail |
+| Local alias of a managed command, local copy of a shared module or repeated renderer pin | Fail |
+| Custom `pre` or `post` hook on a managed command or `test` | Fail |
+| Workflow or job that the profile does not declare | Fail |
+| Relaxed `structure` flag, `verify` step that can hide a failure, or undeclared `error_rules` entry | Fail |
+| New infrastructure exception or redundant profile setting | Fail the contract |
+| Compatibility allowance without an open migration or transition | Fail the contract |
+| Missing `AGENTS.md` heading | Fail |
 | Missing image description detected by the audit or unclosed figure | Fail |
 | Explicit solution without a matching exercise label | Fail |
-| Expired command exception or unregistered relaxation of `structure` | Fail |
-| Weak or truncated description, visible solution, other review item | Request review without failing |
+| Weak or truncated description, visible solution, unclassified duplication | Request review without failing |
 | Different chapter structure, unpaired exercise or grouped appendix answers | No required change |
 
 The inventory command `--check` retains its infrastructure scope. The
@@ -147,12 +159,10 @@ requires the repository’s branch rules to require that check.
   metadata, missing TOC targets, infrastructure drift and capability mismatches. These fail the audit.
 - **Migrations** match a known previous implementation. They also fail
   `--check`. Use `--dry-run` to see unified diffs.
-- **Review** marks other differences in shared files. Compare
-  stylesheet choices, cache behavior and local notes before changing them.
-  A book using theme defaults may have no custom stylesheet.
-- **Recognized variations** include exact exceptions and fixed service worker
-  cache slugs. A different theme color is accepted only when the rendered
-  template script matches byte for byte.
+- **Review** lists work covered by an open migration or transition.
+- **Recognized variations** are workflows rendered from a book profile.
+  A different theme color is accepted only when the rendered
+  template file matches byte for byte.
 - **Editorial findings** come from the existing source inventory. JSON includes
   page paths, line numbers, directive counts and unlisted files. The report
   also quotes each book's own presentation notes. Inspect rendered pages to
@@ -219,7 +229,8 @@ audited. The template itself can receive dependency upgrades by name.
 - `verify` runs the same source and editorial audit as CI. Run
   `npm ci` and `npm run check` in affected books to test builds separately.
 
-For a dependency rollout, update `pins` in the baseline and record reviewed
+For a dependency rollout, open a [migration](#bounded-migrations), update
+`pins` in the baseline and record reviewed
 old versions under `previousPins` by package. The manifest, lock root and
 installed-version record must agree on the previous version. Optional
 dependencies upgrade only where declared. For a Node/npm change, record
@@ -258,7 +269,7 @@ enabled book's `scripts/site-check.json`. Include at least one searchable page.
 Keep each profile's `hiddenPages` set to false in the search map.
 List each `requiredAssets` path in `required` and cover its stable URL
 through `staticDirs` or `staticFiles`. The build checks the actual files
-and search index. Redundant command exceptions fail.
+and search index. Commands cannot be overridden.
 
 ## Shared verifier and offline tools
 
@@ -267,16 +278,16 @@ and publishes it to the public npm registry. Each book pins an exact version
 and its lockfile records the integrity, so `npm ci` needs no token.
 Dependabot proposes new releases in each book.
 
-The drift audit checks that the pin and lockfile name a published release
-with the same major version. A book on an earlier release appears for review
-and can still deploy.
+The drift audit requires the exact current release and a matching lockfile
+entry. Only a book listed in an open [migration](#bounded-migrations) may
+keep the one earlier release that the migration names.
 
 Books run the package through its `myst-tools` command.
 
 | Command | Purpose |
 |---|---|
 | `myst-tools verify` | Check metadata, TOC files and the shared reading styles |
-| `myst-tools structure` | Check the TOC, print chapter list, frontmatter, labels, references, local links, images, alt text, footnotes, fences and conversion residue. Unused images and odd dollar signs are warnings. Add `--print` for books with PDF exports, `--no-unused-images` to reject unused images, or `--allow-unused-footnotes` to report them as warnings once [an exception](#keep-exceptions-temporary) allows it |
+| `myst-tools structure` | Check the TOC, print chapter list, frontmatter, labels, references, local links, images, alt text, footnotes, fences and conversion residue. Unused images and odd dollar signs are warnings. Add `--print` for books with PDF exports or `--no-unused-images` to reject unused images. The audit rejects `--allow-unused-footnotes` |
 | `myst-tools rendered` | Compare the built pages with the counts in `source/manifest.json`, then run `scripts/verify_rendered.py` if the book has one |
 | `myst-tools pwa` | Install offline assets in `_build/html` |
 | `myst-tools check-site` | Check published files and search visibility |
@@ -301,7 +312,9 @@ extends: node_modules/@quadriviumpress/myst-tools/myst.base.yml
 first two navigation links and the rules for external links. MyST merges
 mappings but replaces lists. A book that needs its own `site.nav` or
 `project.error_rules` must repeat the shared entries, and the audit checks
-that it does. Run `npm ci` before any `myst` command, since the file comes
+that it does. Extra error rules must belong to a declared capability: export
+downloads and print rendering for export books, and Spotify track links for
+audio books. Run `npm ci` before any `myst` command, since the file comes
 from the package.
 
 ### Media plugins and print exports
@@ -310,8 +323,7 @@ from the package.
 animation, video, audio, H5P and export plugins. Books that use them pin an exact
 version and list the files under `project.plugins` in `myst.yml`. The other
 books do not install the package. Select `audio` before `export` to install the player, print
-styles and stable clip URLs. Record any remaining local plugin as a
-temporary exception.
+styles and stable clip URLs. Add any new plugin to the shared package.
 
 The [shared print driver](../packages/myst-tools/build-exports.sh) handles
 two-edition TeX, executed notebooks and Typst. Typst books package print
@@ -346,6 +358,8 @@ fail CI even if the source inventory still detects that capability.
 1. Edit the package and bump its version. Set the same `toolsVersion` in the
    baseline. Use a new major version only when books must change by hand,
    since the audit then blocks every book on the old one.
+   In the same change, open a [migration](#bounded-migrations) for the books
+   still on the previous release. Without one their deployments fail.
 2. If `reading.css` changed, append the SHA-256 of the previous file to
    [reading-history.json](../packages/myst-tools/reading-history.json) and
    record the new digest under `css/custom.css` in the baseline.
@@ -363,7 +377,7 @@ are still copied into each book with `scripts/quire myst sync`.
 
 Before changing a starter file, save the fleet JSON report. Review the
 old `files[path].sha256` values for that file and add approved ones to
-its `previous` array. Update the template fingerprint, preview the diffs,
+its `previous` array inside an open migration. Update the template fingerprint, preview the diffs,
 then apply each migration. With the books' npm dependencies installed, run
 `python3 scripts/test_myst_tools.py` from Bindery. This exercises nested TOC
 validation and runs the standard installers twice in temporary builds.
@@ -381,7 +395,7 @@ In each book the shared verifier compares the committed block with the
 installed release. It replaces a block from an earlier release, keeps
 everything after the end marker, and asks you to commit the result. CI makes
 the same update before building, so a Dependabot pull request deploys the new
-styles. An edited block, missing marker or disconnected stylesheet fails.
+styles while that book is in an open migration. An edited block, missing marker or disconnected stylesheet fails.
 
 ## Browser regression checks
 
@@ -449,9 +463,9 @@ write implementation and tests.
 [profiles.json](../config/myst/profiles.json) has one entry per active MyST
 book. Capabilities describe detectable build commands and asset directories.
 A profile can specify a theme color. Capabilities and media choices are
-permanent, such as `execution` for notebooks. Hooks, local plugins and custom
-commands are [temporary exceptions](#keep-exceptions-temporary). Keep the title, TOC,
-license, custom directives and subject-specific assets in the book.
+permanent, such as `execution` for notebooks. Custom hooks, plugins and
+commands are [not accepted](#zero-exceptions). Keep the title, TOC,
+license and subject-specific assets in the book.
 Common configuration comes from the package through `myst.yml` extends.
 Compare detected capabilities with the actual
 book before registering a profile. Keep the rationale in the book's
@@ -459,47 +473,22 @@ book before registering a profile. Keep the rationale in the book's
 [schema](../config/myst/contract.schema.json) and catalog coverage without
 requiring any sibling checkouts.
 
-## Keep exceptions temporary
+## Zero exceptions
 
-Most profile settings describe what a book needs: capabilities, branding,
-search exclusions, required assets, export names, cache identity, system
-tools and resource limits. A book that changes how shared infrastructure
-works needs an entry under `exceptions` in its profile.
+Since baseline 2.7 the contract accepts no book exceptions. Profiles hold
+capabilities, book data and resource tiers. Custom commands, post-build
+hooks, local plugins, workflow overrides and relaxed checks fail validation.
+When a book needs something new, add a shared capability or managed module
+in Bindery and select it in the profile.
 
-| Exception key | Covers |
-|---|---|
-| `start`, `build`, `check`, `deploy` | Replaces that generated command with `expected` |
-| `afterHtml/NAME` | An npm hook listed in `afterHtml` |
-| `localPlugins/NAME` | `plugins/NAME.mjs` listed in `localPlugins` |
-| `workflows/ci/pre-build-command`, `workflows/deploy/pre-build-command` | A custom pre-build command |
-| `structure/allow-unused-footnotes` | Relaxing that check in the book's `verify` |
+[The rules](../scripts/lib/myst_exceptions.py) also reject:
 
-```json
-"exceptions": {
-  "afterHtml/inject-scripts": {
-    "reason": "The book needs custom scripts in the generated HTML.",
-    "retireWhen": "MyST supports custom scripts or Bindery supplies a shared hook.",
-    "owner": "QuadriviumPress maintainers",
-    "reviewAfter": "2027-06-30"
-  }
-}
-```
+- settings that repeat a default or have no effect;
+- `error_rules` and workflow jobs beyond those a declared capability allows;
+- shell syntax in `verify`, or in scripts it calls, that can hide a failure.
 
-[The rules](../scripts/lib/myst_exceptions.py) work as follows.
-
-- **Redundant overrides fail.** Leave out any setting that repeats its
-  default or has no effect, such as the baseline color, `"pip": false`, an
-  empty list or a command exception equal to the generated command.
-- **Every exception is explained and dated.** Give a `reason`, the condition
-  in `retireWhen`, an `owner` and an ISO `reviewAfter` date no more than a
-  year away. Set `expected` for command exceptions only. Notices start 30
-  days before the date. After it, Bindery's exception report fails. An expired
-  command exception also fails that book's drift check and so blocks its
-  deployment. The other kinds appear for review there and can still deploy.
-- **Repeated exceptions are flagged.** When two or more books need the same
-  workaround, allowing for their names, the report suggests a shared capability.
-- **CI tracks the count.** Self-check lists the exceptions added, changed and
-  retired since the previous commit. The required `reason` explains each addition.
+Stricter `structure` flags such as `--print` and `--no-unused-images` are
+allowed. `verify` accepts no other arguments to the two shared checks.
 
 ```bash
 scripts/quire myst exceptions
@@ -507,15 +496,35 @@ scripts/quire myst exceptions --base origin/main
 scripts/quire myst exceptions --book opticsTextbook
 ```
 
-With checkouts present, the report also fails when a book has stopped using
-a registered `structure/` flag. To relax a check, merge the entry in Bindery
-before adding the flag to the book. To finish, drop the flag from the book
-first and then remove the entry. Stricter flags such as `--print` and
-`--no-unused-images` need no entry. `verify` accepts no other arguments to
-the two shared checks.
+The report fails if any book relaxes verification. `--base` lists exceptions
+retired since an earlier revision. When you add a profile setting or a
+`structure` flag, classify it in `myst_exceptions.py`.
 
-When you add a profile setting or a `structure` flag, classify it in
-`myst_exceptions.py`. The unit tests fail until you do.
+## Bounded migrations
+
+No migration is open. To move books to a new package release, or through
+`previousPins`, `previousToolchains` or `previous` file hashes, add one
+`migration` to the baseline:
+
+```json
+"migration": {
+  "target": "2.8.0",
+  "owner": "QuadriviumPress maintainers",
+  "deadline": "2027-03-01",
+  "repositories": ["opiniatedMystmdBookTemplate", "modernPhysics"],
+  "packages": {
+    "@quadriviumpress/myst-tools": {"from": "2.9.0", "to": "2.10.0"}
+  }
+}
+```
+
+`target` equals the baseline `version`, and each `to` equals the current
+release. Omit `packages` when only other allowances are in use. The fleet
+audit rejects deadlines more than 90 days away. After the deadline, listed
+books that still lag on a package fail their drift check. The migration is
+complete when every listed book uses the target releases and has no pending
+changes. The fleet audit then fails until you remove the migration and its
+allowances.
 
 ## Coordinated package upgrades
 
@@ -543,7 +552,7 @@ to the target books. Only the PR step receives that secret. Review and merge
 successful canary PRs before dispatching `fleet`. Expansion checks the
 canaries' main branch package versions, deployment runs and live sites.
 After merging the remaining PRs run `verify` to repeat those checks for
-every book. Preview and verification never open PRs.
+every book. Preview and verification never open PRs. Then close the migration.
 
 ## Staged releases
 
@@ -561,8 +570,7 @@ canonical stylesheet even while the starter is on the old version.
 1. Record the prior version, owner and review date. Test both releases,
    a partial migration within one book and a rollback. A matching previous
    set moves only the listed changes to review in CI. Unrelated failures
-   still block. The review date flags overdue work without shutting down
-   deployments.
+   still block. After the review date pending changes block again.
 2. Land compatibility in Bindery first. Update the starter, pilot books and
    remaining books in separate changes. Use `scripts/quire myst status`
    for pending books. The diff command reports manual navigation updates
@@ -597,17 +605,14 @@ Edit a book's media profile, then run `scripts/quire myst media --book NAME --dr
 Review the diff and repeat without `--dry-run` to apply it to clean tracked files.
 Use `scripts/quire myst verify --book NAME` afterwards. The generator owns the
 marked MyST plugin and static file lists, marked media CSS, media dependencies
-and H5P preparation scripts. Declare local plugin paths in `localPlugins` and
-extra assets in `localStatic`. Local plugins run before the final export transform.
+and H5P preparation scripts. Declare extra assets in `localStatic`.
 Keep book CSS overrides after the managed block. Adding a first media profile
 requires placing the marker pairs in the project and stylesheet first.
 Removing an unused dependency or hook requires review because other book scripts
 can still use it.
 
 The regular sync command maintains shared asset copies. The H5P player comes
-from the pinned npm distribution. Books on myst-media 1.1 stage it locally
-for compatibility. After upgrading to 1.2 or later, regenerate media configuration to
-remove the compatibility hook. The CLI then reads the package's H5P templates
+from the pinned npm distribution. The CLI reads the package's H5P templates
 and player distribution directly. Keep the managed embed source for PWA detection.
 
 For animation books, sync manages the runtime and its public entry point.
@@ -630,6 +635,7 @@ matches already checked by the drift audit.
 | keyboard | Page navigation and event filtering | Whether to enable it |
 | notation | VexFlow rendering, SVG labels and overlays | Definitions, font metrics, subset and print conversion |
 | quizGenerator | H5P builders, metadata, images and output checking | Questions and whether to update Markdown fallback text |
+| animation and h5p media | Clearing stale animation output and checking that embeds are published | Animation pages and quiz content |
 | html-index | Source and asset checksums, chapter coverage and restricted bytes | Chapter counts, replacement ledger formats and credits |
 | pdf-glyphs | Decoding mathematical alphanumerics | Fonts, OCR, column boundaries and equation layout |
 | libretexts | Cached section conversion, front and back pages and image retrieval | Source URLs, reference conventions, review links and TOC |

@@ -4,14 +4,50 @@ from pathlib import Path
 import subprocess
 import sys
 
+from lib import myst_migration
+from lib.myst_duplication import REVIEWED, inventory, purpose
 from lib.myst_rollout import rollout
 from lib.myst_sync import apply, plan, preview
 from myst_drift import HOME, ci_report, collect, contract, targets
 
 
+def fleet_audit(root, base, profiles, rows):
+    """Summarize conformance, upgrades and open migrations across the fleet."""
+    failed = ci_report(rows, base["version"])
+    pending, problems = myst_migration.status(base, root, rows)
+    try:
+        print("## MyST fleet audit\n")
+        print("```")
+        _, stale = rollout(root, list(profiles), base)
+        print("```\n")
+    except (OSError, ValueError, KeyError) as exc:
+        print("```\n")
+        stale = 0
+        problems.append(str(exc))
+    print(f"{sum(not (r['errors'] or r['changes']) for r in rows)} of {len(rows)} repositories conform. "
+          f"{stale} need package updates.\n")
+    for release, deadline in (("migration", "deadline"), ("transition", "reviewDate")):
+        if release in base:
+            late = myst_migration.overdue({"deadline": base[release][deadline]})
+            print(f"Open {release} until {base[release][deadline]} ({base[release]['owner']}).\n")
+            if release == "transition" and (late or not any(r.get("transition") for r in rows)):
+                problems.append("Close the expired or completed transition in baseline.json")
+    if pending:
+        print("Pending migration: " + ", ".join(pending) + "\n")
+    survey = list(inventory(root, profiles))
+    findings = [line for line in survey if not purpose(line)]
+    used = {line.split(" ")[1].rstrip(":") for line in survey if line.startswith("Variants ")}
+    findings += [f"Remove stale entry {path} from config/myst/adapters.json" for path in sorted(REVIEWED.keys() - used)]
+    for label, items in (("Fix", problems), ("Review", findings)):
+        if items:
+            print(f"### {label}\n")
+            print("\n".join(f"- {item}" for item in items) + "\n")
+    return int(bool(failed or problems or (stale and "migration" not in base)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["media", "duplication", "exceptions", "status", "diff", "sync", "verify", "upgrade", "rollout-status"])
+    parser.add_argument("action", choices=["media", "duplication", "exceptions", "status", "diff", "sync", "verify", "audit", "upgrade", "rollout-status"])
     parser.add_argument("--root", type=Path, default=HOME.parent)
     parser.add_argument("--book", help="Limit changes to one catalog entry")
     parser.add_argument("--dry-run", action="store_true", help="Preview sync or upgrade without writing")
@@ -28,6 +64,8 @@ def main():
         parser.error("--dry-run applies to sync, media or upgrade")
     if args.base and args.action != "exceptions":
         parser.error("--base applies to exceptions")
+    if args.book and args.action == "audit":
+        parser.error("audit covers the whole fleet")
     base, profiles = contract()
     if args.action == "exceptions":
         from lib import myst_exceptions
@@ -39,7 +77,7 @@ def main():
             parser.error(f"No MyST contract at revision {args.base}")
         # Without checkouts the report covers the contract alone.
         root = args.root.resolve() if (args.root / base["template"]).is_dir() or args.root != HOME.parent else None
-        return myst_exceptions.report(base, profiles, before, root, args.book)
+        return myst_exceptions.report(profiles, before, root, args.book)
     profiles = targets(base, profiles)
     if args.book and args.book not in profiles:
         parser.error("Unknown book")
@@ -57,11 +95,11 @@ def main():
             print(f"Updated {len(updates)} media configuration files.")
         return 0
     if args.action == "duplication":
-        from lib.myst_duplication import inventory
         selected = {args.book: profiles[args.book]} if args.book else profiles
         print(f"Surveyed {len(selected)} MyST repositories")
         for finding in inventory(root, selected):
-            print(finding)
+            reason = purpose(finding)
+            print(f"Classified {finding} ({reason})" if reason else f"Review {finding}")
         return 0
     reference = root / base["template"]
     if args.canary:
@@ -83,6 +121,8 @@ def main():
             return ci_report(collect(reference, base, profiles, args.book), base["version"])
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
             parser.error(str(exc))
+    if args.action == "audit":
+        return fleet_audit(root, base, profiles, rows)
     if args.action == "verify":
         return ci_report(rows, base["version"])
     if args.action == "status" or any(row["errors"] for row in rows):

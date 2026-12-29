@@ -70,7 +70,7 @@ jobs:
 
   duplication:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -79,19 +79,36 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 -m pip install PyYAML jsonschema
-      - name: Compare scripts, workflow jobs and dependency pins
+      - name: Fetch every MyST checkout
         run: |
           set -euo pipefail
           mkdir targets
           jq -r '.template' config/myst/baseline.json > books
           jq -r 'keys[]' config/myst/profiles.json >> books
-          while read -r book; do
-            git clone --depth=1 --filter=blob:none --sparse "https://github.com/QuadriviumPress/$book.git" "targets/$book"
-            git -C "targets/$book" sparse-checkout set scripts .github/workflows
-          done < books
-          scripts/quire myst duplication --root targets > duplication.txt
-          sed 's/^/    /' duplication.txt >> "$GITHUB_STEP_SUMMARY"
-      - name: Report expired, unused and repeated MyST exceptions
+          xargs -P 6 -I {} git clone --quiet --depth=1 \
+            "https://github.com/QuadriviumPress/{}.git" "targets/{}" < books
+      - name: Audit MyST drift, outstanding upgrades, migrations and duplication
+        run: |
+          set -euo pipefail
+          scripts/quire myst audit --root targets | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v7
+        if: ${{ !cancelled() }}
+        with:
+          node-version: "26"
+      - name: Report npm advisories across the MyST fleet
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "## MyST dependency advisories"
+            echo
+            while read -r book; do
+              if ! report=$(cd "targets/$book" && npm audit --package-lock-only --audit-level=moderate 2>&1); then
+                echo "### $book"
+                while IFS= read -r line; do echo "    $line"; done <<< "$report"
+              fi
+            done < books
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Confirm that no MyST exceptions exist
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail

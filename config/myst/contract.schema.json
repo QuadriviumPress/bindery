@@ -8,6 +8,27 @@
       "additionalProperties": false,
       "required": ["version", "toolsVersion", "template", "packageManager", "engines", "pins", "requiredScripts", "commands", "themeColor", "files"],
       "properties": {
+        "migration": {
+          "type": "object", "additionalProperties": false,
+          "required": ["target", "owner", "deadline", "repositories"],
+          "properties": {
+            "target": {"$ref": "#/properties/baseline/properties/version"},
+            "owner": {"type": "string", "pattern": "\\S"},
+            "deadline": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+            "repositories": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+            "packages": {
+              "type": "object", "minProperties": 1,
+              "propertyNames": {"enum": ["@quadriviumpress/myst-tools", "@quadriviumpress/myst-media"]},
+              "additionalProperties": {
+                "type": "object", "additionalProperties": false, "required": ["from", "to"],
+                "properties": {
+                  "from": {"$ref": "#/properties/baseline/properties/version"},
+                  "to": {"$ref": "#/properties/baseline/properties/version"}
+                }
+              }
+            }
+          }
+        },
         "transition": {
           "type": "object", "additionalProperties": false,
           "required": ["from", "owner", "reviewDate", "previous"],
@@ -56,7 +77,7 @@
             "required": ["sha256", "ownership"],
             "properties": {
               "sha256": {"$ref": "#/$defs/hash"},
-              "ownership": {"enum": ["managed", "parameterized", "prefix", "review"]},
+              "ownership": {"enum": ["managed", "parameterized", "prefix"]},
               "previous": {"type": "array", "items": {"$ref": "#/$defs/hash"}}
             }
           }
@@ -84,36 +105,13 @@
           "hiddenPages": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "requiredAssets": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "canary": {"const": true},
-          "afterHtml": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-zA-Z0-9:_-]+$"}},
-          "docxNavigation": {"type":"boolean"},
+          "docxNavigation": {"const":true},
           "localStatic": {"type":"array","uniqueItems":true,"items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9._/-]*$"}},
-          "localPlugins": {"type":"array","uniqueItems":true,"items":{"type":"string","pattern":"^plugins/[a-z0-9-]+[.]mjs$"}},
           "media": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["simulation", "animation", "video", "h5p", "audio", "export"]}},
           "exports": {
             "type": "object", "additionalProperties": false, "required": ["name"],
             "properties": {
               "name": {"type": "string", "pattern": "^[a-zA-Z0-9_-]+$"}
-            }
-          },
-          "workflows": {
-            "type": "object", "additionalProperties": false,
-            "properties": {
-              "ci": {"$ref": "#/$defs/inputs"},
-              "deploy": {"$ref": "#/$defs/inputs"}
-            }
-          },
-          "exceptions": {
-            "type": "object",
-            "propertyNames": {"type": "string", "pattern": "^(start|build|check|deploy|(afterHtml|localPlugins)/[a-zA-Z0-9:_-]+|workflows/(ci|deploy)/pre-build-command|structure/allow-unused-footnotes)$"},
-            "additionalProperties": {
-              "type": "object", "additionalProperties": false, "required": ["reason", "retireWhen", "owner", "reviewAfter"],
-              "properties": {
-                "owner": {"type": "string", "pattern": "\\S"},
-                "reviewAfter": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
-                "expected": {"type": "string", "minLength": 1},
-                "reason": {"$ref": "#/$defs/explanation"},
-                "retireWhen": {"$ref": "#/$defs/explanation"}
-              }
             }
           }
         }
@@ -121,18 +119,6 @@
     }
   },
   "$defs": {
-    "explanation": {"type": "string", "minLength": 20, "pattern": "\\S+\\s+\\S+\\s+\\S+"},
-    "inputs": {
-      "type": "object", "additionalProperties": false,
-      "properties": {
-        "pre-build-command": {"type": ["string", "null"]},
-        "node-options": {"type": "string"},
-        "install-hunspell": {"type": "boolean"},
-        "install-ipykernel": {"type": "boolean"},
-        "setup-typst": {"type": "boolean"},
-        "timeout-minutes": {"type": "integer", "minimum": 1}
-      }
-    },
     "map": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
     "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
     "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}

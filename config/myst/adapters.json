@@ -1,0 +1,208 @@
+{
+  "scripts/build_book.py": {
+    "purpose": "Assembles each source edition's chapters and front matter",
+    "books": [
+      "energyAndHumanAmbitions",
+      "physicsOfWaves",
+      "thermodynamics",
+      "variationalPrinciples"
+    ]
+  },
+  "scripts/config.py": {
+    "purpose": "Source URLs and conversion settings for one edition",
+    "books": [
+      "physicsOfWaves",
+      "thermodynamics",
+      "variationalPrinciples"
+    ]
+  },
+  "scripts/crawl_libretexts.py": {
+    "purpose": "Crawls one LibreTexts edition with its own page scope",
+    "books": [
+      "physicsOfWaves",
+      "variationalPrinciples"
+    ]
+  },
+  "scripts/emit.py": {
+    "purpose": "Writes the page layout of one PDF edition",
+    "books": [
+      "energyAndHumanAmbitions",
+      "thermodynamics"
+    ]
+  },
+  "scripts/extract.py": {
+    "purpose": "Extracts text and images from one PDF layout",
+    "books": [
+      "energyAndHumanAmbitions",
+      "thermodynamics"
+    ]
+  },
+  "scripts/figure_replacements.py": {
+    "purpose": "Ledger and drawings for replacement figures in one book",
+    "books": [
+      "beginningStatistics",
+      "generalChemistry",
+      "generalOrganicBiologicalChemistry"
+    ]
+  },
+  "scripts/figures/brand_assets.py": {
+    "purpose": "Draws one book's logo and icons",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/figures/ch04_figures.py": {
+    "purpose": "Artwork for one chapter",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/figures/ch05_figures.py": {
+    "purpose": "Artwork for one chapter",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/figures/ch10_figures.py": {
+    "purpose": "Artwork for one chapter",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/figures/ch11_figures.py": {
+    "purpose": "Artwork for one chapter",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/figures/ch12_figures.py": {
+    "purpose": "Artwork for one chapter",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/figures/ch13_figures.py": {
+    "purpose": "Artwork for one chapter",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/figures/ch14_figures.py": {
+    "purpose": "Artwork for one chapter",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/figures/figstyle.py": {
+    "purpose": "Sets one book's figure palette and composition helpers",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/generate-h5p-quizzes.mjs": {
+    "purpose": "Quiz questions and settings passed to the shared quiz engine",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/html_to_myst.py": {
+    "purpose": "Converts one edition's HTML markup and numbering",
+    "books": [
+      "introductoryChemistry",
+      "physicsOfWaves",
+      "variationalPrinciples"
+    ]
+  },
+  "scripts/import_source.py": {
+    "purpose": "Imports one publisher's pages, credits and assets",
+    "books": [
+      "beginningStatistics",
+      "generalChemistry",
+      "generalOrganicBiologicalChemistry"
+    ]
+  },
+  "scripts/layout.py": {
+    "purpose": "Reads the column and page geometry of one PDF edition",
+    "books": [
+      "energyAndHumanAmbitions",
+      "thermodynamics"
+    ]
+  },
+  "scripts/mathtext.py": {
+    "purpose": "Repairs fonts and equation layout specific to one PDF edition",
+    "books": [
+      "dynamicsTextbook",
+      "energyAndHumanAmbitions",
+      "thermodynamics"
+    ]
+  },
+  "scripts/render-notation.mjs": {
+    "purpose": "Score definitions and font settings passed to the shared notation engine",
+    "books": [
+      "physicsOfMusic",
+      "understandingMusicTheory"
+    ]
+  },
+  "scripts/render_figures.py": {
+    "purpose": "Draws the replacement figures for one book",
+    "books": [
+      "beginningStatistics",
+      "energyAndHumanAmbitions",
+      "generalOrganicBiologicalChemistry",
+      "thermodynamics"
+    ]
+  },
+  "scripts/resolve_references.py": {
+    "purpose": "Resolves one edition's reference conventions",
+    "books": [
+      "physicsOfWaves",
+      "variationalPrinciples"
+    ]
+  },
+  "scripts/textutil.py": {
+    "purpose": "Cleans text artifacts specific to one PDF edition",
+    "books": [
+      "energyAndHumanAmbitions",
+      "thermodynamics"
+    ]
+  },
+  "scripts/validate-project.mjs": {
+    "purpose": "Content checks for one book (structure, links and images use the shared verifier)",
+    "books": [
+      "modernPhysics",
+      "physicsOfMusic"
+    ]
+  },
+  "scripts/verify-book.mjs": {
+    "purpose": "Content checks for one book (structure, links and images use the shared verifier)",
+    "books": [
+      "introductoryChemistry",
+      "modernPhysicsLab",
+      "musicTheory",
+      "understandingMusicTheory"
+    ]
+  },
+  "scripts/verify_book.py": {
+    "purpose": "Content checks for one book (structure, links and images use the shared verifier)",
+    "books": [
+      "beginningStatistics",
+      "dynamicsTextbook",
+      "energyAndHumanAmbitions",
+      "generalChemistry",
+      "generalOrganicBiologicalChemistry",
+      "physicsOfWaves",
+      "thermodynamics",
+      "variationalPrinciples"
+    ]
+  }
+}

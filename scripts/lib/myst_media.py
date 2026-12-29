@@ -33,7 +33,14 @@ def assets(profile):
         paths["animations/lib/core/animlib.js"] = ROOT / "runtime/animlib.js"
     if profile.get("docxNavigation"):
         paths["plugins/reader-navigation.mjs"] = ROOT / "reader-navigation.mjs"
+    if media_reader(profile):
+        paths["scripts/media-reader.mjs"] = shared / "media-reader.mjs"
     return paths
+
+
+def media_reader(profile):
+    """Books embedding both animations and H5P share reader preparation and checks."""
+    return {"animation", "h5p"} <= set(profile.get("media", []))
 
 
 def styles(profile, text):
@@ -58,7 +65,6 @@ def configuration(profile):
     plugins = [f"node_modules/@quadriviumpress/myst-media/{key}.mjs" for key in media if key != "export"]
     if profile.get("docxNavigation"):
         plugins.append("plugins/reader-navigation.mjs")
-    plugins.extend(profile.get("localPlugins", []))
     if "export" in media:
         plugins.append("node_modules/@quadriviumpress/myst-media/export.mjs")
     static = list(profile.get("localStatic", []))
@@ -81,14 +87,17 @@ def render_yaml(profile, text):
     return text.partition(YAML_START)[0] + "\n".join(lines) + text.partition(YAML_END)[2]
 
 
-def preparation(profile, version):
+def preparation(profile):
     if "h5p" not in profile.get("media", []):
         return {}
     scripts = {"h5p:prepare": "myst-prepare-h5p", "check:toolchain": "myst-tools check-toolchain"}
     for key in ("prestart", "prebuild"):
         scripts[key] = "npm run check:toolchain && npm run h5p:prepare"
-    if tuple(map(int, version.split("."))) < (1, 2, 0):
-        scripts["preh5p:prepare"] = PLAYER_HOOK
+    scripts["precheck"] = "npm run check:toolchain"
+    if media_reader(profile):
+        scripts["posth5p:prepare"] = "node scripts/media-reader.mjs prepare"
+        for key in ("postbuild", "postcheck", "postdeploy"):
+            scripts[key] = "node scripts/media-reader.mjs check"
     return scripts
 
 
@@ -109,9 +118,7 @@ def media_plan(book, profile, base):
     if "h5p" in profile["media"]:
         pins["h5p-standalone"] = base["pins"]["h5p-standalone"]
     scripts = package["scripts"]
-    if scripts.get("preh5p:prepare") == PLAYER_HOOK:
-        scripts.pop("preh5p:prepare")
-    scripts.update(preparation(profile, version))
+    scripts.update(preparation(profile))
     changed = any(dev.get(key) != value for key, value in pins.items())
     dev.update(pins)
     order = ["mystmd", "sharp", "yaml", *sorted(dev)]
@@ -122,6 +129,3 @@ def media_plan(book, profile, base):
     elif package != json.loads(old["package.json"]):
         new["package.json"] = manifest
     return {(book, key): (old[key], value) for key, value in new.items() if old[key] != value}
-
-
-PLAYER_HOOK = 'node -e "const fs = require(\'node:fs\'); fs.rmSync(\'h5p/player\', {recursive:true, force:true}); fs.cpSync(\'node_modules/h5p-standalone/dist\', \'h5p/player\', {recursive:true})"'

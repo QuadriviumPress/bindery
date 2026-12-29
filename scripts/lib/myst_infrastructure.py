@@ -41,7 +41,7 @@ def derive(profile):
     caps = profile["capabilities"]
     common, deploy = {}, {}
     if "figures" in caps:
-        profile["figures"] = {"renderer": "3.11.2", "python": "3.14", "headers": True,
+        profile["figures"] = {"renderer": "3.11.2", "python": "3.14",
                               "extras": profile.get("figureExtras", [])}
     elif "figureExtras" in profile:
         raise ValueError("figureExtras requires figures")

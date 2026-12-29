@@ -17,13 +17,17 @@ async function check(browser, name, profile) {
   });
   const css = fs.readFileSync(path.join(root, profile.stylesheet || 'css/custom.css'), 'utf8');
   const types = profile.media.filter(type => type !== 'export');
-  const fixture = types.map(type =>
-    `<div class="${type}-frame"></div><div class="${type}-${type === 'h5p' ? 'fallback' : 'placeholder'}"></div>`);
+  // Audio keeps its download link visible on screen and in print.
+  const classes = type => type === 'audio' ? ['audio-player', 'audio-link'] :
+    [`${type}-frame`, `${type}-${type === 'h5p' ? 'fallback' : 'placeholder'}`];
+  const fixture = types.map(type => classes(type).map(name => `<div class="${name}"></div>`).join(''));
   await page.setContent(`<style>${css}</style>${fixture.join('')}`);
   for (const media of ['screen', 'print']) {
     await page.emulateMedia({ media });
     const displays = await page.locator('div').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).display));
-    assert.deepEqual(displays, types.flatMap(() => media === 'screen' ? ['block', 'none'] : ['none', 'block']), name);
+    const expected = types.flatMap(type => media === 'print' ? ['none', 'block'] :
+      ['block', type === 'audio' ? 'block' : 'none']);
+    assert.deepEqual(displays, expected, name);
   }
   await page.emulateMedia({ media: 'screen' });
   // Modern Physics also includes non-looping derivations with different controls.

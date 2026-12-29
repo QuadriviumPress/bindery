@@ -25,7 +25,7 @@ fi
 usage() {
   cat <<'EOF'
 Usage: quire [filters] <git-args...>
-       quire myst {media,duplication,exceptions,status,diff,sync,verify,upgrade,rollout-status} [--book NAME] [--root PATH] [--dry-run] [--canary|--all] [--base REF]
+       quire myst {media,duplication,exceptions,status,diff,sync,verify,audit,upgrade,rollout-status} [--book NAME] [--root PATH] [--dry-run] [--canary|--all] [--base REF]
 
 Run a git command in every catalog repo that exists locally beside bindery.
 

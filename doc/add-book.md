@@ -2,7 +2,7 @@
 
 For MyST, copy the starter’s [reader navigation and credits](myst-baseline.md#reader-navigation-and-rendered-checks-in-22). Test with a repository prefix before publishing.
 
-For an active MyST book, also register its [capabilities](myst-drift.md#maintain-the-contract) and any [exceptions](myst-drift.md#keep-exceptions-temporary) in the same change.
+For an active MyST book, also register its [capabilities](myst-drift.md#maintain-the-contract) in the same change.
 Run `python3 scripts/myst_drift.py --book NAME --ci` from Bindery with
 the new checkout and template alongside it. Once the catalog and profile are
 on main, the reusable CI and weekly checks select the book automatically.

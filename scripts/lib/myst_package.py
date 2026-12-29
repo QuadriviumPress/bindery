@@ -23,7 +23,7 @@ def verify_package(base):
 
 
 def package_status(pkg, lock, name=PACKAGE, current=None):
-    """Return a review note for a supported older release, or None when current."""
+    """Return an update note for an older release of the same major, or None when current."""
     current = current or META["version"]
     spec = pkg.get("devDependencies", {}).get(name)
     entry = lock.get("node_modules/" + name, {})
@@ -45,15 +45,6 @@ def requirements(book, profile, pkg):
     errors = []
     dev = pkg.get("devDependencies", {})
     scripts = pkg["scripts"]
-    # A valid older lock may still lack the backend selected by this book.
-    typst = profile.get("workflows", {}).get("deploy", {}).get("setup-typst")
-    notebook = "execution" in profile["capabilities"] and "exports" in profile
-    for needed, package, minimum in (
-        (typst or notebook, PACKAGE, "2.9.0"),
-        ("audio" in profile.get("media", []), MEDIA, "1.4.0"),
-    ):
-        if needed and tuple(map(int, dev.get(package, "0").split("."))) < tuple(map(int, minimum.split("."))):
-            errors.append(f"Selected backend requires {package} >= {minimum}")
     for name in ["standard", *profile["capabilities"]]:
         rules = RULES[name]
         checks = {

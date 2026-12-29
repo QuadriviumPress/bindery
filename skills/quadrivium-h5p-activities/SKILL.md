@@ -19,7 +19,6 @@ content side.
 ```
 h5p/
   embed.html       generic loader: reads ?id=<content-id> from its own URL
-  player/           vendored h5p-standalone runtime
   libraries/        catalog of unpacked H5P content-type libraries (H5P.MultiChoice, H5P.DragText, ...)
   packages/         optional standard .h5p packages, named <content-id>.h5p
   content/<id>/
@@ -102,7 +101,7 @@ This is not in `opiniatedMystmdBookTemplate` and shouldn't default into it (see 
 `modernPhysics` or `physicsOfMusic` only when a book actually wants self-hosted quizzes:
 
 1. Install `@quadriviumpress/myst-media` and list its `h5p.mjs` in `myst.yml`. Copy the whole
-   `h5p/` tree (`embed.html`, `player/`, `libraries/`) and the H5P stylesheet rules from the closer peer in
+   `h5p/` tree (`embed.html`, `libraries/`) and the H5P stylesheet rules from the closer peer in
    subject matter -- the vendored `libraries/` only needs to cover the content types you'll
    actually author (`H5P.MultiChoice`, `H5P.TrueFalse`, `H5P.DragText`, `H5P.Blanks`,
    `H5P.MarkTheWords` cover the five-question convention above; drop any you won't use to keep

@@ -77,7 +77,7 @@ jobs:
       - name: Bindery unit tests
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
-      - name: Report MyST exceptions and their change in number
+      - name: Confirm that no MyST exceptions exist
         env:
           BEFORE: ${{ github.event.before || 'HEAD^1' }}
         run: |

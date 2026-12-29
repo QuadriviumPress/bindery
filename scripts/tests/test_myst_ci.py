@@ -67,6 +67,12 @@ class MystCiTests(unittest.TestCase):
             self.assertLess(direct, commands.index("${{ inputs.build-command }}"))
             self.assertGreater(direct, commands.index("${{ inputs.install-command || 'npm ci' }}"))
 
+    def test_weekly_fleet_audit(self):
+        weekly = yaml.safe_load((HOME / ".github/workflows/shared-compliance-check.yml").read_text())
+        self.assertIn("cron", weekly[True]["schedule"][0])
+        steps = weekly["jobs"]["duplication"]["steps"]
+        self.assertTrue(any("quire myst audit --root targets" in s.get("run", "") for s in steps))
+
     def test_weekly_browser_coverage(self):
         jobs = workflow("fleet-health.yml")
         script = next(s["run"] for s in jobs["matrix"]["steps"] if s.get("id") == "list")

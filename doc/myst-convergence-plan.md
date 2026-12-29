@@ -139,7 +139,7 @@ HTML and any affected exports before extending the pattern.
 
 ## Keeping the gains
 
-Since 28 December 2026 Bindery [enforces these rules for exceptions](myst-drift.md#keep-exceptions-temporary).
+Since 28 December 2026 Bindery [enforces these rules for exceptions](myst-drift.md#zero-exceptions). Baseline 2.7 retired exceptions entirely.
 
 Use the [existing weekly workflows](myst-drift.md#continuous-enforcement)
 to summarize new deviations, pending migrations by age, command exceptions

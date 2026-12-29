@@ -25,9 +25,6 @@ def commands(base, profile):
     if profile.get("workflows", {}).get("deploy", {}).get("setup-typst"):
         result["deploy"] = "npm run verify && bash scripts/deploy-site.sh"
         result["build"] = result["build"].replace(" && myst-tools pwa", " && npm run copy-exports && myst-tools pwa")
-    if hooks := profile.get("afterHtml"):
-        steps = "".join(f" && npm run {hook}" for hook in hooks)
-        result["build"] = result["build"].replace("--html", "--html" + steps)
     if "keyboard" in profile["capabilities"]:
         for key in ("build", "check", "deploy"):
             result[key] += " && node scripts/keyboard.mjs"
@@ -75,6 +72,8 @@ def transition_review(book, base, changes, nav_errors):
         if hashlib.sha256((book / path).read_bytes()).hexdigest() != digest:
             return None
     due = date.fromisoformat(release["reviewDate"])
-    status = "OVERDUE" if date.today() > due else "review by"
+    if date.today() > due:
+        return None  # An expired transition no longer covers pending changes.
+    status = "review by"
     return (f"Pending {release['from']} -> {base['version']} ({release['owner']}, "
             f"{status} {due}): {', '.join(sorted(pending))}")
