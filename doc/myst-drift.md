@@ -99,7 +99,8 @@ The [reusable CI workflow](../.github/workflows/ci.yml) runs a separate
 read-only **MyST drift** job on book pull requests and manual CI runs.
 The [deployment workflow](../.github/workflows/deploy.yml) requires that job
 before building a Pages artifact. Both builds run the shared Node verifier
-directly after installing dependencies, even when a book uses a wrapper.
+directly after installing dependencies. The audit fails a book whose `verify`
+does not start with `myst-tools verify && myst-tools structure`.
 [Bindery self-check](../.github/workflows/bindery-selfcheck.yml) tests the
 proposed contract against the template and each active MyST book from their
 default branches. Those integration jobs only inspect book sources.

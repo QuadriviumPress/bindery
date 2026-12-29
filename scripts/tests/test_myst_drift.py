@@ -39,7 +39,7 @@ class DriftTest(unittest.TestCase):
         self.target = self.book / drift.DEPLOY
         self.target.write_bytes(b"legacy")
         pkg = {key: self.base[key] for key in ("engines", "packageManager")}
-        pkg.update(private=True, scripts={**self.base["commands"], "verify": "myst-tools verify && custom", "extra": "local"},
+        pkg.update(private=True, scripts={**self.base["commands"], "verify": "myst-tools verify && myst-tools structure && custom", "extra": "local"},
                    devDependencies={"mystmd": self.base["pins"]["mystmd"]})
         (self.book / "package.json").write_text(json.dumps(pkg))
         (self.book / "package-lock.json").write_text(json.dumps({"packages": {
@@ -145,22 +145,18 @@ site:
             self.assertIn("package.json build", str(self.audit()["errors"]))
         for key in ("check", "deploy"):
             self.assertTrue(drift.commands(self.base, self.profile)[key].endswith("myst-tools rendered && myst-tools pwa"))
-        self.assertNotIn("verify_rendered", str(self.audit()["review"]))
-        # Books upgrade on their own schedule, so the older command stays valid.
-        package["scripts"].update({key: value.replace("myst-tools rendered", "python3 scripts/verify_rendered.py")
-                                   for key, value in expected.items()})
-        path.write_text(json.dumps(package))
-        result = self.audit()
-        self.assertFalse(result["errors"])
-        self.assertIn("verify_rendered", str(result["review"]))
 
-    def test_structure_check_is_requested(self):
-        self.assertIn("myst-tools structure", str(self.audit()["review"]))
+    def test_structure_check_is_required(self):
+        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
         path = self.book / "package.json"
         package = json.loads(path.read_text())
-        package["scripts"]["verify"] = "myst-tools verify && myst-tools structure --print && npm run check:project"
-        path.write_text(json.dumps(package))
-        self.assertNotIn("myst-tools structure", str(self.audit()["review"]))
+        for verify, valid in (("myst-tools verify && myst-tools structure --print && npm run check:project", True),
+                              ("myst-tools verify && npm run check:project", False),
+                              ("myst-tools verify && npm run check:project && myst-tools structure", False),
+                              ("node scripts/verify-book.mjs", False)):
+            package["scripts"]["verify"] = verify
+            path.write_text(json.dumps(package))
+            self.assertEqual("myst-tools structure" not in str(self.audit()["errors"]), valid)
 
     def test_deploy_is_strict_without_external_link_checks(self):
         for capabilities in ([], ["rendered"], ["execution"]):
@@ -307,17 +303,6 @@ site:
         drift.sync(self.book, self.ref, row, True, self.base, self.profile)
         self.assertEqual(path.read_bytes(), b"theme #abcdef")
         self.assertFalse(self.audit()["changes"])
-        self.assertFalse(self.audit()["errors"])
-
-    def test_custom_verifier_cannot_bypass_shared_checks(self):
-        pkg = self.book / "package.json"
-        data = json.loads(pkg.read_text())
-        data["scripts"]["verify"] = "node scripts/verify-book.mjs"
-        pkg.write_text(json.dumps(data))
-        wrapper = self.book / "scripts/verify-book.mjs"
-        wrapper.write_text("console.log('ok')")
-        self.assertTrue(self.audit()["errors"])
-        wrapper.write_text("import { pages } from '@quadriviumpress/myst-tools/verify';")
         self.assertFalse(self.audit()["errors"])
 
     def test_shared_configuration(self):
