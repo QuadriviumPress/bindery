@@ -70,7 +70,7 @@ def media_plan(book, profile, base):
     from .myst_package import MEDIA, MEDIA_VERSION
     from .myst_sync import upgrade
 
-    style = profile.get("stylesheet", "css/custom.css")
+    style = "css/custom.css"
     old = {name: (book / name).read_bytes() for name in ("myst.yml", style, "package.json", "package-lock.json")}
     new = {"myst.yml": render_yaml(profile, old["myst.yml"].decode()).encode(),
            style: styles(profile, old[style].decode()).encode()}

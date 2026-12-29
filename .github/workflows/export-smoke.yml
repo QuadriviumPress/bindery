@@ -50,10 +50,8 @@ jobs:
           # and build one chapter at a time to limit concurrent conversions.
           unset DISPLAY WAYLAND_DISPLAY
           export DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null
-          launcher=(npx myst)
-          if [[ -f scripts/run-myst.mjs ]]; then launcher=(node scripts/run-myst.mjs); fi
           for chapter in "${chapters[@]}"; do
-            "${launcher[@]}" build --pdf "$chapter"
+            npx myst build --pdf "$chapter"
           done
           if [[ -f scripts/check-exports.py ]]; then
             python3 scripts/check-exports.py offprints "${chapters[@]}"

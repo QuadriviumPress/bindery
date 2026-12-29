@@ -41,8 +41,8 @@ def contract():
         if sha((SOURCE / path).read_bytes()) != base["files"][path]["sha256"]:
             raise ValueError(f"Update the shared {path} fingerprint")
     for name, profile in profiles.items():
-        if ("rendered" in profile["capabilities"]) != ("checkPwa" in profile):
-            raise ValueError(f"{name} specify checkPwa only for rendered books")
+        if not profile.get("cacheFromPath"):
+            profile["cacheSlug"] = re.sub(r"([A-Z])", r"-\1", name).lower()
         if ("figures" in profile["capabilities"]) != ("figures" in profile):
             raise ValueError(f"{name} needs both a figures profile and capability")
         profile["siteCheck"] = True
@@ -174,13 +174,12 @@ def audit(book, base, profile, reference):
             errors.append("scripts/verify-book.mjs must import the shared verifier")
     elif verify != "myst-tools verify":
         errors.append("package.json verify must start with the shared verifier")
-    ci = profile.get("workflows", {}).get("ci", {})
-    if ci.get("run-tests") is False and "test" in scripts:
-        if scripts["test"] != "npm run check" and "npm test" not in scripts.get("verify", "").split(" && "):
-            errors.append("package.json verify must run tests when CI skips the separate test step")
+    if "test" in scripts and scripts["test"] != "npm run check":
+        if scripts.get("verify", "").split(" && ").count("npm test") != 1:
+            errors.append("package.json verify must run tests exactly once")
     for key, command in commands(base, profile).items():
         expected = override(key, command)
-        if profile.get("siteCheck") and key in ("build", "check"):
+        if profile.get("siteCheck") and key in ("build", "check", "deploy"):
             expected += " && myst-tools check-site"
         compare("package.json", key, scripts.get(key), expected)
     search = {}
@@ -190,7 +189,7 @@ def audit(book, base, profile, reference):
             jsonschema.validate(checks, load(CONFIG / "site-check.schema.json"))
             search = checks.get("search", {})
             compare("scripts/site-check.json", "themeColor", checks.get("themeColor"), profile.get("themeColor"))
-            if not any(search.values()) and not profile.get("assetOnly"):
+            if not any(search.values()):
                 errors.append("scripts/site-check.json needs a searchable page")
             for slug in profile.get("hiddenPages", []):
                 compare("scripts/site-check.json", slug, search.get(slug), False)
@@ -241,7 +240,7 @@ def audit(book, base, profile, reference):
     observed = sorted(k for k, v in caps.items() if v)
     compare("profiles.json", "capabilities", observed, sorted(profile["capabilities"]))
 
-    style = profile.get("stylesheet", STYLE)
+    style = STYLE
     compare("myst.yml", "site.options.style", site.get("options", {}).get("style"), style)
     for name, source in assets(profile).items():
         data = (book / name).read_bytes()
@@ -344,8 +343,6 @@ def audit(book, base, profile, reference):
     for hook in profile.get("afterHtml", []):
         if not scripts.get(hook):
             errors.append(f"Missing post-build script {hook}")
-    if profile.get("mystWrapper") and not (book / profile["mystWrapper"]).is_file():
-        errors.append("Missing MyST wrapper")
     for plugin in ("simulation", "animation", "video", "h5p", "export"):
         if (book / f"plugins/{plugin}.mjs").exists():
             errors.append(f"Replace plugins/{plugin}.mjs with {MEDIA}")

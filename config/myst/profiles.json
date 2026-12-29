@@ -1,32 +1,23 @@
 {
   "atomicPhysicsForEveryone": {
-    "capabilities": [],
-    "cacheSlug": "atomic-physics-for-everyone"
+    "capabilities": []
   },
   "beginningStatistics": {
     "capabilities": [
       "rendered"
     ],
-    "workflows": {
-      "deploy": {
-        "pre-build-command": null,
-        "build-command": "npm run check"
-      }
-    },
     "hiddenPages": [
       "license",
       "sources",
       "image-credits",
       "figure-audit"
     ],
-    "checkPwa": true,
-    "canary": true
+    "canary": true,
+    "cacheFromPath": true
   },
   "dynamicsTextbook": {
     "capabilities": [],
     "pip": true,
-    "cacheSlug": "dynamics-textbook",
-    "stylesheet": "styles/book.css",
     "hiddenPages": [
       "app-c-solutions-to-problems",
       "provenance"
@@ -34,7 +25,6 @@
   },
   "energyAndHumanAmbitions": {
     "capabilities": [],
-    "cacheSlug": "energy-and-human-ambitions",
     "hiddenPages": [
       "image-attributions",
       "app-c-selected-answers"
@@ -55,32 +45,27 @@
       "art-and-photo-credits",
       "sources"
     ],
-    "checkPwa": false
+    "cacheFromPath": true
   },
   "generalOrganicBiologicalChemistry": {
     "capabilities": [
       "rendered"
     ],
-    "workflows": {
-      "deploy": {
-        "pre-build-command": null,
-        "build-command": "npm run check"
-      }
-    },
     "hiddenPages": [
       "license",
       "sources",
       "image-credits",
       "figure-audit"
     ],
-    "checkPwa": true
+    "cacheFromPath": true
   },
   "introductoryChemistry": {
     "capabilities": [],
     "themeColor": "#1d6a4f",
     "hiddenPages": [
       "license"
-    ]
+    ],
+    "cacheFromPath": true
   },
   "modernClassicalMechanics": {
     "capabilities": [
@@ -94,12 +79,9 @@
         "pre-build-command": "python -m ipykernel install --user --name python3 --display-name \"Python 3\""
       },
       "deploy": {
-        "pre-build-command": "bash scripts/fetch-exports.sh",
-        "build-command": "npm run check",
         "install-ipykernel": true
       }
     },
-    "cacheSlug": "modern-classical-mechanics",
     "exports": {
       "name": "modernClassicalMechanics",
       "docx-artifact": false
@@ -114,23 +96,11 @@
       "figures"
     ],
     "pip": true,
-    "workflows": {
-      "ci": {
-        "run-tests": false
-      },
-      "deploy": {
-        "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify",
-        "build-command": "myst build --html --check-links && myst-tools pwa && myst-tools check-site"
-      }
-    },
-    "cacheSlug": "modern-physics",
     "cacheVersion": "v2",
-    "stylesheet": "plugins/simulation.css",
     "requiredAssets": [
       "animations/lib/animlib.js",
       "h5p/embed.html"
     ],
-    "assetOnly": true,
     "hiddenPages": [
       "appendix-teaching-guide"
     ],
@@ -157,14 +127,6 @@
       "figures"
     ],
     "pip": true,
-    "workflows": {
-      "deploy": {
-        "pre-build-command": null,
-        "build-command": "npm run check",
-        "post-build-command": "myst-tools pwa"
-      }
-    },
-    "cacheSlug": "modern-physics-lab",
     "figures": {
       "renderer": "3.11.2",
       "python": "3.14"
@@ -174,8 +136,7 @@
     "capabilities": [
       "audio"
     ],
-    "themeColor": "#7a3553",
-    "cacheSlug": "music-theory"
+    "themeColor": "#7a3553"
   },
   "opticsTextbook": {
     "capabilities": [
@@ -183,11 +144,7 @@
       "docx"
     ],
     "workflows": {
-      "ci": {
-        "run-tests": false
-      },
       "deploy": {
-        "build-command": "bash scripts/deploy-site.sh && myst-tools check-site",
         "setup-typst": true,
         "timeout-minutes": 45,
         "node-options": "--max-old-space-size=8192"
@@ -203,7 +160,8 @@
     ],
     "localPlugins": [
       "plugins/reader-navigation.mjs"
-    ]
+    ],
+    "cacheFromPath": true
   },
   "physicsOfMusic": {
     "capabilities": [
@@ -216,16 +174,6 @@
       "figures"
     ],
     "pip": true,
-    "workflows": {
-      "ci": {
-        "run-tests": false
-      },
-      "deploy": {
-        "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify",
-        "build-command": "node scripts/run-myst.mjs build --html --check-links && myst-tools pwa && myst-tools check-site"
-      }
-    },
-    "cacheSlug": "physics-of-music",
     "cacheVersion": "v2",
     "requiredAssets": [
       "animations/lib/animlib.js",
@@ -235,7 +183,6 @@
     "hiddenPages": [
       "appendix-teaching-guide"
     ],
-    "mystWrapper": "scripts/run-myst.mjs",
     "media": [
       "simulation",
       "animation",
@@ -260,19 +207,15 @@
     ]
   },
   "physicsOfWaves": {
-    "capabilities": [],
-    "cacheSlug": "physics-of-waves",
-    "stylesheet": "css/chapter-callouts.css"
+    "capabilities": []
   },
   "principlesOfMechanics": {
-    "capabilities": [],
-    "cacheSlug": "principles-of-mechanics"
+    "capabilities": []
   },
   "quantumComputingForTheQuantumCurious": {
     "capabilities": [
       "pdf"
-    ],
-    "cacheSlug": "quantum-computing-for-the-quantum-curious"
+    ]
   },
   "quantumMechanics": {
     "capabilities": [
@@ -283,16 +226,6 @@
       "figures"
     ],
     "pip": true,
-    "workflows": {
-      "ci": {
-        "run-tests": false
-      },
-      "deploy": {
-        "pre-build-command": "bash scripts/fetch-exports.sh && node scripts/export-metadata.mjs prepare && npm run verify",
-        "build-command": "myst build --html --check-links && myst-tools pwa && myst-tools check-site"
-      }
-    },
-    "cacheSlug": "quantum-mechanics",
     "cacheVersion": "v2",
     "requiredAssets": [
       "animations/lib/animlib.js",
@@ -323,28 +256,19 @@
       "deploy": {
         "install-hunspell": true
       }
-    },
-    "cacheSlug": "thermodynamics"
+    }
   },
   "understandingMusicTheory": {
     "capabilities": [
       "notation"
     ],
     "themeColor": "#7b3f52",
-    "workflows": {
-      "ci": {
-        "run-tests": false
-      }
-    },
-    "cacheSlug": "understanding-music-theory",
     "canary": true
   },
   "universityPhysicsIClassicalMechanics": {
-    "capabilities": [],
-    "cacheSlug": "university-physics-i-classical-mechanics"
+    "capabilities": []
   },
   "variationalPrinciples": {
-    "capabilities": [],
-    "cacheSlug": "variational-principles"
+    "capabilities": []
   }
 }

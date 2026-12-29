@@ -62,7 +62,7 @@ def plan(book, reference, result, base, profile):
         if name in (".nvmrc", ".node-version"):
             new[name] = (base["engines"]["node"].removeprefix(">=") + "\n").encode()
             continue
-        if name == (profile or {}).get("stylesheet", STYLE):
+        if name == STYLE:
             data = READING.read_bytes() + styles(profile or {}, old[name].partition(END_STYLE)[2].decode()).encode()
         elif name in assets(profile or {}):
             data = assets(profile)[name].read_bytes()

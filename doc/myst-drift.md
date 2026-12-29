@@ -233,9 +233,22 @@ local. A second preview should be empty. The lower-level
 
 ## Site coverage
 
+CI runs `npm run check`. It runs `verify`, builds strict HTML with link checks,
+runs any rendered assertions, installs the PWA and checks the site. Include
+`npm test` once in `verify` when a test suite exists. A test alias for
+`npm run check` must stay outside `verify` to avoid recursion.
+
+Pages runs `npm run deploy`, which runs `verify` and a strict build with the
+same offline and site checks. It leaves external links to pull request CI, so
+a slow or unavailable website cannot hold up publication. Books with
+an `exports` profile download them in the workflow's pre-build step, the only
+step with the Actions token. Export media books prepare metadata and build
+with link checks. Typst books build their print editions during deployment.
+Bindery derives fixed cache names from repository names. Keep
+`cacheFromPath` for existing URL-based workers to preserve cache identities.
+
 The [site schema](../config/myst/site-check.schema.json) validates each
-enabled book's `scripts/site-check.json`. Include a searchable page unless
-the profile uses `assetOnly` for a site checked through required assets.
+enabled book's `scripts/site-check.json`. Include at least one searchable page.
 Keep each profile's `hiddenPages` set to false in the search map.
 List each `requiredAssets` path in `required` and cover its stable URL
 through `staticDirs` or `staticFiles`. The build checks the actual files
@@ -350,8 +363,7 @@ Also run the books' own verification suites for specialized features.
 MyST ships one stylesheet per site. Each book starts its configured stylesheet
 with [reading.css](../packages/myst-tools/reading.css), including the end marker.
 Place local rules below the marker. Set `--book-accent` on `:root` to choose a
-book color. The default path is `css/custom.css`. A profile can set
-`stylesheet` to the existing plugin or book stylesheet instead.
+book color. Use `css/custom.css` in every book.
 
 To update the common rules, [release the package](#releasing-a-package-update).
 In each book the shared verifier compares the committed block with the
@@ -428,8 +440,7 @@ book. Capabilities describe detectable build commands and asset directories.
 A profile can specify a theme color and narrow exceptions with an exact
 expected command, a reason, an owner and an ISO `reviewAfter` date.
 The first day after that date the exception fails CI. Permanent behavior
-belongs in the profile. Use `execution` for notebooks, `mystWrapper` for a
-local launcher and `afterHtml` for ordered npm hooks. Keep the title, TOC,
+belongs in the profile. Use `execution` for notebooks and `afterHtml` for ordered npm hooks. Keep the title, TOC,
 license, custom directives and subject-specific assets in the book.
 Common configuration comes from the package through `myst.yml` extends.
 Compare detected capabilities with the actual

@@ -39,22 +39,23 @@ and both reusable workflow defaults.
 
 Each book calls Bindery for CI and Pages. The template supplies both callers.
 [Book profiles](../config/myst/profiles.json) declare the inputs that differ.
-CI runs `npm run check`. Set `run-tests` to false only if the verification
-chain already runs the tests or the test script is an alias for the check.
+CI runs `npm run check` and Pages runs `npm run deploy`. The CI caller sets
+`run-tests` to false because `verify` runs `npm test` once when a book has a suite.
 Deployment must retain verification, the book's HTML build and offline setup.
 Books with root `requirements*.txt` files include the shared pip update block
 in addition to the template's npm and GitHub Actions updates.
 
 ## Scripts
 
-These four names exist in every book. Command bodies match the template unless
+These five names exist in every book. Command bodies match the template unless
 `AGENTS.md` explains why not.
 
 - `start` — `myst start`
 - `build` — `myst build --html && myst-tools pwa` when the book has the PWA step
 - `verify` — run the [shared verifier](myst-drift.md#shared-verifier-and-offline-tools) and keep book-specific checks in the book.
-- `check` — `npm run verify && myst build --html --strict --check-links`
-The starter and books with `siteCheck` append ` && myst-tools check-site` to build and check. See [site checks and web photographs](myst-site-checks.md) for adoption and configuration.
+- `check` — `npm run verify && myst build --html --strict --check-links && myst-tools pwa`
+- `deploy` — `npm run verify && myst build --html --strict && myst-tools pwa`, except for [export books](myst-drift.md#site-coverage)
+The starter and books with `siteCheck` append ` && myst-tools check-site` to build, check and deploy. See [site checks and web photographs](myst-site-checks.md) for adoption and configuration.
 
 The [shared configuration](myst-drift.md#shared-configuration) keeps that check, and stops remote fetches from failing it. CI hosts
 often answer 403, 404, or 5xx to the checker when the page is fine in a
@@ -151,6 +152,5 @@ Use stable repository URLs for files that the site does not publish.
 Keep explicit print article lists independent of the website TOC.
 
 The `rendered` capability inserts `python3 scripts/verify_rendered.py`
-after HTML generation in both build and check. Set `checkPwa` explicitly
-for these profiles to indicate whether check also installs offline assets.
-Build always installs them. The shared site check runs last.
+after HTML generation in both build and check. Both then install the offline
+assets. The shared site check runs last.

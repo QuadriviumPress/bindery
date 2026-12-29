@@ -28,21 +28,23 @@
     "start",
     "build",
     "verify",
-    "check"
+    "check",
+    "deploy"
   ],
   "commands": {
     "start": "myst start",
     "build": "myst build --html && myst-tools pwa",
-    "check": "npm run verify && myst build --html --strict --check-links"
+    "check": "npm run verify && myst build --html --strict --check-links && myst-tools pwa",
+    "deploy": "npm run verify && myst build --html --strict && myst-tools pwa"
   },
   "themeColor": "#315c8c",
   "files": {
     ".github/workflows/ci.yml": {
-      "sha256": "43b93f2ba99fe5a12fd635e99faab149e6049ede3b52d945a7ee6c67efbe954e",
+      "sha256": "348bdaae3641a623918ab6eead45092aa106cdc7e1e515efcc5bc5ef0bf959ef",
       "ownership": "parameterized"
     },
     ".github/workflows/deploy.yml": {
-      "sha256": "15703f6f0290111db813e9478e0dbf7e53e06f0b741dd3a9515afb1085c5c99c",
+      "sha256": "4e34a8b99434ee3802e623242b5a1ff364e9ca1f9e1501a83ca2735da710364e",
       "ownership": "managed",
       "previous": [
         "6674fa9ac7b6e09a9009d71756e0a11293d274d39d91d42d73cd850525977d88"

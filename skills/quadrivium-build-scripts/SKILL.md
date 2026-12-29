@@ -49,7 +49,7 @@ permissions:
 `actions: read` is requested by the reusable workflow for prior export
 artifacts; a caller that restricts permissions must grant it even when its
 own book has no print editions. Deploy should run the book's verifier before
-publishing, commonly through `pre-build-command: npm run verify`. CI should
+publishing. MyST books do this in `npm run deploy`. CI should
 gate on `verify`/`check`, preserving each book's chosen checks.
 
 Both workflows set `BASE_URL=/<repo>` for the job, including verification.
@@ -86,16 +86,9 @@ Actions tokens are available through the `github.token` context; shell steps
 must explicitly receive them. Do not assume Actions automatically exports a
 `GITHUB_TOKEN` environment variable. Keep token values out of logs.
 
-## `run-myst.mjs`: optional compatibility launcher
+## Invoke MyST directly
 
-`physicsOfMusic` retains a launcher for an unreliable nested `npm --version`
-probe observed with MyST 1.10.1. It resolves npm's version from
-`npm_config_user_agent` or `packageManager`, installs a temporary version-probe
-shim, and invokes the local MyST executable. The current template and
-`modernPhysics` invoke MyST directly; the launcher is not a fleet requirement.
-
-Preserve it where the book documents that need. If the probe failure is
-reproduced in a new environment, borrow the current launcher and its tests
-from `physicsOfMusic` and cover all affected entry points, including export
-scripts. Do not add it merely to fix a missing local CLI on `PATH`; the
-reusable workflows already handle that case.
+Call the local `myst` executable in every script. Physics of Music once used
+a `run-myst.mjs` launcher to work around an npm version probe that failed with
+MyST 1.10.1. The pinned 1.15.0 builds without it. Do not add a launcher to fix
+a missing local CLI on `PATH`; the reusable workflows already handle that case.
