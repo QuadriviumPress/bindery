@@ -94,6 +94,13 @@
             "items": {"enum": ["pdf", "docx", "execution", "h5p", "notation", "audio", "animations", "rendered", "figures", "keyboard"]}
           },
           "figureExtras": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["scipy", "brotli"]}},
+          "visualSamples": {
+            "type": "object", "minProperties": 1, "additionalProperties": false,
+            "properties": {
+              "equation": {"$ref": "#/$defs/slug"}, "table": {"$ref": "#/$defs/slug"},
+              "caption": {"$ref": "#/$defs/slug"}, "activity": {"$ref": "#/$defs/slug"}
+            }
+          },
           "smokeChapter": {"type": "string", "pattern": "^chapters/[a-zA-Z0-9_-]+[.]md$"},
           "themeColor": {"$ref": "#/$defs/color"},
           "sourceFormat": {"enum": ["pdf-glyphs", "html-index", "libretexts"]},
@@ -119,6 +126,7 @@
     }
   },
   "$defs": {
+    "slug": {"type": "string", "pattern": "^[a-z0-9-]+$"},
     "map": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
     "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
     "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}

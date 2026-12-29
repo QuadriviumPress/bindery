@@ -399,6 +399,16 @@ everything after the end marker, and asks you to commit the result. CI makes
 the same update before building, so a Dependabot pull request deploys the new
 styles while that book is in an open migration. An edited block, missing marker or disconnected stylesheet fails.
 
+## Image descriptions and captions
+
+The audit lists three kinds of finding for an editor to read. They never fail a
+build, because only a person can judge the wording.
+
+- `image-weak-alt` and `figure-weak-alt`: the description is a placeholder such
+  as "Figure", ends in an ellipsis, or contains LaTeX or a link.
+- `figure-caption-fragment`: the caption starts in mid-sentence. An import
+  probably took it out of the paragraph.
+
 ## Browser regression checks
 
 The [weekly build workflow](../.github/workflows/fleet-health.yml) runs
@@ -430,6 +440,19 @@ and both template chapters in light and dark modes at 320, 390, 768 and
 1280 pixels. It checks page and element overflow, scrollable equations and
 tables, figure loading, captions and the reading palette. Screenshots cover
 the first 820 vertical pixels with dynamic frames, videos and canvases masked.
+
+It also photographs whole components wherever they fall on a page: a display
+equation, a table, a captioned figure and an exercise, at 320 and 1280 pixels
+in both themes. The sample is the longest example on the first chapter that has
+one. To choose another page, set `visualSamples` in the book's profile, for
+example `{"table": "ch-04-data"}`.
+
+Shared typography rules apply to every book. They check body line spacing,
+heading sizes that decrease with level, caption size, captions cut off by their
+box, and a visible focus outline. Accent colors, notation and widgets may vary.
+`scripts/tests/test-myst-typography.cjs` proves that each rule catches its fault
+and that a color change passes.
+
 Separate interaction checks follow a navigation link and a search result,
 toggle an available solution, operate a local animation and load a published
 H5P activity where present. A comment-only worker revision tests activation
@@ -438,19 +461,35 @@ chapter and the fallback for an unvisited URL.
 
 ### Reviewing visual changes
 
-The first successful run for a book seeds a GitHub Actions cache keyed by
-book, reference generation and browser lockfile hash. A cache miss (including
-eviction) creates a new reference and records that in the job summary.
-Compare runs in the same OS and browser environment. An RGB channel
-difference above 32 counts as a changed pixel. More than 2% changed pixels
-fails the comparison. Missing reference images also fail.
+A person approves the reference images for each book. They are stored as assets
+of Bindery's `myst-visual-references` release.
+[visual-references.json](../config/myst/visual-references.json) records each
+file's SHA-256 hash, source commit, browser version and approval date. The
+weekly run downloads the approved set and checks the hash before comparing.
 
-Download the `reader-BOOK` artifact on initial capture or failure. A visual
-failure includes the current screenshot, a `.before.png` reference and a
-`.diff.png` highlighting changes in pink. Artifacts are retained for 14 days.
-For intentional changes, review the images, delete only that book's
-`myst-visual-v2-BOOK-…` cache and rerun Fleet build health. A failed
-comparison never replaces an existing reference.
+A book without an approved set still runs every other check. The run warns, and
+uploads the images as an unreviewed candidate. It never approves its own images.
+
+An RGB channel difference above 32 counts as a changed pixel. More than 2%
+changed pixels fails the comparison, and so does a changed component size or a
+missing reference image. The `reader-BOOK` artifact holds the current image, a
+`.before.png` reference and, for pixel changes, a `.diff.png` with changes in
+pink. Artifacts are kept for 30 days.
+
+A browser upgrade can shift text slightly on every page. When the approved set
+came from another browser version, the run warns, skips the comparison and
+uploads a new candidate.
+
+To approve a first set or an intentional change:
+
+```bash
+scripts/visual-reference.sh approve BOOK RUN_ID
+```
+
+The command downloads the candidate from that Fleet build health run, asks you
+to look at the images, uploads them and updates the manifest. Commit the
+manifest to finish. Approve only images from Actions, because another operating
+system draws text differently.
 
 ## Maintain the contract
 

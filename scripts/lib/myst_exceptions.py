@@ -14,7 +14,7 @@ from .myst_shared import renderer_pins
 
 # Settings that describe what a book needs. Extend Bindery to support a new need.
 CONFIGURATION = {"capabilities", "figureExtras", "smokeChapter", "themeColor", "quizGenerator", "sourceFormat", "pythonSources", "spelling", "memory", "printBackend",
-                 "hiddenPages", "requiredAssets", "canary", "docxNavigation", "localStatic", "media", "exports"}
+                 "hiddenPages", "requiredAssets", "canary", "docxNavigation", "localStatic", "media", "exports", "visualSamples"}
 # Retired per-book overrides. Kept only to name them when they reappear.
 WORKAROUNDS = {"afterHtml", "localPlugins", "exceptions", "workflows"}
 STRICTER = {"--print", "--no-unused-images"}

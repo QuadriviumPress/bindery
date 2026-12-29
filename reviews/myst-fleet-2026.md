@@ -1,6 +1,6 @@
 # MyST textbook review ledger
 
-Started 2026-09-29. Scope: the 17 active `format: myst`, `isBook: true`
+Started 2026-09-29. Scope: the 21 active `format: myst`, `isBook: true`
 entries in `structure/repos.json`. The starter template and other book formats
 are excluded. Review every student-facing page in each book's `myst.yml` table
 of contents. This ledger tracks daily batches; individual findings and edits
@@ -14,7 +14,7 @@ is read-only. It reports missing or truncated alternative text and unlisted
 content candidates; a human must check context. Each book's `npm run verify`
 and `npm run check` remain the authoritative project checks.
 
-Initial inventory: 499 table-of-contents pages and approximately 2.05 million
+Initial inventory of 17 books: 499 table-of-contents pages and approximately 2.05 million
 raw Markdown words. The audit flagged 352 image descriptions for review,
 chiefly raw HTML images in `opticsTextbook` and `musicTheory`. No TOC paths were
 missing and no conventional content files were unlisted. Five books currently
@@ -26,7 +26,7 @@ content-driven rather than universal requirements.
 | `quantumComputingForTheQuantumCurious` | 11 | 11 | Editorial pass complete; local PDF export added; [book report](../../quantumComputingForTheQuantumCurious/reviews/editorial-review.md) |
 | `modernPhysicsLab` | 21 | 21 | Editorial pass complete; [book report](../../modernPhysicsLab/reviews/editorial-review.md) |
 | `musicTheory` | 126 | 0 | Pending; raw HTML image descriptions |
-| `opticsTextbook` | 32 | 25 | In progress; [book report](../../opticsTextbook/reviews/editorial-review.md) |
+| `opticsTextbook` | 33 | 33 | Editorial pass complete; [book report](../../opticsTextbook/reviews/editorial-review.md) |
 | `physicsOfWaves` | 17 | 0 | Pending |
 | `thermodynamics` | 25 | 0 | Pending |
 | `variationalPrinciples` | 25 | 0 | Pending |
@@ -40,6 +40,15 @@ content-driven rather than universal requirements.
 | `atomicPhysicsForEveryone` | 15 | 0 | Pending |
 | `modernPhysics` | 19 | 0 | Pending |
 | `understandingMusicTheory` | 48 | 0 | Pending |
+
+| `beginningStatistics` | 20 | 1 | In progress; Chapter 1 reviewed |
+| `introductoryChemistry` | 118 | 3 | In progress; Chapter 1 reviewed |
+| `generalChemistry` | 37 | 0 | Pending |
+| `generalOrganicBiologicalChemistry` | 28 | 0 | Pending |
+
+Counts for the earlier books exclude the `SOURCES.md` page that contract 2.2
+added to every table of contents, except in Optics, where it has been reviewed.
+The total is now 703 pages, of which 69 are reviewed.
 
 ## Daily batches
 
@@ -205,10 +214,24 @@ content-driven rather than universal requirements.
   Symbolic examples, the verifier, and strict site build pass. The
   reviewed counts are now 25 of 32 optics pages and 57 of 499 fleet pages.
 
+- **2026-12-29:** Added the four statistics and chemistry books, which had been
+  missed. Finished optics: Appendix C, Appendix D, notation, glossary, index,
+  downloads, author and sources pages. The [book report](../../opticsTextbook/reviews/editorial-review.md)
+  lists the corrections, several of them to formulas. Reviewed Chapter 1 of
+  Beginning Statistics (one answer that disagreed with its exercise) and of
+  Introductory Chemistry (the definition of a compound, the relation between
+  theories and laws, a thermometer freezing point, carbon dioxide figures, two
+  image descriptions and three small slips). Both books regenerate their
+  chapters, so the corrections are also recorded in their import scripts.
+  The fleet audit now finds LaTeX, links and placeholders inside image
+  descriptions, and captions that begin in mid-sentence. That exposed damaged
+  imports in 10 books, all repaired, chiefly about 57 broken sentences in
+  `physicsOfWaves` Chapters 11 to 14. Those pages still need a full review.
+
 ## Next batch
 
-Continue `opticsTextbook` with its appendices in TOC order, then prioritize the flagged
-image-description work in `musicTheory`. Assess a print handout export for
+Continue `beginningStatistics` and `introductoryChemistry` with Chapter 2, then
+review `physicsOfWaves`, whose repaired chapters need a full reading. Assess a print handout export for
 the now-reviewed `modernPhysicsLab` and plan how the quantum PDF will be
 published if a site download is desired. Update each reviewed-page count only
 after reading the complete page and checking its substantive edits.

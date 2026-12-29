@@ -61,6 +61,36 @@ would rewrite the source's pedagogy. That exception belongs in the book's
 `AGENTS.md` under **Presentation gap**, not in a one-off directive invented
 for a single chapter.
 
+## Learning activities
+
+Use the same name and form for the same activity in every chapter. The starter's
+second chapter shows all five.
+
+| Activity | Form in new chapters | Answers |
+| --- | --- | --- |
+| Objectives | `{note} Learning objectives` near the top | None |
+| Worked example | `{admonition} Worked example: topic` with question, solution and check | Always visible |
+| Practice | `{exercise}` with an `ex:` label | See below |
+| Solution | `{solution}` bound to that label | Dropdown |
+| Summary | `## Summary` with `{important} Key takeaways` | None |
+
+Leave out an activity that does not help the chapter. A lab, for example, does
+not need a summary.
+
+Converted books keep the names and numbers of their source. Treat these as
+equivalent, and do not rename them to match the table:
+
+| Activity | Also seen as |
+| --- | --- |
+| Objectives | Learning Objective, Goals, a lab's `## Objectives` |
+| Worked example | Example N, `{prf:example}`, Sample problem |
+| Practice | Problems, Exercises, Test Yourself, Pre-lab, Post-lab questions |
+| Solution | Answers, including one grouped dropdown per section |
+| Summary | Key Takeaways, Upshot, Big ideas |
+
+When a source answers only some questions, say so once per book. When a book
+gives no answers, do not add empty dropdowns.
+
 ## Predictions and comparisons
 
 Ask students to predict a specific outcome in a `{card}` with the class

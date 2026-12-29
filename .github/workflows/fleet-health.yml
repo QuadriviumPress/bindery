@@ -149,45 +149,49 @@ jobs:
           npm ci --ignore-scripts
           ./node_modules/.bin/playwright install --with-deps chromium --only-shell
 
-      - name: Restore visual reference
+      # Only a person approves a reference. A book without one still runs every
+      # other check and uploads its images as an unreviewed candidate.
+      - name: Restore approved visual reference
         id: reference
         if: matrix.book.format == 'myst'
-        uses: actions/cache/restore@v6
-        with:
-          path: qp-reference
-          key: myst-visual-v2-${{ matrix.book.name }}-${{ hashFiles('qp-browser/package-lock.json') }}
+        env:
+          BOOK: ${{ matrix.book.name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=0
+          bash qp-browser/scripts/visual-reference.sh restore "$BOOK" qp-reference || status=$?
+          if [[ "$status" == 0 ]]; then
+            echo "approved=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$status" == 3 ]]; then
+            echo "::warning::$BOOK has no approved visual reference."
+            echo "Unreviewed visual candidate for $BOOK: see the reader-$BOOK artifact" >> "$GITHUB_STEP_SUMMARY"
+          else
+            exit "$status"
+          fi
 
       - name: Check hydrated reader, screenshots and offline access
         if: matrix.book.format == 'myst'
+        id: browser
         timeout-minutes: 8
         env:
-          HIT: ${{ steps.reference.outputs.cache-hit }}
+          APPROVED: ${{ steps.reference.outputs.approved }}
           BOOK: ${{ matrix.book.name }}
         run: |
           args=()
-          if [[ "$HIT" == true ]]; then
-            args+=(--baseline qp-reference)
-          else
-            echo "Creating initial visual reference for $BOOK" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          if [[ "$APPROVED" == true ]]; then args+=(--baseline qp-reference); fi
+          mkdir -p qp-screens
+          git rev-parse HEAD > qp-screens/source.txt
+          node qp-browser/scripts/tests/test-myst-typography.cjs
           node qp-browser/scripts/test-myst-layout.cjs --book "$BOOK" --pages \
             --dir _build/html --output qp-screens "${args[@]}"
-          if [[ "$HIT" != true ]]; then cp -r qp-screens qp-reference; fi
-
-      - name: Save first passing screenshots
-        if: matrix.book.format == 'myst' && steps.reference.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: qp-reference
-          key: ${{ steps.reference.outputs.cache-primary-key }}
 
       - uses: actions/upload-artifact@v7
-        if: always() && matrix.book.format == 'myst' && (failure() || steps.reference.outputs.cache-hit != 'true')
+        if: always() && matrix.book.format == 'myst' && (failure() || steps.reference.outputs.approved != 'true' || steps.browser.outputs.outdated == 'true')
         with:
           name: reader-${{ matrix.book.name }}
           path: qp-screens
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 30
 
   external-links:
     needs: matrix

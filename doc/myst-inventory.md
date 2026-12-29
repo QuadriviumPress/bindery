@@ -33,17 +33,17 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 | Book | Objectives | Examples | Exercises | Solutions | Summaries | Solutions to review |
 |---|---:|---:|---:|---:|---:|---:|
-| opiniatedMystmdBookTemplate | — | — | 1 | 1 | — | 0 |
+| opiniatedMystmdBookTemplate | 1 | 1 | 1 | 1 | 1 | 0 |
 | atomicPhysicsForEveryone | 11 | 6 | 11 | 3 | 7 | 0 |
 | beginningStatistics | 11 | 11 | 11 | 11 | 11 | 0 |
 | dynamicsTextbook | 13 | 13 | 14 | 12 | 13 | 0 |
-| energyAndHumanAmbitions | — | 17 | 20 | — | — | 0 |
+| energyAndHumanAmbitions | — | 17 | 20 | — | 21 | 0 |
 | generalChemistry | 24 | 24 | 24 | 24 | 24 | 0 |
 | generalOrganicBiologicalChemistry | 20 | 18 | 21 | 20 | 20 | 0 |
 | introductoryChemistry | 84 | 82 | 99 | 99 | 84 | 0 |
 | modernClassicalMechanics | — | 10 | 8 | — | 3 | 0 |
 | modernPhysics | 14 | 14 | 14 | 14 | 14 | 0 |
-| modernPhysicsLab | 14 | — | 14 | 1 | — | 0 |
+| modernPhysicsLab | 14 | — | 15 | 1 | — | 0 |
 | musicTheory | — | 4 | 3 | — | 1 | 0 |
 | opticsTextbook | 1 | 9 | 17 | 6 | 12 | 0 |
 | physicsOfMusic | 15 | 15 | 15 | 15 | 15 | 0 |

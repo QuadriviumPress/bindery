@@ -1,14 +1,14 @@
 # Keeping MyST textbooks consistent
 
-Proposed 27 December 2026. Updated 28 December 2026.
+Proposed 27 December 2026. Updated 29 December 2026.
 
 | Section | Status |
 |---|---|
 | 1. Navigation | Done in contract 2.2 for all 21 books and the starter |
 | 2. Safe shared updates | Done. The 2.2 transition is closed and [tools releases](myst-drift.md#releasing-a-package-update) no longer block older books |
 | 3. Repeated build instructions | Done. The `rendered` capability generates the shared commands |
-| 4. Visual drift | Open |
-| 5. Learning activities | Open |
+| 4. Visual drift | Checks written and piloted locally. No reference is approved yet, so [approve one per book](myst-drift.md#reviewing-visual-changes) |
+| 5. Learning activities | Starter examples and naming rules done. [Pilot reviewed](#learning-activity-pilot), no book changes needed |
 
 The text below is the original proposal. Keep the [existing audit](myst-drift.md), template,
 shared package and book profiles as the sources of truth.
@@ -136,6 +136,21 @@ terminology, page purpose or a different teaching approach.
 answer where provided, worked steps remain visible, and lab instructions
 remain usable without adding artificial chapter sections. Review rendered
 HTML and any affected exports before extending the pattern.
+
+### Learning-activity pilot
+
+Reviewed 29 December 2026 against the
+[presentation skill](../skills/quadrivium-myst-presentation/SKILL.md#learning-activities).
+
+| Page | Objectives | Worked examples | Practice and answers | Summary |
+|---|---|---|---|---|
+| Beginning Statistics, chapter 1 | Learning Objective callout per section | Example 1 and 2 headings, steps visible | Exercises, with one Answers dropdown per section. The source answers odd numbers only | Key Takeaways |
+| Energy and Human Ambitions, chapter 5 | None in the source | `{prf:example}`, steps visible | Numbered Problems, no answers in the source | Upshot |
+| Modern Physics Lab, experiment 3 | Objectives heading | None, as expected for a lab | Pre-lab and post-lab exercises. Answers are in the instructor notes | None needed |
+
+Every difference comes from the source or from the kind of page, so none of the
+three needs a prose change. The audit now also recognizes Upshot, pre-lab and
+post-lab. It still reports inconsistencies as advice only.
 
 ## Keeping the gains
 

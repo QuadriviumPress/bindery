@@ -75,7 +75,7 @@ chapters omit the web shortcuts. Optics uses a separate `no-docx` tag and
 a project transform for its `--docx` build because the Word renderer ignores
 `no-pdf`.
 
-Modern Classical Mechanics still reports LaTeX errors at 26 linked video
-thumbnails. An export of the unmodified revision reproduced the same failures
-in the same files. A structurally readable PDF does not establish that these
-links rendered correctly.
+Modern Classical Mechanics reported LaTeX errors at 26 linked video thumbnails
+until 29 December 2026. MyST puts a paragraph break inside the link text, which
+LaTeX rejects. The book's PDF template now removes it. The export has no LaTeX
+errors, and all 26 thumbnails link to their videos.

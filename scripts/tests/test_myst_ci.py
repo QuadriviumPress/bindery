@@ -1,4 +1,5 @@
 """Exercise the CI catalog filters without network access or sibling repositories."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -97,3 +98,60 @@ class MystCiTests(unittest.TestCase):
         self.assertLess(next(i for i, s in enumerate(steps) if s.get("name") == "Build"), steps.index(browser))
         self.assertIn("--pages", browser["run"])
         self.assertIn("--baseline", browser["run"])
+        # A run must never approve its own screenshots.
+        self.assertFalse([s for s in steps if "actions/cache" in s.get("uses", "")])
+
+    def test_visual_reference_restore(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "set.tar.gz").write_bytes(subprocess.run(
+                ["tar", "-czf", "-", "-C", str(HOME / "config/myst"), "baseline.json"],
+                check=True, capture_output=True).stdout)
+            digest = hashlib.sha256((tmp / "set.tar.gz").read_bytes()).hexdigest()
+            gh = tmp / "gh"
+            gh.write_text(f'#!/bin/bash\ncp {tmp}/set.tar.gz "${{@: -1}}"\n')
+            gh.chmod(0o755)
+            manifest = tmp / "manifest.json"
+            for books, book, code in [({}, "one", 3),
+                                      ({"one": {"file": "set.tar.gz", "sha256": digest}}, "one", 0),
+                                      ({"one": {"file": "set.tar.gz", "sha256": "0" * 64}}, "one", 1)]:
+                manifest.write_text(json.dumps({"release": "refs", "books": books}))
+                done = subprocess.run(["bash", str(HOME / "scripts/visual-reference.sh"), "restore", book, str(tmp / "out")],
+                                      env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "VISUAL_MANIFEST": str(manifest)},
+                                      capture_output=True, text=True)
+                self.assertEqual(done.returncode, code, done.stderr)
+            self.assertTrue((tmp / "out/baseline.json").exists())
+
+    def test_visual_reference_approve(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "run/one").mkdir(parents=True)
+            (tmp / "run/one/page.png").write_text("image")
+            (tmp / "run/environment.json").write_text('{"browser": "1.0"}')
+            (tmp / "run/source.txt").write_text("abc\n")
+            (tmp / "store").mkdir()
+            gh = tmp / "gh"
+            gh.write_text(f"""#!/bin/bash
+case "$1 $2" in
+  "run download") mkdir -p "${{@: -1}}"; cp -r {tmp}/run/. "${{@: -1}}" ;;
+  "release upload") cp "$4" {tmp}/store/ ;;
+  "release download") cp {tmp}/store/* "${{@: -1}}" ;;
+esac
+""")
+            gh.chmod(0o755)
+            manifest = tmp / "manifest.json"
+            manifest.write_text('{"release": "refs", "books": {}}')
+
+            def call(*args, answer=""):
+                return subprocess.run(["bash", str(HOME / "scripts/visual-reference.sh"), *args], input=answer,
+                                      env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "TMPDIR": str(tmp),
+                                           "VISUAL_MANIFEST": str(manifest)},
+                                      capture_output=True, text=True)
+
+            self.assertEqual(call("approve", "one", "7", answer="no\n").returncode, 1)
+            self.assertEqual(json.loads(manifest.read_text())["books"], {})
+            done = call("approve", "one", "7", answer="one\n")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(json.loads(manifest.read_text())["books"]["one"]["browser"], "1.0")
+            self.assertEqual(call("restore", "one", str(tmp / "out")).returncode, 0)
+            self.assertTrue((tmp / "out/one/page.png").exists())

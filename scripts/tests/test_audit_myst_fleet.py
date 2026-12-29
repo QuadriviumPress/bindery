@@ -97,6 +97,37 @@ $\text{solution}$
             report = AUDIT.inspect_page(page, root)
         self.assertEqual([entry["line"] for entry in report["findings"]], [2, 5, 8, 11])
 
+    def test_inline_placeholders_and_raw_markup_need_review(self):
+        for alt in ("Figure", "Plot of $\\theta_{1}$", "Forces in [Figure 3.3](#fig-3-3)", "Mode A^{1}"):
+            self.assertTrue(AUDIT.weak_alt(alt), alt)
+        for alt in ("Two blocks joined by a spring", "Items cost $2 or $3 each", "Angle θ₁ versus θ"):
+            self.assertFalse(AUDIT.weak_alt(alt), alt)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page = root / "index.md"
+            page.write_text("Text\n\n![Figure](a.png)\n")
+            self.assertEqual(AUDIT.inspect_page(page, root)["findings"],
+                             [{"line": 3, "kind": "image-weak-alt"}])
+
+    def test_captions_split_from_a_sentence_need_review(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page = root / "index.md"
+            page.write_text(""":::{figure} a.png
+:label: fig-1
+:alt: A thin lens
+
+outgoing rays diverge is called a virtual image.
+:::
+:::{figure} b.png
+:alt: A thick lens
+
+A lens with two curved sides.
+:::
+""")
+            self.assertEqual(AUDIT.inspect_page(page, root)["findings"],
+                             [{"line": 1, "kind": "figure-caption-fragment"}])
+
     def test_code_samples_do_not_create_blocking_findings(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

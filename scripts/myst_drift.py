@@ -21,7 +21,8 @@ from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, derive, render
 
 HOME = Path(__file__).resolve().parents[1]
 CONFIG = HOME / "config/myst"
-inspect_book = runpy.run_path(str(HOME / "scripts/audit-myst-fleet.py"))["inspect_book"]
+_inventory = runpy.run_path(str(HOME / "scripts/audit-myst-fleet.py"))
+inspect_book, REVIEW_KINDS = _inventory["inspect_book"], _inventory["REVIEW_KINDS"]
 DEPLOY = ".github/workflows/deploy.yml"
 
 
@@ -407,7 +408,7 @@ def ci_report(results, version):
         review = list(row["review"])
         editorial = row.get("editorial", {})
         for issue in editorial.get("findings", []):
-            messages = review if issue["kind"] == "figure-weak-alt" else blocking
+            messages = review if issue["kind"] in REVIEW_KINDS else blocking
             messages.append(f"{issue['path']}:{issue['line']} {issue['kind']}")
         for solution in editorial.get("solution_review", []):
             location = f"{solution['path']}:{solution['line']}"

@@ -25,15 +25,28 @@ PLACEHOLDER = re.compile(
     r"image|figure|image of the figure|chapter opening illustration|"
     r"illustration from the original text|figure [\d.]+ from the source textbook", re.I
 )
+# Alternative text is read aloud as plain text, so links and LaTeX survive as noise.
+RAW_MARKUP = re.compile(r"\]\(#|\\[A-Za-z]{2,}|[_^]\{|\$[^$]*[\\_^][^$]*\$|\$\S{1,40}\$")
+# Findings for an editor. Everything else fails the drift check.
+REVIEW_KINDS = {"figure-weak-alt", "image-weak-alt", "figure-caption-fragment"}
 # Count pages with recognizable structures. A page can use several formats.
 ELEMENTS = {
     "objectives": r"(?:learning )?(?:objectives?|goals?)$",
     "examples": r"(?:worked |sample )?examples?\b|sample problem\b",
-    "exercises": r"(?:(?:practice|conceptual|review|skill building|concept review) )?(?:problems?|exercises?)\b",
+    "exercises": r"(?:(?:practice|conceptual|review|skill building|concept review) )?(?:problems?|exercises?)\b|(?:pre|post)-?lab\b",
     "solutions": r"(?:solutions?|answers?)\b",
-    "summaries": r"(?:(?:chapter |executive )?summary|key takeaways?|in summary|big ideas)\b",
+    "summaries": r"(?:(?:chapter |executive )?summary|key takeaways?|in summary|big ideas|upshot)\b",
 }
 DIRECTIVE_ELEMENTS = {"exercise": "exercises", "solution": "solutions", "prf:example": "examples"}
+
+
+def weak_alt(alt: str) -> bool:
+    return alt.endswith(("...", "…")) or bool(PLACEHOLDER.fullmatch(alt) or RAW_MARKUP.search(alt))
+
+
+def caption_fragment(caption: str) -> bool:
+    """A caption that starts in mid-sentence was probably split from the prose by an import."""
+    return bool(re.match(r"(?!e\.g\.|i\.e\.|pH\b|p[- ])[a-z]{2,}\b", caption)) and len(caption.split()) > 4
 
 
 def named_element(line: str, directive: re.Match | None) -> str | None:
@@ -120,15 +133,22 @@ def inspect_page(path: Path, root: Path) -> dict:
         elif line.strip() == figure_fence:
             if not figure_alt:
                 findings.append({"line": figure_line, "kind": "figure-missing-alt"})
+            caption = next((text.strip() for text in lines[figure_line:number - 1]
+                            if text.strip() and not re.match(r"^\s*:[\w-]+:", text)), "")
+            if caption_fragment(caption):
+                findings.append({"line": figure_line, "kind": "figure-caption-fragment"})
             in_figure = False
         elif match := re.match(r"^\s*:alt:\s*(\S.*)", line):
             figure_alt = True
             alt = match.group(1).strip()
-            if alt.endswith(("...", "…")) or PLACEHOLDER.fullmatch(alt):
+            if weak_alt(alt):
                 findings.append({"line": number, "kind": "figure-weak-alt"})
         for match in MARKDOWN_IMAGE.finditer(line):
-            if not match.group(1).strip():
+            alt = match.group(1).strip()
+            if not alt:
                 findings.append({"line": number, "kind": "image-missing-alt"})
+            elif weak_alt(alt):
+                findings.append({"line": number, "kind": "image-weak-alt"})
         for match in HTML_IMAGE.finditer(line):
             if not re.search(r"\balt\s*=", match.group(0), re.IGNORECASE):
                 findings.append({"line": number, "kind": "html-image-missing-alt"})

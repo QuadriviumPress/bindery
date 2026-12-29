@@ -18,9 +18,16 @@ const math = path.dirname(require.resolve('katex'));
 const themeCSS = path.join(__dirname, 'fixtures/katex-0.15.2/katex.min.css');
 const read = file => fs.readFileSync(file, 'utf8');
 const failures = [];
+// Components to photograph wherever they fall on a page. The first page that has one is the sample.
+const COMPONENTS = {
+  equation: { marker: /class="[^"]*katex-display/, selector: '.math-display, :has(> .katex-display)' },
+  table: { marker: /<table/, selector: 'table' },
+  caption: { marker: /<figcaption/, selector: 'figure:has(figcaption)' },
+  activity: { marker: /class="[^"]*myst-exercise/, selector: '.myst-exercise' }
+};
 
 function samples(dir, name) {
-  const pages = [], embeds = {};
+  const pages = [], embeds = {}, components = {};
   let solution;
   for (const slug of fs.readdirSync(dir).sort()) {
     const file = path.join(dir, slug, 'index.html');
@@ -29,6 +36,9 @@ function samples(dir, name) {
     if (!html.includes('<article')) continue;
     pages.push(slug);
     if (/<details[^>]*myst-exercise/.test(html)) solution ??= slug;
+    for (const [kind, { marker }] of Object.entries(COMPONENTS)) {
+      if (/^(ch-|exp-)/.test(slug) && marker.test(html)) components[kind] ??= slug;
+    }
     for (const [, src, type] of html.matchAll(/<iframe[^>]*src="([^"]*?\/(animations|h5p)\/[^"]+)"/g)) {
       if (!src.startsWith('http')) embeds[type] ??= { slug, src };
     }
@@ -40,20 +50,27 @@ function samples(dir, name) {
   const chapters = pages.filter(slug => /^(ch-|exp-)/.test(slug));
   assert(pages.length, 'No built articles');
   if (name === template) assert(solution, 'Missing example solution');
-  return { pages: name === template ? chapters : [chapters[0] || pages[0]], solution, embeds };
+  for (const [kind, slug] of Object.entries(profiles[name]?.visualSamples ?? {})) {
+    assert(pages.includes(slug), 'Unknown visual sample ' + slug);
+    components[kind] = slug;
+  }
+  return { pages: name === template ? chapters : [chapters[0] || pages[0]], solution, embeds, components };
 }
 
-async function snapshot(page, key) {
+async function snapshot(page, key, target = page) {
   if (!opts.output) return;
   const file = path.join(opts.output, key + '.png');
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const image = await page.screenshot({ path: file, animations: 'disabled', caret: 'hide',
+  const image = await target.screenshot({ path: file, animations: 'disabled', caret: 'hide',
     mask: [page.locator('iframe:visible, video:visible, canvas:visible')] });
   if (!opts.baseline) return;
   const expected = path.join(opts.baseline, key + '.png');
   if (!fs.existsSync(expected)) return failures.push('Missing baseline ' + key);
   const a = PNG.sync.read(fs.readFileSync(expected)), b = PNG.sync.read(image);
-  assert(a.width === b.width && a.height === b.height, key + ' dimensions changed');
+  if (a.width !== b.width || a.height !== b.height) {
+    fs.copyFileSync(expected, file + '.before.png');
+    return failures.push(key + ': size changed from ' + a.width + 'x' + a.height + ' to ' + b.width + 'x' + b.height);
+  }
   let changed = 0;
   for (let i = 0; i < b.data.length; i += 4) {
     if ([0, 1, 2].some(c => Math.abs(a.data[i+c] - b.data[i+c]) > 32)) {
@@ -98,6 +115,12 @@ async function settle(page) {
   });
 }
 
+async function setTheme(page, theme) {
+  if (await page.locator('html.' + theme).count()) return;
+  await page.locator('.myst-theme-button:visible').first().click();
+  await page.locator('html.' + theme).waitFor();
+}
+
 async function layout(page, name, slug) {
   await page.evaluate(async () => {
     const images = [...document.querySelectorAll('article figure img')].filter(img => new URL(img.src).origin === location.origin);
@@ -109,10 +132,7 @@ async function layout(page, name, slug) {
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 820 });
     for (const theme of ['light', 'dark']) {
-      if (!await page.locator('html.' + theme).count()) {
-        await page.locator('.myst-theme-button:visible').first().click();
-        await page.locator('html.' + theme).waitFor();
-      }
+      await setTheme(page, theme);
       await settle(page);
       const issues = await page.evaluate(async theme => {
         await document.fonts.ready;
@@ -122,6 +142,7 @@ async function layout(page, name, slug) {
         if (!style.getPropertyValue('--qp-accent') || parseFloat(style.fontSize) < 16) issues.push('reading style');
         if (style.getPropertyValue('--qp-caption').trim() !== (theme === 'dark' ? '#c3cedb' : '#48586b')) issues.push('caption palette');
         if (document.documentElement.scrollWidth > innerWidth) issues.push('page overflow');
+        issues.push(...window.qpTypography(article));
         const equation = article.querySelector('.katex-display');
         if (equation && getComputedStyle(equation).display !== 'block') issues.push('KaTeX stylesheet unavailable');
         for (const el of article.querySelectorAll('.math-display, :has(> .katex-display), table, figure, figcaption, figure img')) {
@@ -139,6 +160,80 @@ async function layout(page, name, slug) {
       if (issues.length) failures.push(key + ': ' + issues.join(', '));
       await snapshot(page, key);
     }
+  }
+}
+
+// Shared typography rules. Accent colors, notation and widgets are free to vary.
+function typography(article) {
+  const issues = [], size = el => parseFloat(getComputedStyle(el).fontSize);
+  const body = size(article);
+  const paragraph = [...article.querySelectorAll(':scope > p')].find(p => p.textContent.trim().length > 80);
+  if (paragraph) {
+    const ratio = parseFloat(getComputedStyle(paragraph).lineHeight) / size(paragraph);
+    if (ratio < 1.5 || ratio > 1.9) issues.push('body line spacing ' + ratio.toFixed(2));
+  }
+  const levels = ['h1', 'h2', 'h3', 'h4'].map(tag => [...article.querySelectorAll(tag)].find(h => h.getBoundingClientRect().width))
+    .filter(Boolean).map(h => [h.tagName, size(h)]);
+  for (let i = 1; i < levels.length; i++) {
+    if (levels[i][1] > levels[i - 1][1] + 0.5) issues.push(levels[i][0] + ' is larger than ' + levels[i - 1][0]);
+  }
+  for (const caption of article.querySelectorAll('figcaption')) {
+    const text = caption.textContent.trim();
+    if (text && size(caption) < Math.min(14, body)) issues.push('small caption ' + text.slice(0, 35));
+    if (caption.scrollHeight > caption.clientHeight + 2 && getComputedStyle(caption).overflowY !== 'visible') {
+      issues.push('clipped caption ' + text.slice(0, 35));
+    }
+  }
+  return issues;
+}
+
+// Compare whole components below the first screen, where viewport images cannot reach.
+async function components(page, url, name, samples) {
+  for (const [kind, slug] of Object.entries(samples)) {
+    await open(page, url + slug);
+    await settle(page); // Hydration can replace elements and ignore early clicks.
+    // The longest example shows the most: scrolling, wrapping and breaks. Select it with the
+    // browser's own engine, because Playwright's :has() takes minutes on a long chapter.
+    const found = await page.evaluate(selector => {
+      const fits = [...document.querySelector('article.content').querySelectorAll(selector)].filter(el => {
+        const box = el.getBoundingClientRect();
+        // Content in a closed dropdown still reports a size.
+        return el.checkVisibility({ visibilityProperty: true }) && box.width > 40 && box.height > 8 && box.height < 1600;
+      });
+      if (!fits.length) return false;
+      fits.reduce((a, b) => b.textContent.length > a.textContent.length ? b : a).dataset.qpSample = '';
+      return true;
+    }, COMPONENTS[kind].selector);
+    if (!found) { console.log('No visible', kind, 'on', slug); continue; }
+    const target = page.locator('[data-qp-sample]');
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 820 });
+      for (const theme of ['light', 'dark']) {
+        await setTheme(page, theme);
+        await target.scrollIntoViewIfNeeded();
+        await target.locator('img').evaluateAll(images => Promise.all(images.map(img => {
+          img.loading = 'eager';
+          return img.decode().catch(() => {});
+        })));
+        await settle(page);
+        await snapshot(page, [name, kind, slug, width, theme].join('-').replace(name + '-', name + '/'), target);
+      }
+    }
+  }
+}
+
+// A link reached by keyboard must have a visible outline in both themes.
+async function focusRing(page, url, slug) {
+  await open(page, url + slug);
+  await settle(page);
+  const link = page.locator('article.content').first().locator('p a[href]:visible').first();
+  if (!await link.count()) return;
+  for (const theme of ['light', 'dark']) {
+    await setTheme(page, theme);
+    await page.keyboard.press('Tab');
+    await link.focus();
+    const [style, width] = await link.evaluate(el => [getComputedStyle(el).outlineStyle, parseFloat(getComputedStyle(el).outlineWidth)]);
+    if (style === 'none' || width < 2) failures.push(slug + ': link has no visible focus outline in ' + theme + ' mode');
   }
 }
 
@@ -251,6 +346,7 @@ async function check(browser, name) {
   const context = await browser.newContext({ reducedMotion: 'reduce', colorScheme: 'light' });
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
+  await page.addInitScript('window.qpTypography = ' + typography);
   try {
     await context.route('https://**/*', route => {
       const asset = new URL(route.request().url()).pathname.match(/^\/npm\/katex@0\.15\.2\/dist\/(katex\.min\.css|fonts\/[-a-zA-Z0-9_.]+)$/);
@@ -260,6 +356,8 @@ async function check(browser, name) {
       await open(page, server.url + slug);
       await layout(page, name, slug);
     }
+    await components(page, server.url, name, sample.components);
+    await focusRing(page, server.url, sample.pages[0]);
     await readerHeader(page, server.url, sample.pages[0]);
     await navigationAndSearch(page, dir, server.url);
     await interactions(page, server.url, sample, profiles[name] || {capabilities: []});
@@ -274,7 +372,7 @@ async function check(browser, name) {
   }
 }
 
-(async () => {
+if (require.main === module) (async () => {
   const books = [template, ...Object.keys(profiles)];
   assert(!opts.dir || opts.book, '--dir requires --book');
   if (opts.book) assert(books.includes(opts.book), 'Unknown MyST book');
@@ -285,6 +383,19 @@ async function check(browser, name) {
   assert.equal(hash.digest('hex'), 'e64398a58bcd00bdfdd37e9faceff293923352e7e74e00a98fdaae7de79e5fac',
     'KaTeX fonts differ from the MyST theme fixture');
   const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+  if (opts.output) {
+    fs.mkdirSync(opts.output, { recursive: true });
+    fs.writeFileSync(path.join(opts.output, 'environment.json'),
+      JSON.stringify({ browser: browser.version(), platform: process.platform }) + '\n');
+  }
+  // A new browser can move text by a pixel everywhere. That is not drift in the book.
+  const made = opts.baseline && path.join(opts.baseline, 'environment.json');
+  if (made && fs.existsSync(made) && JSON.parse(read(made)).browser !== browser.version()) {
+    console.log('::warning::The approved images were made with browser ' + JSON.parse(read(made)).browser +
+      ', and this is ' + browser.version() + '. Images were not compared. Approve a new set.');
+    opts.baseline = undefined;
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'outdated=true\n');
+  }
   try {
     for (const name of opts.book ? [opts.book] : books) {
       try { await check(browser, name); }
@@ -293,3 +404,4 @@ async function check(browser, name) {
   } finally { await browser.close(); }
   if (failures.length) throw Error(failures.join('\n'));
 })().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { typography, samples, COMPONENTS };
