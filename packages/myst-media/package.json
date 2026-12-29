@@ -16,7 +16,7 @@
   "bin": { "myst-prepare-h5p": "prepare-h5p.mjs" },
   "peerDependencies": { "fflate": "^0.8.4" },
   "files": [
-    "*.mjs"
+    "*.mjs", "styles", "h5p"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs"

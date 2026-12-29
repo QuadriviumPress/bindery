@@ -245,9 +245,9 @@ function directorySize( root ) {
  * standard .h5p packages. Libraries are selected from dependency metadata,
  * while documentation and development-only files stay in the authoring tree.
  */
-export function buildH5p( { source, output, logger = console } ) {
-  for ( const required of [ 'embed.html', 'overrides.css', 'player' ] ) {
-    if ( !fs.existsSync( path.join( source, required ) ) ) throw new Error( `${source}: missing ${required}` );
+export function buildH5p( { source, output, runtime = source, player = path.join( runtime, 'player' ), logger = console } ) {
+  for ( const required of [ 'embed.html', 'overrides.css' ] ) {
+    if ( !fs.existsSync( path.join( runtime, required ) ) ) throw new Error( `${source}: missing ${required}` );
   }
 
   const packagesRoot = path.join( source, 'packages' );
@@ -275,9 +275,9 @@ export function buildH5p( { source, output, logger = console } ) {
   try {
     fs.mkdirSync( stage, { recursive: true } );
     for ( const name of [ 'embed.html', 'overrides.css' ] ) {
-      fs.copyFileSync( path.join( source, name ), path.join( stage, name ) );
+      fs.copyFileSync( path.join( runtime, name ), path.join( stage, name ) );
     }
-    copyDirectory( path.join( source, 'player' ), path.join( stage, 'player' ), relative => !relative.endsWith( '.d.ts' ) );
+    copyDirectory( player, path.join( stage, 'player' ), relative => !relative.endsWith( '.d.ts' ) );
 
     for ( const item of content ) {
       const destination = path.join( stage, 'content', item.id );
@@ -317,7 +317,9 @@ export function buildH5p( { source, output, logger = console } ) {
 
 function main() {
   const root = process.cwd();
+  const dist = path.join( root, 'node_modules/h5p-standalone/dist' );
   buildH5p( {
+    ...( fs.existsSync( dist ) ? { runtime: path.join( import.meta.dirname, 'h5p' ), player: dist } : {} ),
     source: path.join( root, 'h5p' ),
     output: path.join( root, '.generated', 'h5p' )
   } );

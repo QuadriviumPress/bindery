@@ -19,6 +19,7 @@
     "mystmd": "1.15.0",
     "sharp": "0.35.6",
     "yaml": "2.9.1",
+    "h5p-standalone": "3.8.2",
     "fflate": "0.8.4",
     "jsdom": "31.3.0",
     "vexflow": "5.12.0"

@@ -1,0 +1,23 @@
+/*
+ * H5P activities do not share one useful aspect ratio. Use a generous default
+ * viewport rather than the theme's video-style percentage-padding trick; a
+ * content type that needs more room can opt into a taller custom class.
+ */
+.h5p-frame > div {
+  height: 30rem;
+  padding-bottom: 0 !important;
+}
+
+.h5p-frame iframe {
+  height: 30rem;
+}
+
+/* The static fallback exists for PDF, DOCX, Markdown, and print. */
+.h5p-fallback {
+  display: none;
+}
+
+@media print {
+  .h5p-frame { display: none; }
+  .h5p-fallback { display: block; }
+}

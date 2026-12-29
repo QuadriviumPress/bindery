@@ -1,0 +1,30 @@
+/* The poster exists for PDF, DOCX, Markdown, and print. */
+.video-placeholder {
+  display: none;
+}
+
+.video-aspect-16x9 > div {
+  padding-bottom: 56.25% !important;
+}
+
+.video-aspect-4x3 > div {
+  padding-bottom: 75% !important;
+}
+
+.video-link {
+  font-size: 0.9em;
+}
+
+.video-link a {
+  font-weight: 600;
+}
+
+@media print {
+  .video-frame { display: none; }
+  .video-placeholder {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+  }
+}

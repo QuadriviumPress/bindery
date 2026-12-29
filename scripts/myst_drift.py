@@ -10,6 +10,7 @@ import subprocess
 import jsonschema
 import yaml
 
+from lib.myst_media import assets, styles
 from lib.myst_shared import BLOCKS, adapter_errors, render_block
 from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors, transition_review
 from lib.myst_package import MEDIA, MEDIA_VERSION, PACKAGE, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
@@ -242,6 +243,11 @@ def audit(book, base, profile, reference):
 
     style = profile.get("stylesheet", STYLE)
     compare("myst.yml", "site.options.style", site.get("options", {}).get("style"), style)
+    for name, source in assets(profile).items():
+        data = (book / name).read_bytes()
+        if data != source.read_bytes():
+            changes.append(name)
+            files[name] = dict(status="migration", sha256=sha(data), expected=sha(source.read_bytes()))
     for path, spec in base["files"].items():
         if path == STYLE:
             original = (book / style).read_bytes()
@@ -261,6 +267,16 @@ def audit(book, base, profile, reference):
                 else:
                     errors.append(f"{style} contains unrecognized shared reading styles")
                     status = "error"
+            if profile.get("media"):
+                try:
+                    updated = styles(profile, local.decode()).encode()
+                    if updated != local:
+                        local = updated
+                        status = "migration"
+                        if style not in changes:
+                            changes.append(style)
+                except ValueError as exc:
+                    errors.append(str(exc))
             files[style] = dict(status=status, sha256=sha(original), expected=sha(READING.read_bytes() + local),
                                 shared=sha(prefix + marker))
             continue
@@ -307,6 +323,9 @@ def audit(book, base, profile, reference):
             errors.append(f"{path} missing {caller}")
     # Shared plugins and the print workflow must not drift back into local copies.
     media = profile.get("media", [])
+    if "h5p" in media:
+        compare("package.json", "player", dev.get("h5p-standalone"), base["pins"]["h5p-standalone"])
+        compare("package.json", "preh5p:prepare", scripts.get("preh5p:prepare"), 'node -e "const fs = require(\'node:fs\'); fs.rmSync(\'h5p/player\', {recursive:true, force:true}); fs.cpSync(\'node_modules/h5p-standalone/dist\', \'h5p/player\', {recursive:true})"')
     local = profile.get("localPlugins", [])
     expected = [f"node_modules/{MEDIA}/{name}.mjs" for name in media if name != "export"]
     expected.extend(local)

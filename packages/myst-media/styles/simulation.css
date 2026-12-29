@@ -1,0 +1,41 @@
+/* The static fallback exists for PDF, DOCX, Markdown, and print. */
+.simulation-placeholder {
+  display: none;
+}
+
+/*
+ * The MyST theme wraps every iframe in a div carrying an inline
+ * `padding-bottom: 60%`, which is the aspect ratio. 60% matches the
+ * SceneryStack 1024x618 frame almost exactly, so only other ratios need a rule
+ * here -- and each one has to win against an inline style.
+ */
+.simulation-aspect-768x504 > div {  /* PhET */
+  padding-bottom: 65.63% !important;
+}
+
+.simulation-aspect-16x9 > div {
+  padding-bottom: 56.25% !important;
+}
+
+.simulation-aspect-4x3 > div {
+  padding-bottom: 75% !important;
+}
+
+.simulation-aspect-1x1 > div {
+  padding-bottom: 100% !important;
+}
+
+/* The caption line that links to the live simulation. */
+.simulation-link {
+  font-size: 0.9em;
+}
+
+@media print {
+  .simulation-frame { display: none; }
+  .simulation-placeholder {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+  }
+}

@@ -1,0 +1,27 @@
+/* The static fallback exists for PDF, DOCX, Markdown, and print. */
+.animation-placeholder {
+  display: none;
+}
+
+/* The default {animation} aspect ratio: a single wide plot panel. */
+.animation-aspect-2x1 > div {
+  padding-bottom: 50% !important;
+}
+
+.animation-aspect-1x1 > div {
+  padding-bottom: 100% !important;
+}
+
+.animation-aspect-4x3 > div {
+  padding-bottom: 75% !important;
+}
+
+@media print {
+  .animation-frame { display: none; }
+  .animation-placeholder {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+  }
+}
