@@ -44,6 +44,15 @@ def requirements(book, profile, pkg):
     errors = []
     dev = pkg.get("devDependencies", {})
     scripts = pkg["scripts"]
+    # A valid older lock may still lack the backend selected by this book.
+    typst = profile.get("workflows", {}).get("deploy", {}).get("setup-typst")
+    notebook = "execution" in profile["capabilities"] and "exports" in profile
+    for needed, package, minimum in (
+        (typst or notebook, PACKAGE, "2.9.0"),
+        ("audio" in profile.get("media", []), MEDIA, "1.4.0"),
+    ):
+        if needed and tuple(map(int, dev.get(package, "0").split("."))) < tuple(map(int, minimum.split("."))):
+            errors.append(f"Selected backend requires {package} >= {minimum}")
     for name in ["standard", *profile["capabilities"]]:
         rules = RULES[name]
         checks = {

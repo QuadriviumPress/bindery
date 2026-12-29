@@ -8,6 +8,7 @@ textbooks. Each interactive item also has a static version for print and Word.
 | `simulation.mjs` | `{simulation}`, `{openlyceum}`, `{phet}` and `{phet-legacy}` |
 | `animation.mjs` | `{animation}` for local canvas animations |
 | `video.mjs` | `{video}` for YouTube and Vimeo |
+| `audio.mjs` | `{audio}` with a keyboard-accessible player, transcript and print figure |
 | `h5p.mjs` | `{h5p}` for self-hosted activities |
 | `reader-navigation.mjs` | Omits top-level `no-docx` blocks only for Word exports |
 | `export.mjs` | Rewrites unsupported content for PDF and Word. It does nothing in website builds |
@@ -34,3 +35,11 @@ Bindery synchronizes the browser runtime from `runtime/animlib.js` into each
 animation book's `animations/lib/core/`. Keep `animations/lib/style.js` local.
 It supplies COLORS, CYCLE, ROLES.primary and WIDTH.primary/guide. The stable
 entry point remains `animations/lib/animlib.js`.
+
+## Audio examples
+
+Select `audio` in the media profile before `export`. Bindery stages
+`runtime/audio-player.html` at the book root and includes the player and
+`audio/` in the static files. Keep recordings and diagrams in the book.
+A bare clip name resolves to `audio/<name>.mp3`. The player respects
+`BASE_URL` and the figure and caption remain available in print.

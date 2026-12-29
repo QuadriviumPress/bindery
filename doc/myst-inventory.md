@@ -4,28 +4,28 @@ Local source snapshot. Review counts include harmless file differences. Alt find
 
 | Book | Pages | Alt | Errors | Review | Migrations | Capabilities |
 |---|---:|---:|---:|---:|---:|---|
-| opiniatedMystmdBookTemplate | 4/4 | 0 | 0 | 0 | 0 | pwa |
-| atomicPhysicsForEveryone | 16/16 | 0 | 0 | 0 | 0 | pwa |
-| beginningStatistics | 21/21 | 0 | 0 | 0 | 0 | pwa, rendered |
-| dynamicsTextbook | 29/29 | 0 | 0 | 0 | 0 | pwa |
-| energyAndHumanAmbitions | 34/34 | 0 | 0 | 0 | 0 | pwa |
-| generalChemistry | 38/38 | 0 | 0 | 0 | 0 | pwa, rendered |
-| generalOrganicBiologicalChemistry | 29/29 | 0 | 0 | 0 | 0 | pwa, rendered |
-| introductoryChemistry | 119/119 | 0 | 0 | 0 | 0 | pwa |
+| opiniatedMystmdBookTemplate | 4/4 | 0 | 0 | 1 | 0 | pwa |
+| atomicPhysicsForEveryone | 16/16 | 0 | 0 | 1 | 0 | pwa |
+| beginningStatistics | 21/21 | 0 | 0 | 1 | 0 | pwa, rendered |
+| dynamicsTextbook | 29/29 | 0 | 0 | 1 | 0 | pwa |
+| energyAndHumanAmbitions | 34/34 | 0 | 0 | 1 | 0 | pwa |
+| generalChemistry | 38/38 | 0 | 0 | 1 | 0 | pwa, rendered |
+| generalOrganicBiologicalChemistry | 29/29 | 0 | 0 | 1 | 0 | pwa, rendered |
+| introductoryChemistry | 119/119 | 0 | 0 | 1 | 0 | pwa |
 | modernClassicalMechanics | 39/39 | 0 | 0 | 0 | 0 | docx, execution, pdf, pwa |
-| modernPhysics | 20/20 | 0 | 0 | 1 | 0 | animations, docx, figures, h5p, pdf, pwa |
-| modernPhysicsLab | 22/22 | 0 | 0 | 0 | 0 | figures, pwa |
-| musicTheory | 127/127 | 0 | 0 | 0 | 0 | audio, pwa |
+| modernPhysics | 20/20 | 0 | 0 | 2 | 0 | animations, docx, figures, h5p, pdf, pwa |
+| modernPhysicsLab | 22/22 | 0 | 0 | 1 | 0 | figures, pwa |
+| musicTheory | 127/127 | 0 | 0 | 1 | 0 | audio, pwa |
 | opticsTextbook | 33/33 | 0 | 0 | 1 | 0 | docx, pdf, pwa |
-| physicsOfMusic | 22/22 | 0 | 0 | 0 | 0 | animations, audio, docx, figures, h5p, notation, pdf, pwa |
-| physicsOfWaves | 18/18 | 0 | 0 | 0 | 0 | pwa |
-| principlesOfMechanics | 13/13 | 0 | 0 | 0 | 0 | pwa |
-| quantumComputingForTheQuantumCurious | 12/12 | 0 | 0 | 0 | 0 | pdf, pwa |
-| quantumMechanics | 14/14 | 0 | 0 | 0 | 0 | animations, docx, figures, h5p, pdf, pwa |
-| thermodynamics | 26/26 | 0 | 0 | 0 | 0 | pwa |
-| understandingMusicTheory | 49/49 | 0 | 0 | 0 | 0 | notation, pwa |
-| universityPhysicsIClassicalMechanics | 16/16 | 0 | 0 | 0 | 0 | pwa |
-| variationalPrinciples | 26/26 | 0 | 0 | 0 | 0 | pwa |
+| physicsOfMusic | 22/22 | 0 | 0 | 1 | 0 | animations, audio, docx, figures, h5p, notation, pdf, pwa |
+| physicsOfWaves | 18/18 | 0 | 0 | 1 | 0 | pwa |
+| principlesOfMechanics | 13/13 | 0 | 0 | 1 | 0 | pwa |
+| quantumComputingForTheQuantumCurious | 12/12 | 0 | 0 | 1 | 0 | pdf, pwa |
+| quantumMechanics | 14/14 | 0 | 0 | 2 | 0 | animations, docx, figures, h5p, pdf, pwa |
+| thermodynamics | 26/26 | 0 | 0 | 1 | 0 | pwa |
+| understandingMusicTheory | 49/49 | 0 | 0 | 1 | 0 | notation, pwa |
+| universityPhysicsIClassicalMechanics | 16/16 | 0 | 0 | 1 | 0 | pwa |
+| variationalPrinciples | 26/26 | 0 | 0 | 1 | 0 | pwa |
 
 ## Editorial coverage
 
@@ -58,6 +58,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## opiniatedMystmdBookTemplate
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > The sample chapters demonstrate the target markup. There is no deferred gap in this starter.
@@ -66,6 +67,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## atomicPhysicsForEveryone
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Worked examples are `{prf:example}` with the solution written in the open. Problems are `{exercise}` with a manual `:enumerator:`, and headings already contain their numbers. Aligning this converted book to hidden `{solution}` dropdowns is deferred so the source numbering stays intact.
@@ -74,6 +76,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## beginningStatistics
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Learning objectives and key takeaways use MyST callouts, and worked examples use admonitions. Source questions and answer lists retain their numbering, including deliberately empty even-numbered answer slots. Answer groups are dropdowns. This preserves the source pedagogy; newly authored exercises should use the standard exercise/solution directives. Appendix probability tables retain their original high-resolution scans and descriptive alternative text.
@@ -82,6 +85,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## dynamicsTextbook
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
@@ -91,6 +95,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## energyAndHumanAmbitions
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Worked examples use `{prf:example}` with source numbers and labels. Definitions remain numbered callouts. Keep the ordered problem lists and their original numbering.
@@ -99,6 +104,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## generalChemistry
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
@@ -112,6 +118,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## generalOrganicBiologicalChemistry
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Learning objectives, key takeaways, and source callouts become MyST admonitions. Source question and answer groups retain their original numbering and order: the HTML does not always pair individual questions with answers, so the conversion preserves that pedagogy. Glossary definitions become footnotes; tables become MyST list tables. Every figure has alternative text, drawn from its title or surrounding source context for retained instructional artwork and written explicitly for replacements. An import is not a new scientific or medical edition; source-era statements remain except for documented figure-related corrections.
@@ -120,6 +127,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## introductoryChemistry
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Worked examples and end-of-section problems use `{exercise}` with `{solution}` dropdowns. The source’s own “Example N” and “Exercise N” labels stay in the problem text, because later sentences cite those numbers. Even-numbered answers were not in the student HTML. Display math is `$$` rather than numbered `{math}` blocks; the source does not cross-reference equation numbers. Cancellation strokes on units are not drawn; KaTeX rejects the combining strike used for them, and the sentence above each factor still says the unit cancels. Margin definitions from the HTML are kept in parentheses after the bold term.
@@ -128,12 +136,11 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## modernClassicalMechanics
 
-- Recognized variation in `workflows/ci/pre-build-command until 2027-06-30 — The reusable CI workflow has no input that registers the ipykernel needed to execute notebooks.`
 - Recognized variation in `.github/workflows/ci.yml matches book profile`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
-- ci inputs `[{"build-command": "npm run check", "pre-build-command": "python -m ipykernel install --user --name python3 --display-name \"Python 3\"", "run-tests": false}]`
+- ci inputs `[{"build-command": "npm run check", "install-ipykernel": true, "run-tests": false}]`
 - deploy inputs `[{"build-command": "npm run deploy", "install-ipykernel": true, "output-dir": "_build/html", "pre-build-command": "bash scripts/fetch-exports.sh"}]`
 - Presentation gap recorded by the book
 > Homework is written as notebook sections titled Exercise N, including paper-and-pencil and Jupyter submissions. It does not use `{exercise}` or `{solution}`. Aligning that computational pedagogy is deferred.
@@ -142,7 +149,8 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## modernPhysics
 
-- Review `Update @quadriviumpress/myst-media from 1.1.0 to 1.3.0`
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
+- Review `Update @quadriviumpress/myst-media from 1.1.0 to 1.4.0`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
@@ -156,6 +164,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## modernPhysicsLab
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
@@ -165,6 +174,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## musicTheory
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Figures, captions, and quotations are raw HTML, and chapters have no `{exercise}` or `{solution}` directives. That older web-textbook markup is left in place until a later presentation pass.
@@ -173,8 +183,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## opticsTextbook
 
-- Review `Update @quadriviumpress/myst-media from 1.1.0 to 1.3.0`
-- Recognized variation in `afterHtml/copy-exports until 2027-06-30 — Local builds copy existing PDF and Word exports into the site so they match production.`
+- Review `Update @quadriviumpress/myst-media from 1.1.0 to 1.4.0`
 - Recognized variation in `afterHtml/inject-scripts until 2027-06-30 — Adds the book's custom JavaScript to built pages because MyST has no setting for it.`
 - Recognized variation in `structure/allow-unused-footnotes until 2027-03-31 — Ten footnotes in Polarization and in Interference and Coherence have no marker in the text.`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
@@ -187,7 +196,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## physicsOfMusic
 
-- Recognized variation in `localPlugins/audio until 2027-06-30 — MyST has no audio node, so a local plugin embeds the book's audio player and transcript.`
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
@@ -199,6 +208,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## physicsOfWaves
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Problems are `{exercise}` directives with a manual `:enumerator:`. Chapter numbers are typed into headings, and the sampled chapters do not hide answers in `{solution}` dropdowns. Source numbering is kept until a later presentation pass.
@@ -207,6 +217,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## principlesOfMechanics
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Problems are `{exercise}` directives with a manual `:enumerator:` under `## Problems`. They do not use `{solution}` dropdowns. Adding hidden solutions is deferred so the converted problem numbers stay as published.
@@ -215,6 +226,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## quantumComputingForTheQuantumCurious
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > The converted edition keeps the source's numbered questions and immediate
@@ -227,6 +239,8 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## quantumMechanics
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
+- Review `Update @quadriviumpress/myst-media from 1.3.0 to 1.4.0`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
@@ -238,6 +252,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## thermodynamics
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Recognized variation in `.github/workflows/ci.yml matches book profile`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Stylesheet `css/custom.css`
@@ -250,6 +265,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## understandingMusicTheory
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Chapters do not use `{exercise}` or `{solution}`. Notation is rendered by the `notation:*` scripts. Exercise markup is deferred.
@@ -258,6 +274,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## universityPhysicsIClassicalMechanics
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Problems are heading trees (`### Problem 1`), sometimes with an explicit target. They are not `{exercise}` directives, and answers are not `{solution}` dropdowns. The LibreTexts heading style is kept until a later presentation pass.
@@ -266,6 +283,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## variationalPrinciples
 
+- Review `Update @quadriviumpress/myst-tools from 2.8.0 to 2.9.0`
 - Stylesheet `css/custom.css`
 - Presentation gap recorded by the book
 > Problem sets are `### Problems` headings rather than `{exercise}` / `{solution}` directives. The converted reference markup is kept until a later presentation pass.

@@ -16,7 +16,7 @@
   "figures": {"files": ["requirements-figures.txt", "scripts/check-figures.sh", ".github/workflows/figures.yml"]},
   "pdf": {"scripts": ["build:pdf|pdf"]},
   "docx": {"scripts": ["build:docx|docx"]},
-  "execution": {"workflow": {"deploy": {"install-ipykernel": true}}, "flags": {"build": "--execute", "check": "--execute"}},
+  "execution": {"workflow": {"ci": {"install-ipykernel": true}, "deploy": {"install-ipykernel": true}}, "flags": {"build": "--execute", "check": "--execute"}},
   "audio": {"directories": ["audio|assets/audio"]},
   "notation": {"dependencies": ["vexflow"], "scripts": ["notation:check", "notation:render"]},
   "rendered": {"files": ["source/manifest.json"], "steps": {"build": ["myst-tools rendered"], "check": ["myst-tools rendered"]}}

@@ -32,3 +32,13 @@ class MediaTest(unittest.TestCase):
         self.assertNotIn("preh5p:prepare", preparation(profile, "1.2.0"))
         with self.assertRaises(ValueError):
             render_yaml(profile, "project: {}")
+
+    def test_shared_audio(self):
+        from lib.myst_media import configuration
+        profile = {"media": ["audio", "export"]}
+        plugins, static = configuration(profile)
+        self.assertTrue(plugins[0].endswith("/myst-media/audio.mjs"))
+        self.assertTrue(plugins[-1].endswith("/export.mjs"))
+        self.assertEqual(static, ["audio", "audio-player.html"])
+        self.assertTrue(assets(profile)["audio-player.html"].is_file())
+        self.assertIn(".audio-player", styles(profile, START + END))

@@ -31,6 +31,10 @@ on:
         description: Run "npm test" when the caller's package.json defines a test script.
         type: boolean
         default: true
+      install-ipykernel:
+        description: Register a python3 kernel for executable notebooks.
+        type: boolean
+        default: false
       install-hunspell:
         description: Install hunspell + hunspell-en-us before building (spell-checked MyST builds).
         type: boolean
@@ -99,6 +103,10 @@ jobs:
         if: steps.detect.outputs.has_python == 'true'
         run: |
           [ -f requirements.txt ] && pip install -r requirements.txt || true
+
+      - name: Install ipykernel
+        if: inputs.install-ipykernel
+        run: python -m ipykernel install --user --name python3 --display-name "Python 3"
 
       - name: Install Node dependencies
         if: steps.detect.outputs.has_node == 'true'

@@ -91,3 +91,25 @@ jobs:
         self.assertNotIn("pillow", ignored)
         plain = yaml.safe_load(render(DEPENDABOT, template, {"pip": True}))
         self.assertNotIn("ignore", plain["updates"][1])
+
+    def test_renderer_extras_and_source_pin(self):
+        from lib.myst_shared import renderer_pins
+        profile = {"renderer": "3.11.2"}
+        default = renderer_pins(profile)
+        self.assertIn("pillow==", default)
+        self.assertNotIn("scipy", default)
+        full = renderer_pins(dict(profile, headers=True, extras=["scipy", "brotli"]))
+        self.assertNotIn("pillow==", full)
+        self.assertIn("#sha256=", full)
+        self.assertIn("scipy==", full)
+        self.assertIn("brotli==", full)
+
+    def test_backends_require_packages_that_ship_them(self):
+        from lib.myst_package import requirements, PACKAGE, MEDIA
+        profile = {"capabilities": [], "media": ["audio"], "workflows": {"deploy": {"setup-typst": True}}}
+        pkg = {"scripts": {}, "devDependencies": {PACKAGE: "2.8.0", MEDIA: "1.3.0"}}
+        def missing():
+            return [e for e in requirements(self.root, profile, pkg) if "Selected backend" in e]
+        self.assertEqual(len(missing()), 2)
+        pkg["devDependencies"].update({PACKAGE: "2.9.0", MEDIA: "1.4.0"})
+        self.assertEqual(missing(), [])

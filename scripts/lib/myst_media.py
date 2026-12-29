@@ -9,6 +9,8 @@ END = "/* End Bindery media styles */"
 def assets(profile):
     paths = {}
     media = profile.get("media", [])
+    if "audio" in media:
+        paths["audio-player.html"] = ROOT / "runtime/audio-player.html"
     if "h5p" in media:
         for name in ("embed.html", "overrides.css"):
             paths[f"h5p/{name}"] = ROOT / "h5p" / name
@@ -46,6 +48,8 @@ def configuration(profile):
     if "export" in media:
         plugins.append("node_modules/@quadriviumpress/myst-media/export.mjs")
     static = list(profile.get("localStatic", []))
+    if "audio" in media:
+        static.extend(["audio", "audio-player.html"])
     for key, path in (("animation", "animations"), ("h5p", ".generated/h5p")):
         if key in media:
             static.append(path)

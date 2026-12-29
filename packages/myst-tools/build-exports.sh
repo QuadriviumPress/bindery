@@ -1,7 +1,24 @@
 #!/usr/bin/env bash
-# Two-edition books run this from the book root. Both editions share the same
+# Run from the book root. Both editions share the same
 # intermediate TeX, so always build the full edition immediately before Word.
 set -euo pipefail
+# Named backends also support books without a student edition.
+case "${1:-}" in
+  --typst)
+    shift
+    exec bash "$(dirname "$0")/typst-exports.sh" "$@"
+    ;;
+  --notebook)
+    case "${2:-all}" in
+      pdf|docx|all) ;;
+      *) echo "Expected pdf|docx|all" >&2; exit 2 ;;
+    esac
+    # pdf+tex keeps the intermediate needed for the Word edition.
+    npx myst build --tex --execute
+    if [[ ${2:-all} != pdf ]]; then python3 scripts/tex-to-docx.py; fi
+    exit 0
+    ;;
+esac
 slug=${1:?Missing export slug}
 site=${MYST_SITE_URL:-https://quadriviumpress.github.io/${2:?Missing repository}}
 unset DISPLAY WAYLAND_DISPLAY

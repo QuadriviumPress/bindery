@@ -77,6 +77,7 @@
             "properties": {
               "renderer": {"type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$"},
               "python": {"type": "string", "pattern": "^3[.][0-9]+$"},
+              "extras": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["scipy", "brotli"]}},
               "headers": {"type": "boolean"}
             }
           },
@@ -91,7 +92,7 @@
           "docxNavigation": {"type":"boolean"},
           "localStatic": {"type":"array","uniqueItems":true,"items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9._/-]*$"}},
           "localPlugins": {"type":"array","uniqueItems":true,"items":{"type":"string","pattern":"^plugins/[a-z0-9-]+[.]mjs$"}},
-          "media": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["simulation", "animation", "video", "h5p", "export"]}},
+          "media": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["simulation", "animation", "video", "h5p", "audio", "export"]}},
           "exports": {
             "type": "object", "additionalProperties": false, "required": ["name"],
             "properties": {

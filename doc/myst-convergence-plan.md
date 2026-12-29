@@ -81,8 +81,8 @@ verification build. Their check commands differ over PWA installation.
   capability in one command builder shared by audit and sync. Keep the PWA
   decision explicit. Preserve the final site check and custom deploy inputs.
 - First compare generated and current commands byte for byte. Remove only
-  equivalent exceptions. Keep notebook execution, Optics export handling
-  and the Physics of Music wrapper until a second use justifies sharing.
+  equivalent exceptions. Use the shared notebook and Typst
+  backends and the standard MyST launcher.
 - Test missing, duplicated and reordered steps. Run clean builds and checks
   in all three books, including the deployment command for each.
 

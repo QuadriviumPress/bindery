@@ -59,12 +59,17 @@ duplicate delimiters. A change within a marked block shows as a migration.
 
 The `figures` capability requires a reproducibility adapter, a renderer
 profile, Python version and the [shared job](../.github/workflows/figures.yml).
-The book supplies generator paths and additional Python packages. All
+The book supplies generator paths. Bindery adds Pillow to every renderer
+and selects SciPy and Brotli through `figures.extras`. Edit their exact
+pins in [dependencies.json](../config/myst/figures/dependencies.json).
+The `headers` option selects the source-pinned Pillow build and installs
+the required headers. Keep the source hash until the reviewed replacement
+reproduces the illustrations. All
 four figure books use the Matplotlib 3.11.2 profile. To upgrade, add a new
 profile and move one book at a time, comparing generated SVGs and reviewing
 geometry before each switch. The shared job sets `NPY_DISABLE_CPU_FEATURES`
 so runners with different CPUs draw identical figures. Dependabot skips
-the shared pins in these books, including security updates, so watch for
+the Matplotlib profile pins in these books, including security updates, so watch for
 advisories and upgrade the profile in Bindery. Run `npm ci`, install
 `requirements-figures.txt` and run `scripts/check-figures.sh`. This uses a
 temporary directory and ignores trailing whitespace. Modern Physics Lab
@@ -302,12 +307,16 @@ from the package.
 ### Media plugins and print exports
 
 [`@quadriviumpress/myst-media`](../packages/myst-media) holds the simulation,
-animation, video, H5P and export plugins. Books that use them pin an exact
+animation, video, audio, H5P and export plugins. Books that use them pin an exact
 version and list the files under `project.plugins` in `myst.yml`. The other
-books do not install the package. A plugin that only one book uses stays in
-that book's `plugins/` folder.
+books do not install the package. Select `audio` before `export` to install the player, print
+styles and stable clip URLs. Record any remaining local plugin as a
+temporary exception.
 
-Books with print editions call the shared [exports workflow](../.github/workflows/exports.yml).
+The [shared print driver](../packages/myst-tools/build-exports.sh) handles
+two-edition TeX, executed notebooks and Typst. Typst books package print
+downloads during deployment and copy configured outputs for local previews.
+The other print books call the shared [exports workflow](../.github/workflows/exports.yml).
 
 ```yaml
 jobs:
@@ -329,7 +338,7 @@ Each adds checks for dependencies, files, directories, scripts, verification
 steps, command flags or reusable workflow inputs. A vertical bar lists
 alternatives within a requirement, such as `build:pdf|pdf`. For example,
 `["pdf", "docx", "execution"]` adds both export
-commands, execution flags and the deployment kernel. Missing requirements
+commands, execution flags and kernel registration in CI and deployment. Missing requirements
 fail CI even if the source inventory still detects that capability.
 
 ### Releasing a package update
@@ -467,9 +476,9 @@ works needs an entry under `exceptions` in its profile.
 
 ```json
 "exceptions": {
-  "localPlugins/audio": {
-    "reason": "MyST has no audio node, so a local plugin embeds the player.",
-    "retireWhen": "myst-media provides an audio plugin.",
+  "afterHtml/inject-scripts": {
+    "reason": "The book needs custom scripts in the generated HTML.",
+    "retireWhen": "MyST supports custom scripts or Bindery supplies a shared hook.",
     "owner": "QuadriviumPress maintainers",
     "reviewAfter": "2027-06-30"
   }

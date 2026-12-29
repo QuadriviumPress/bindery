@@ -21,3 +21,18 @@ runs this automatically after writing the requested output. Other exporters
 can call `await checkDocx(path)` from `@quadriviumpress/myst-tools/check-docx`.
 This complements archive integrity checks and book-specific checks for
 expected figures, equations and other content.
+
+## Print backends
+
+Run `build-exports.sh SLUG REPOSITORY TARGET` for the two-edition TeX
+pipeline. Use `build-exports.sh --notebook [pdf|docx|all]` for an executed
+single edition with a local TeX-to-Word adapter. The Word build always
+regenerates its intermediate TeX first.
+
+Use `build-exports.sh --typst` for a site with native Typst and DOCX
+exports. The backend prepares templates, restores a validated cache or runs
+the book's pdf and docx scripts, then builds HTML, installs offline support
+and checks download links. Use `--typst --prepare-print` to warm templates
+before computing a cache key. The optional local script injection runs
+after HTML generation. The copy-exports module copies only print paths
+declared in myst.yml and requires all outputs for deployment.

@@ -339,7 +339,7 @@ def audit(book, base, profile, reference):
     for hook in profile.get("afterHtml", []):
         if not scripts.get(hook):
             errors.append(f"Missing post-build script {hook}")
-    for plugin in ("simulation", "animation", "video", "h5p", "export"):
+    for plugin in ("simulation", "animation", "video", "h5p", "audio", "export"):
         if (book / f"plugins/{plugin}.mjs").exists():
             errors.append(f"Replace plugins/{plugin}.mjs with {MEDIA}")
     exports = book / ".github/workflows/exports.yml"

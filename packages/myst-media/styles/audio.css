@@ -1,0 +1,26 @@
+/*
+ * MyST has no audio node, so the live controls are served by a compact iframe.
+ * The theme gives every iframe a 60% aspect ratio; override that here so an
+ * audio player does not reserve a video-sized rectangle.
+ */
+.audio-player > div {
+  height: 4.8rem;
+  padding-bottom: 0 !important;
+}
+
+.audio-player iframe {
+  height: 4.8rem;
+}
+
+.audio-transcript,
+.audio-link {
+  font-size: 0.9em;
+}
+
+.audio-link a {
+  font-weight: 600;
+}
+
+@media print {
+  .audio-player { display: none; }
+}

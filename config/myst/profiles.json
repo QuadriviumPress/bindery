@@ -76,7 +76,7 @@
     "pip": true,
     "workflows": {
       "ci": {
-        "pre-build-command": "python -m ipykernel install --user --name python3 --display-name \"Python 3\""
+        "install-ipykernel": true
       },
       "deploy": {
         "install-ipykernel": true
@@ -85,14 +85,6 @@
     "exports": {
       "name": "modernClassicalMechanics",
       "docx-artifact": false
-    },
-    "exceptions": {
-      "workflows/ci/pre-build-command": {
-        "reason": "The reusable CI workflow has no input that registers the ipykernel needed to execute notebooks.",
-        "retireWhen": "CI offers the install-ipykernel input that deploy already has, and the execution capability requires it.",
-        "owner": "QuadriviumPress maintainers",
-        "reviewAfter": "2027-06-30"
-      }
     }
   },
   "modernPhysics": {
@@ -126,7 +118,10 @@
     "figures": {
       "renderer": "3.11.2",
       "python": "3.14",
-      "headers": true
+      "headers": true,
+      "extras": [
+        "scipy"
+      ]
     },
     "smokeChapter": "chapters/ch-04-interference-of-light.md"
   },
@@ -137,7 +132,10 @@
     "pip": true,
     "figures": {
       "renderer": "3.11.2",
-      "python": "3.14"
+      "python": "3.14",
+      "extras": [
+        "scipy"
+      ]
     }
   },
   "musicTheory": {
@@ -160,7 +158,6 @@
     },
     "themeColor": "#1e40af",
     "afterHtml": [
-      "copy-exports",
       "inject-scripts"
     ],
     "media": [
@@ -169,12 +166,6 @@
     "docxNavigation": true,
     "cacheFromPath": true,
     "exceptions": {
-      "afterHtml/copy-exports": {
-        "reason": "Local builds copy existing PDF and Word exports into the site so they match production.",
-        "retireWhen": "Optics moves to the shared export lifecycle or myst-tools copies exports itself.",
-        "owner": "QuadriviumPress maintainers",
-        "reviewAfter": "2027-06-30"
-      },
       "afterHtml/inject-scripts": {
         "reason": "Adds the book's custom JavaScript to built pages because MyST has no setting for it.",
         "retireWhen": "MyST supports custom site scripts or Bindery offers a shared way to add them.",
@@ -214,6 +205,7 @@
       "animation",
       "video",
       "h5p",
+      "audio",
       "export"
     ],
     "exports": {
@@ -221,24 +213,13 @@
     },
     "figures": {
       "renderer": "3.11.2",
-      "python": "3.14"
+      "python": "3.14",
+      "extras": [
+        "scipy",
+        "brotli"
+      ]
     },
-    "smokeChapter": "chapters/ch-05-fourier-analysis-harmonics-and-timbre.md",
-    "localPlugins": [
-      "plugins/audio.mjs"
-    ],
-    "localStatic": [
-      "audio",
-      "audio-player.html"
-    ],
-    "exceptions": {
-      "localPlugins/audio": {
-        "reason": "MyST has no audio node, so a local plugin embeds the book's audio player and transcript.",
-        "retireWhen": "myst-media provides an audio plugin, or a second book needs the same one.",
-        "owner": "QuadriviumPress maintainers",
-        "reviewAfter": "2027-06-30"
-      }
-    }
+    "smokeChapter": "chapters/ch-05-fourier-analysis-harmonics-and-timbre.md"
   },
   "physicsOfWaves": {
     "capabilities": []

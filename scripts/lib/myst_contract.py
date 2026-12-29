@@ -24,6 +24,7 @@ def commands(base, profile):
         )
     if profile.get("workflows", {}).get("deploy", {}).get("setup-typst"):
         result["deploy"] = "npm run verify && bash scripts/deploy-site.sh"
+        result["build"] = result["build"].replace(" && myst-tools pwa", " && npm run copy-exports && myst-tools pwa")
     if hooks := profile.get("afterHtml"):
         steps = "".join(f" && npm run {hook}" for hook in hooks)
         result["build"] = result["build"].replace("--html", "--html" + steps)
