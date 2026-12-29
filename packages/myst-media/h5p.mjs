@@ -1,3 +1,5 @@
+import { errorFor, humanize, siteRoot } from './directive-helpers.mjs';
+
 /**
  * @fileoverview MyST plugin for embedding the book's own self-hosted H5P
  * activities. The current chapters use short, auto-graded "check your
@@ -34,44 +36,9 @@
  *
  * @type {string}
  */
-const rawBaseUrl = process.env.BASE_URL || '/';
-const SITE_ROOT = rawBaseUrl === '/'
-  ? ''
-  : `/${ rawBaseUrl.replace( /^\/+|\/+$/g, '' ) }`;
+const SITE_ROOT = siteRoot();
 const H5P_ROOT = `${ SITE_ROOT }/h5p`;
 
-/**
- * Words left lowercase when title-casing a slug, unless they lead the name.
- *
- * @type {Set<string>}
- */
-const MINOR_WORDS = new Set( [ 'a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'vs' ] );
-
-/**
- * Turns `ch01-hookes-law-generality` into `Hooke's Law Generality`-ish title
- * case, good enough for an iframe's accessible title.
- *
- * The chapter prefix is dropped: it disambiguates the content folder on disk,
- * not the question on the page.
- *
- * @param {string} id
- * @returns {string}
- */
-function humanize( id ) {
-  const words = String( id )
-    .replace( /^ch\d{2}[-_]/, '' )
-    .replace( /[-_]+/g, ' ' )
-    .trim()
-    .split( ' ' );
-  return words
-    .map( ( word, index ) => {
-      if ( index > 0 && MINOR_WORDS.has( word.toLowerCase() ) ) {
-        return word.toLowerCase();
-      }
-      return word.charAt( 0 ).toUpperCase() + word.slice( 1 );
-    } )
-    .join( ' ' );
-}
 
 /**
  * Resolves one directive argument to an H5P embed URL.
@@ -99,17 +66,7 @@ function resolveEmbedUrl( arg ) {
  * @param {Object} [vfile]
  * @returns {Array<Object>}
  */
-function directiveError( message, vfile ) {
-  if ( vfile && typeof vfile.message === 'function' ) {
-    const reported = vfile.message( message );
-    reported.fatal = false;
-    reported.source = 'plugins/h5p.mjs';
-  }
-  return [ {
-    type: 'paragraph',
-    children: [ { type: 'strong', children: [ { type: 'text', value: `H5P error: ${ message }` } ] } ]
-  } ];
-}
+const directiveError = errorFor( 'h5p', 'H5P' );
 
 /**
  * Implementation behind `{h5p}`.

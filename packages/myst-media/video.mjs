@@ -1,3 +1,5 @@
+import { errorFor, aspectFor } from './directive-helpers.mjs';
+
 /**
  * @fileoverview MyST directive for YouTube and Vimeo videos.
  *
@@ -128,26 +130,14 @@ function resolveVideo( input ) {
 }
 
 /** @param {string} aspect */
-function aspectClass( aspect ) {
-  return `video-aspect-${ String( aspect ).trim().replace( /[:\s]+/g, 'x' ) }`;
-}
+const aspectClass = aspectFor( 'video' );
 
 /**
  * @param {string} message
  * @param {Object} [vfile]
  * @returns {Array<Object>}
  */
-function directiveError( message, vfile ) {
-  if ( vfile && typeof vfile.message === 'function' ) {
-    const reported = vfile.message( message );
-    reported.fatal = false;
-    reported.source = 'plugins/video.mjs';
-  }
-  return [ {
-    type: 'paragraph',
-    children: [ { type: 'strong', children: [ { type: 'text', value: `Video error: ${ message }` } ] } ]
-  } ];
-}
+const directiveError = errorFor( 'video', 'Video' );
 
 /**
  * @param {Object} data

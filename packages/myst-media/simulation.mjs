@@ -1,3 +1,5 @@
+import { errorFor, aspectFor, MINOR_WORDS } from './directive-helpers.mjs';
+
 /**
  * @fileoverview MyST plugin for embedding interactive simulations.
  *
@@ -202,9 +204,7 @@ function buildQuery( named, raw ) {
  * @param {string} aspect - A `w:h` or `wxh` ratio.
  * @returns {string} A class name.
  */
-function aspectClass( aspect ) {
-  return `simulation-aspect-${ String( aspect ).trim().replace( /[:\s]+/g, 'x' ) }`;
-}
+const aspectClass = aspectFor( 'simulation' );
 
 /**
  * Splits a directive argument into a provider id and a simulation id.
@@ -231,12 +231,6 @@ function parseTarget( arg, fixedProvider ) {
   return { provider: undefined, id: value, isUrl: false };
 }
 
-/**
- * Words left lowercase when title-casing a slug, unless they lead the name.
- *
- * @type {Set<string>}
- */
-const MINOR_WORDS = new Set( [ 'a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'vs' ] );
 
 /**
  * Splits `SpecialRelativity` or `blackbody-spectrum` into readable words, for
@@ -278,17 +272,7 @@ function humanize( id ) {
  * @param {Object} [vfile] - The vfile MyST passes to `run`.
  * @returns {Array<Object>} A single-paragraph AST.
  */
-function directiveError( message, vfile ) {
-  if ( vfile && typeof vfile.message === 'function' ) {
-    const reported = vfile.message( message );
-    reported.fatal = false;
-    reported.source = 'plugins/simulation.mjs';
-  }
-  return [ {
-    type: 'paragraph',
-    children: [ { type: 'strong', children: [ { type: 'text', value: `Simulation error: ${ message }` } ] } ]
-  } ];
-}
+const directiveError = errorFor( 'simulation', 'Simulation' );
 
 /**
  * Shared implementation behind `{simulation}`, `{openlyceum}`, and `{phet}`.

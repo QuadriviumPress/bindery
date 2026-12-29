@@ -306,10 +306,19 @@ def audit(book, base, profile, reference):
         if not workflows[kind]:
             errors.append(f"{path} missing {caller}")
     # Shared plugins and the print workflow must not drift back into local copies.
-    prefix = f"node_modules/{MEDIA}/"
-    shared = [path for path in project.get("plugins", []) if isinstance(path, str) and path.startswith(prefix)]
-    compare("myst.yml", "shared plugins", sorted(shared),
-            sorted(f"{prefix}{plugin}.mjs" for plugin in profile.get("media", [])))
+    media = profile.get("media", [])
+    local = profile.get("localPlugins", [])
+    expected = [f"node_modules/{MEDIA}/{name}.mjs" for name in media if name != "export"]
+    expected.extend(local)
+    if "export" in media:
+        expected.append(f"node_modules/{MEDIA}/export.mjs")
+    compare("myst.yml", "shared plugins and local plugins in order", project.get("plugins", []), expected)
+    for path in local:
+        if not (book / path).is_file():
+            errors.append(f"Missing local plugin {path}")
+    for plugin, path in (("animation", "animations"), ("h5p", ".generated/h5p")):
+        if plugin in media and path not in project.get("static_files", []):
+            errors.append(f"Missing project.static_files entry {path}")
     compare("package.json", MEDIA, MEDIA in pkg["devDependencies"], bool(profile.get("media")))
     for hook in profile.get("afterHtml", []):
         if not scripts.get(hook):

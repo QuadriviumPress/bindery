@@ -200,6 +200,9 @@
     ],
     "media": [
       "simulation"
+    ],
+    "localPlugins": [
+      "plugins/reader-navigation.mjs"
     ]
   },
   "physicsOfMusic": {
@@ -247,7 +250,10 @@
       "renderer": "3.11.2",
       "python": "3.14"
     },
-    "smokeChapter": "chapters/ch-05-fourier-analysis-harmonics-and-timbre.md"
+    "smokeChapter": "chapters/ch-05-fourier-analysis-harmonics-and-timbre.md",
+    "localPlugins": [
+      "plugins/audio.mjs"
+    ]
   },
   "physicsOfWaves": {
     "capabilities": [],
