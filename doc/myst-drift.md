@@ -5,6 +5,12 @@ book in the [catalog](../structure/repos.json). The report reflects local
 files, including uncommitted edits. It does not fetch Git history, execute
 book scripts or measure deployment health.
 
+In Git checkouts the audit also checks the index against the [shared ignore rules](../config/myst/gitignore).
+Tracked cache files, bytecode, temporary files and build output block CI.
+Local exclusions and untracked files do not affect this check. After verifying
+that a file is disposable or reproducible, use `git rm --cached -- PATH` to
+keep the local copy while removing it from the index.
+
 ## Run from Bindery
 
 Use Python 3.12 with PyYAML and jsonschema. The workflow tests also use Bash and jq. The template and selected books

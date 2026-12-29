@@ -92,8 +92,22 @@ def targets(base, profiles):
     return {base["template"]: template, **profiles}
 
 
+def tracked_artifacts(book):
+    """Check the index against shared rules, independent of local excludes."""
+    if not (book / ".git").exists():  # Source archives have no index.
+        return []
+    result = subprocess.run(
+        ["git", "ls-files", "--cached", "--ignored", "-z", "--exclude-from", str(CONFIG / "gitignore")],
+        cwd=book, capture_output=True, text=True, errors="replace",
+    )
+    if result.returncode:
+        raise ValueError(f"Cannot inspect tracked files: {result.stderr.strip()}")
+    return [path for path in result.stdout.split("\0") if path]
+
+
 def audit(book, base, profile, reference):
     errors, review, accepted, changes = [], [], [], []
+    errors.extend(f"Tracked file matches Bindery ignore rules: {path}" for path in tracked_artifacts(book))
     files = {}
 
     def compare(path, field, actual, expected):

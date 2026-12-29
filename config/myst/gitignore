@@ -5,3 +5,16 @@ _build/
 .env.*
 .DS_Store
 npm-debug.log*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.sass-cache/
+*.scssc
+.ipynb_checkpoints/
+*.tmp
+*.bak
+*.orig
+*.swp
+*.swo
+*~
+Thumbs.db

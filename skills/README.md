@@ -6,6 +6,7 @@ repo loads them as a unit instead of vendoring copies.
 
 | Skill | Covers |
 |---|---|
+| [`quadrivium-book-to-myst`](quadrivium-book-to-myst/SKILL.md) | Convert EPUB, PDF and optional LaTeX sources into MyST chapters |
 | [`quadrivium-repo-structure`](quadrivium-repo-structure/SKILL.md) | The directory layout and files every book repo shares, by format (MyST / Eleventy) |
 | [`quadrivium-myst-presentation`](quadrivium-myst-presentation/SKILL.md) | Exercise, callout, and label conventions for MyST chapters |
 | [`quadrivium-myst-directives`](quadrivium-myst-directives/SKILL.md) | Tabs and the `{openlyceum}` / `{phet}` / `{simulation}` embed directives |

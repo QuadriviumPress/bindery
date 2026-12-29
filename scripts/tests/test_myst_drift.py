@@ -16,6 +16,18 @@ OFFLINE = "pwa/offline.html"
 
 
 class DriftTest(unittest.TestCase):
+    def test_tracked_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            book = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=book, check=True)
+            tracked = ["scripts/__pycache__/x.pyc", ".sass-cache/x.scssc", "notes.md~", "_build/index.html"]
+            for name in tracked + ["draft.tmp", "source/input.pdf", "scripts/build/main.js", ".gitignore"]:
+                path = book / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("*.pdf\n")
+            subprocess.run(["git", "add", "-f", ".", ":!draft.tmp"], cwd=book, check=True)
+            self.assertCountEqual(drift.tracked_artifacts(book), tracked)
+
     def setUp(self):
         self.base, self.profiles = drift.contract()
         self.base.pop("toolsVersion")  # Minimal fixtures exercise individual drift rules.
