@@ -7,7 +7,7 @@ on:
         description: Maximum concurrent books per job type
         type: choice
         options: ['2', '6']
-        default: '2'
+        default: '6'
       stage:
         type: choice
         options: [canary, extended]

@@ -39,6 +39,18 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(result["summary"]["A/deploy/push"]["elapsed"]["p90"], 10)
         self.assertEqual(result["summary"]["B/deploy/batch"]["failed"], 1)
 
+    def test_myst_concurrency(self):
+        workflows = ROOT / ".github/workflows"
+        pilot = yaml.safe_load((workflows / "myst-pilot.yml").read_text())
+        # PyYAML reads the unquoted workflow key on as True.
+        width = pilot[True]["workflow_dispatch"]["inputs"]["width"]
+        self.assertEqual(width["default"], "6")
+        self.assertIn("2", width["options"])
+        for job in ("audit", "build"):
+            self.assertEqual(pilot["jobs"][job]["strategy"]["max-parallel"], "${{ fromJSON(inputs.width) }}")
+        checks = yaml.safe_load((workflows / "bindery-selfcheck.yml").read_text())
+        self.assertEqual(checks["jobs"]["myst-integration"]["strategy"]["max-parallel"], 6)
+
     def test_pilot_is_read_only_and_pinned(self):
         pilot = yaml.safe_load((ROOT / ".github/workflows/myst-pilot.yml").read_text())
         self.assertEqual(pilot["permissions"], {"contents": "read"})

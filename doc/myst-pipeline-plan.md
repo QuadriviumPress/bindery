@@ -4,6 +4,24 @@ Proposed 28 December 2026. Scope covers the 21 active MyST books in the
 [Bindery catalogue](../structure/repos.json). Keep local author commands
 working and measure PR feedback separately from Pages publication.
 
+## Decision on 28 December 2026
+
+Use six concurrent books per matrix for the pilot and for the regular
+Bindery MyST integration audit. The pilot retains width two for comparison.
+Pages still requires a successful drift check before the build starts.
+
+Both pairs used identical book and Bindery commits and the same verified
+Optics cache entry. All 56 jobs passed. Times are seconds.
+
+| Pair | Width 2 elapsed | Width 6 elapsed | Width 2 runner | Width 6 runner |
+|---|---:|---:|---:|---:|
+| First | [237](https://github.com/QuadriviumPress/bindery/actions/runs/52416926929) | [124](https://github.com/QuadriviumPress/bindery/actions/runs/52416633521) | 381 | 385 |
+| Repeat | [206](https://github.com/QuadriviumPress/bindery/actions/runs/52417653446) | [100](https://github.com/QuadriviumPress/bindery/actions/runs/52418146310) | 381 | 349 |
+
+Median elapsed time fell 49.4% and median summed job time fell 3.7%.
+These measurements cover the six-book pilot. The regular audit previously
+allowed four concurrent books, so its speedup may differ.
+
 ## Running the pilot
 
 The [timing report](../scripts/myst_timings.py) reads GitHub using the authenticated
