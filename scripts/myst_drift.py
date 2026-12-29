@@ -100,27 +100,17 @@ def audit(book, base, profile, reference):
     pkg = load(book / "package.json")
     scripts = pkg["scripts"]
     lock = load(book / "package-lock.json")["packages"]
-    rendered = profile
     if "toolsVersion" in base:
-        # Keep existing 2.5 callers buildable while Bindery and npm roll out first.
-        legacy = (pkg["devDependencies"].get(PACKAGE) == "2.5.0"
-                  and "<!-- Bindery standard -->" not in (book / "AGENTS.md").read_text())
-        rules = profile
-        if legacy:
-            rules = dict(profile, capabilities=[k for k in profile["capabilities"] if k != "figures"])
-            rendered = {k: v for k, v in profile.items() if k != "figures"}
-            review.append("Migrate shared blocks and adapters with the 2.6 release")
-        else:
-            errors.extend(adapter_errors(book, profile, scripts))
-            for path in BLOCKS:
-                if path == "requirements-figures.txt" and not profile.get("figures"):
-                    continue
-                original = (book / path).read_bytes()
-                expected_block = render_block(path, original.decode(), profile).encode()
-                if original != expected_block:
-                    changes.append(path)
-                    files[path] = dict(status="migration", sha256=sha(original), expected=sha(expected_block))
-        errors.extend(requirements(book, rules, pkg))
+        errors.extend(adapter_errors(book, profile, scripts))
+        for path in BLOCKS:
+            if path == "requirements-figures.txt" and not profile.get("figures"):
+                continue
+            original = (book / path).read_bytes()
+            expected_block = render_block(path, original.decode(), profile).encode()
+            if original != expected_block:
+                changes.append(path)
+                files[path] = dict(status="migration", sha256=sha(original), expected=sha(expected_block))
+        errors.extend(requirements(book, profile, pkg))
         # Books pick up a release from their own Dependabot update.
         if note := package_status(pkg, lock):
             review.append(note)
@@ -280,7 +270,7 @@ def audit(book, base, profile, reference):
         expected = spec["sha256"]
         status = "match"
         if book != reference and (path in WORKFLOWS or path == DEPENDABOT):
-            expected = sha(render(path, (reference / path).read_text(), rendered).encode())
+            expected = sha(render(path, (reference / path).read_text(), profile).encode())
             if expected != spec["sha256"]:
                 status = "profile"
                 if actual == expected:

@@ -7,14 +7,6 @@
     "node": ">=26",
     "npm": ">=11 <12"
   },
-  "previousPins": {
-    "mystmd": [
-      "1.12.0"
-    ],
-    "sharp": [
-      "0.35.5"
-    ]
-  },
   "pins": {
     "mystmd": "1.15.0",
     "sharp": "0.35.6",
@@ -45,10 +37,7 @@
     },
     ".github/workflows/deploy.yml": {
       "sha256": "4e34a8b99434ee3802e623242b5a1ff364e9ca1f9e1501a83ca2735da710364e",
-      "ownership": "managed",
-      "previous": [
-        "6674fa9ac7b6e09a9009d71756e0a11293d274d39d91d42d73cd850525977d88"
-      ]
+      "ownership": "managed"
     },
     ".github/dependabot.yml": {
       "sha256": "199ad2e60d87aca753988f211b52486d165486ef8f75eb95a79dac2ef7088d9c",
@@ -56,33 +45,11 @@
     },
     "pwa/offline.html": {
       "sha256": "e732e7b506ba2e9d0be9580b599dbb8714f010bab2ce7af1544b1bedc8859b60",
-      "ownership": "parameterized",
-      "previous": [
-        "e732e7b506ba2e9d0be9580b599dbb8714f010bab2ce7af1544b1bedc8859b60"
-      ]
+      "ownership": "parameterized"
     },
     "pwa/service-worker.js": {
       "sha256": "7feba241c76263121160a24e1bfc08e93690c0d38667907eb9a22ec6d8bb935e",
-      "ownership": "parameterized",
-      "previous": [
-        "03389d0b824d768ef50ca0fb557ec6d49cbd0b87aaf90d192420f0df25ec18e8",
-        "25e523a4a3145fe722bc48808eec9e455df716119217d4696896cc8206f088aa",
-        "2edea197d2c714c962b552df32c81a38b8b5a46425819a0e3fbe6c8d18057414",
-        "41e700cc6b953bed1f79d17c18d704ae003fba2f1bafd8ac9308d948f4baebaa",
-        "49afd8189ad85cca33a504b8e0c8b7c7da9615000a299e237e7627a3ac07e013",
-        "4deabf4bc1c53a63463464b8a0e369fd3f577a214637df814893fe548f5eae35",
-        "56585014edfd8dafd0e1bdcd33a467c2d75e78323192d18b6cb88c02d1cb411c",
-        "56e0cd7b744653296903dc3e903d80dd356eef483e3a70aa227b239461379a1e",
-        "596215cbddf4981aad0693ee41ddfbbea0b3118f281b462a47cd7d544ca52b20",
-        "9d833eab084e5c88a7b81badee2652beb00784cdc0b4451207a9aee576c55d5e",
-        "b2b5a98328e7baf60e580121cb93bdafe80814bba3d75757e0dffcf469984006",
-        "b6598088c43e4976be101360cd257b7a7b94f06931d3914ce19db363fea29fe1",
-        "b84d30ddd6280f2147e46a001345aacd6dee354ef65609be969d0410b1015ec1",
-        "d2e6bc1d736afb60b1fe6127cfaf4775b6991a88817b26388c607c6d868bc512",
-        "dfc8ed84ff8aab7f4dbb5745c84b6f5348e6c4048875293e575e086e53b64bc7",
-        "e39137770d4f22eeec2c7734da5a60b93c0ddd505a318a97e6774310b1ebcf2a",
-        "fb17e5f05bfcc412b5c538137d0a43c90434407857a55568bce4fdafc7733269"
-      ]
+      "ownership": "parameterized"
     },
     "css/custom.css": {
       "ownership": "prefix",
