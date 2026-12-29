@@ -1,6 +1,6 @@
 {
   "name": "@quadriviumpress/myst-tools",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "Shared verification, offline setup, publishing checks and photo tools for MyST books",
   "license": "MIT",
   "repository": {
@@ -33,6 +33,7 @@
     "./check-docx": "./check-docx.mjs",
     "./check-toolchain": "./check-toolchain.mjs",
     "./export-metadata": "./export-metadata.mjs",
+    "./structure": "./structure.mjs",
     "./verify": "./verify-myst.mjs",
     "./setup-pwa": "./setup-pwa.mjs",
     "./check-site": "./check-site.mjs",

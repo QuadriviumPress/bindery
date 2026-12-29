@@ -52,7 +52,7 @@ These five names exist in every book. Command bodies match the template unless
 
 - `start` — `myst start`
 - `build` — `myst build --html && myst-tools pwa` when the book has the PWA step
-- `verify` — run the [shared verifier](myst-drift.md#shared-verifier-and-offline-tools) and keep book-specific checks in the book.
+- `verify` — `myst-tools verify && myst-tools structure`, then the [book's own checks](myst-drift.md#shared-verifier-and-offline-tools). Put checks that only one book needs in `check:project`, and leave links, labels, images and fences to the shared command.
 - `check` — `npm run verify && myst build --html --strict --check-links && myst-tools pwa`
 - `deploy` — `npm run verify && myst build --html --strict && myst-tools pwa`, except for [export books](myst-drift.md#site-coverage)
 The starter and books with `siteCheck` append ` && myst-tools check-site` to build, check and deploy. See [site checks and web photographs](myst-site-checks.md) for adoption and configuration.
@@ -151,6 +151,6 @@ List `SOURCES.md` once at the top level of the website TOC with
 Use stable repository URLs for files that the site does not publish.
 Keep explicit print article lists independent of the website TOC.
 
-The `rendered` capability inserts `python3 scripts/verify_rendered.py`
+The `rendered` capability inserts `myst-tools rendered`
 after HTML generation in both build and check. Both then install the offline
 assets. The shared site check runs last.
