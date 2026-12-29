@@ -104,6 +104,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v6
 
       - name: Detect toolchains
@@ -204,6 +205,37 @@ jobs:
       - name: Post-build step
         if: inputs.post-build-command != ''
         run: ${{ inputs.post-build-command }}
+
+      # MyST's static export writes a placeholder host (http://pre.render) into
+      # these files. Pages serves each page at an address ending in "/".
+      - name: Write public addresses in the sitemap
+        if: hashFiles('myst.yml', 'myst.yaml') != ''
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          SITE_DIR: ${{ inputs.output-dir }}
+        shell: python3 {0}
+        run: |
+          import os, re, sys
+          from pathlib import Path
+
+          # Pages reports http:// while HTTPS is not enforced, but serves both.
+          site = re.sub(r"^http://", "https://", os.environ["SITE_URL"].rstrip("/"))
+          root = Path(os.environ["SITE_DIR"])
+          assert site.startswith("https://"), f"unexpected site address: {site!r}"
+          placeholder = re.compile(r"http://(?:pre\.render|localhost(?::\d+)?)(?=[/<\"\s]|$)")
+          for name in ("sitemap.xml", "robots.txt"):
+              path = root / name
+              if path.exists():
+                  text = placeholder.sub(lambda _: site, path.read_text(encoding="utf-8"))
+                  text = re.sub(r"<loc>([^<]*?)/*</loc>", r"<loc>\1/</loc>", text)
+                  path.write_text(text, encoding="utf-8")
+          if (root / "sitemap.xml").exists():
+              pages = re.findall(r"<loc>([^<]*)</loc>", (root / "sitemap.xml").read_text(encoding="utf-8"))
+              bad = [page for page in pages if not page.startswith(site + "/")
+                     or not (root / page[len(site) + 1:] / "index.html").is_file()]
+              if bad or not pages:
+                  sys.exit("sitemap.xml lists addresses without a page: " + ", ".join(bad[:5] or ["(empty)"]))
+              print(f"sitemap.xml: {len(pages)} pages under {site}/")
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

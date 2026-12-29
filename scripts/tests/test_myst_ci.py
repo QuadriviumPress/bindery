@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -67,6 +68,36 @@ class MystCiTests(unittest.TestCase):
             direct = commands.index("node node_modules/@quadriviumpress/myst-tools/verify-myst.mjs")
             self.assertLess(direct, commands.index("${{ inputs.build-command }}"))
             self.assertGreater(direct, commands.index("${{ inputs.install-command || 'npm ci' }}"))
+
+    def test_deploy_writes_public_sitemap_addresses(self):
+        steps = workflow("deploy.yml")["build"]["steps"]
+        names = [step.get("name") for step in steps]
+        index = names.index("Write public addresses in the sitemap")
+        self.assertGreater(index, names.index("Post-build step"))
+        self.assertLess(index, names.index("Upload Pages artifact"))
+        self.assertIn("steps.pages.outputs", steps[index]["env"]["SITE_URL"])
+        self.assertEqual(steps[names.index("Setup Pages")]["id"], "pages")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "one").mkdir()
+            for page in ("index.html", "one/index.html"):
+                (root / page).write_text("")
+            sitemap, robots = root / "sitemap.xml", root / "robots.txt"
+
+            def run():
+                return subprocess.run([sys.executable, "-c", steps[index]["run"]], capture_output=True, text=True,
+                                      env={**os.environ, "SITE_URL": "http://example.org/book/", "SITE_DIR": tmp})
+
+            for host in ("http://pre.render", "http://localhost:3000"):
+                sitemap.write_text(f'<x href="{host}/s.xsl"/><loc>{host}</loc><loc>{host}/one</loc>')
+                robots.write_text(f"Sitemap: {host}/sitemap.xml\n")
+                for _ in range(2):  # a second run changes nothing
+                    self.assertEqual(run().returncode, 0)
+                    self.assertEqual(sitemap.read_text(), '<x href="https://example.org/book/s.xsl"/>'
+                                     "<loc>https://example.org/book/</loc><loc>https://example.org/book/one/</loc>")
+                    self.assertEqual(robots.read_text(), "Sitemap: https://example.org/book/sitemap.xml\n")
+            sitemap.write_text("<loc>http://pre.render/gone</loc>")
+            self.assertIn("/gone/", run().stderr)
 
     def test_weekly_fleet_audit(self):
         weekly = yaml.safe_load((HOME / ".github/workflows/shared-compliance-check.yml").read_text())
