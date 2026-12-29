@@ -6,7 +6,7 @@ import hashlib
 def commands(base, profile):
     result = base["commands"].copy()
     if "rendered" in profile["capabilities"]:
-        verify = " && python3 scripts/verify_rendered.py"
+        verify = " && myst-tools rendered"
         pwa = " && myst-tools pwa"
         for key in ("build", "check", "deploy"):
             if not result[key].endswith(pwa):

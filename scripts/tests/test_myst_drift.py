@@ -132,7 +132,6 @@ site:
     def test_rendered_commands_are_exact(self):
         self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
         self.profile.update(capabilities=["pwa", "rendered"])
-        (self.book / "scripts/verify_rendered.py").touch()
         path = self.book / "package.json"
         package = json.loads(path.read_text())
         expected = drift.commands(self.base, self.profile)
@@ -145,7 +144,23 @@ site:
             path.write_text(json.dumps(package))
             self.assertIn("package.json build", str(self.audit()["errors"]))
         for key in ("check", "deploy"):
-            self.assertTrue(drift.commands(self.base, self.profile)[key].endswith("verify_rendered.py && myst-tools pwa"))
+            self.assertTrue(drift.commands(self.base, self.profile)[key].endswith("myst-tools rendered && myst-tools pwa"))
+        self.assertNotIn("verify_rendered", str(self.audit()["review"]))
+        # Books upgrade on their own schedule, so the older command stays valid.
+        package["scripts"].update({key: value.replace("myst-tools rendered", "python3 scripts/verify_rendered.py")
+                                   for key, value in expected.items()})
+        path.write_text(json.dumps(package))
+        result = self.audit()
+        self.assertFalse(result["errors"])
+        self.assertIn("verify_rendered", str(result["review"]))
+
+    def test_structure_check_is_requested(self):
+        self.assertIn("myst-tools structure", str(self.audit()["review"]))
+        path = self.book / "package.json"
+        package = json.loads(path.read_text())
+        package["scripts"]["verify"] = "myst-tools verify && myst-tools structure --print && npm run check:project"
+        path.write_text(json.dumps(package))
+        self.assertNotIn("myst-tools structure", str(self.audit()["review"]))
 
     def test_deploy_is_strict_without_external_link_checks(self):
         for capabilities in ([], ["rendered"], ["execution"]):

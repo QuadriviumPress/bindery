@@ -30,11 +30,11 @@ const commands = {
     (action === 'write' ? writeMetadata : prepareDownloads)(process.cwd(), slug);
   },
   verify: () => import('./verify-myst.mjs'),
-  structure() {
-    const script = fileURLToPath(new URL('./verify_book.py', import.meta.url));
-    const { status, error } = spawnSync('python3', [script, ...args], { stdio: 'inherit' });
-    if (error) throw error;
-    process.exitCode = status ?? 1;
+  async structure() {
+    (await import('./structure.mjs')).run(args);
+  },
+  async rendered() {
+    (await import('./rendered.mjs')).run();
   },
   'check-site': () => import('./check-site.mjs'),
   async pwa() {
@@ -49,7 +49,7 @@ const commands = {
 };
 
 if (!Object.hasOwn(commands, command ?? '')) {
-  console.error('Usage: myst-tools verify | structure | pwa | check-site | check-toolchain | check-docx | export-metadata | fetch-exports | photos photo.jpg [...]');
+  console.error('Usage: myst-tools verify | structure | rendered | pwa | check-site | check-toolchain | check-docx | export-metadata | fetch-exports | photos photo.jpg [...]');
   process.exit(2);
 }
 await commands[command]();

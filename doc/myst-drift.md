@@ -270,7 +270,8 @@ Books run the package through its `myst-tools` command.
 | Command | Purpose |
 |---|---|
 | `myst-tools verify` | Check metadata, TOC files and the shared reading styles |
-| `myst-tools structure` | Check labels, references, images and conversion residue. Add `--print` for books with PDF exports |
+| `myst-tools structure` | Check the TOC, print chapter list, frontmatter, labels, references, local links, images, alt text, footnotes, fences and conversion residue. Unused images and odd dollar signs are warnings. Add `--print` for books with PDF exports, `--no-unused-images` to reject unused images, or `--allow-unused-footnotes` to report them as warnings |
+| `myst-tools rendered` | Compare the built pages with the counts in `source/manifest.json`, then run `scripts/verify_rendered.py` if the book has one |
 | `myst-tools pwa` | Install offline assets in `_build/html` |
 | `myst-tools check-site` | Check published files and search visibility |
 | `myst-tools photos photo.jpg` | Write AVIF copies of selected photographs |
