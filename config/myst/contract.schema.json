@@ -109,14 +109,15 @@
           },
           "exceptions": {
             "type": "object",
-            "propertyNames": {"enum": ["start", "build", "check"]},
+            "propertyNames": {"type": "string", "pattern": "^(start|build|check|deploy|(afterHtml|localPlugins)/[a-zA-Z0-9:_-]+|workflows/(ci|deploy)/pre-build-command|structure/allow-unused-footnotes)$"},
             "additionalProperties": {
-              "type": "object", "additionalProperties": false, "required": ["expected", "reason", "owner", "reviewAfter"],
+              "type": "object", "additionalProperties": false, "required": ["reason", "retireWhen", "owner", "reviewAfter"],
               "properties": {
                 "owner": {"type": "string", "pattern": "\\S"},
                 "reviewAfter": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
                 "expected": {"type": "string", "minLength": 1},
-                "reason": {"type": "string", "minLength": 10}
+                "reason": {"$ref": "#/$defs/explanation"},
+                "retireWhen": {"$ref": "#/$defs/explanation"}
               }
             }
           }
@@ -125,6 +126,7 @@
     }
   },
   "$defs": {
+    "explanation": {"type": "string", "minLength": 20, "pattern": "\\S+\\s+\\S+\\s+\\S+"},
     "inputs": {
       "type": "object", "additionalProperties": false,
       "properties": {

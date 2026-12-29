@@ -28,6 +28,8 @@ def render(path, template, profile):
     defaults = dict(line.strip().split(": ", 1) for line in inputs.splitlines())
     for name, value in options.items():
         if value is None:
+            if name not in defaults:
+                raise ValueError(f"Remove redundant {kind} input {name}: null from profiles.json")
             del defaults[name]
         else:
             defaults[name] = str(value).lower() if isinstance(value, bool) else str(value)

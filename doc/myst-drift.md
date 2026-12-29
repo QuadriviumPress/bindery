@@ -121,6 +121,7 @@ repository. Use `--json` for full details.
 | Contract error, missing TOC target or migration outside a reviewed transition | Fail |
 | Missing image description detected by the audit or unclosed figure | Fail |
 | Explicit solution without a matching exercise label | Fail |
+| Expired command exception or unregistered relaxation of `structure` | Fail |
 | Weak or truncated description, visible solution, other review item | Request review without failing |
 | Different chapter structure, unpaired exercise or grouped appendix answers | No required change |
 
@@ -180,8 +181,7 @@ or a directive that renders as literal text.
 
 The audit renders the expected CI, deployment and Dependabot files from the
 template. The `workflows` section of a profile supplies only the inputs that
-differ. A null pre-build command removes the default when the build itself
-runs verification. Preserve the template's single job and final flat `with`
+differ. A custom pre-build command needs [an exception](#keep-exceptions-temporary). Preserve the template's single job and final flat `with`
 mapping. The `pip` flag adds the updates from [the pip configuration](../config/dependabot-pip.yml).
 The audit compares full files, including comments and whitespace. It also
 checks both local Node version files, the reusable workflow defaults, and
@@ -253,7 +253,7 @@ enabled book's `scripts/site-check.json`. Include at least one searchable page.
 Keep each profile's `hiddenPages` set to false in the search map.
 List each `requiredAssets` path in `required` and cover its stable URL
 through `staticDirs` or `staticFiles`. The build checks the actual files
-and search index. Redundant command exceptions appear for review.
+and search index. Redundant command exceptions fail.
 
 ## Shared verifier and offline tools
 
@@ -271,7 +271,7 @@ Books run the package through its `myst-tools` command.
 | Command | Purpose |
 |---|---|
 | `myst-tools verify` | Check metadata, TOC files and the shared reading styles |
-| `myst-tools structure` | Check the TOC, print chapter list, frontmatter, labels, references, local links, images, alt text, footnotes, fences and conversion residue. Unused images and odd dollar signs are warnings. Add `--print` for books with PDF exports, `--no-unused-images` to reject unused images, or `--allow-unused-footnotes` to report them as warnings |
+| `myst-tools structure` | Check the TOC, print chapter list, frontmatter, labels, references, local links, images, alt text, footnotes, fences and conversion residue. Unused images and odd dollar signs are warnings. Add `--print` for books with PDF exports, `--no-unused-images` to reject unused images, or `--allow-unused-footnotes` to report them as warnings once [an exception](#keep-exceptions-temporary) allows it |
 | `myst-tools rendered` | Compare the built pages with the counts in `source/manifest.json`, then run `scripts/verify_rendered.py` if the book has one |
 | `myst-tools pwa` | Install offline assets in `_build/html` |
 | `myst-tools check-site` | Check published files and search visibility |
@@ -439,10 +439,9 @@ write implementation and tests.
 
 [profiles.json](../config/myst/profiles.json) has one entry per active MyST
 book. Capabilities describe detectable build commands and asset directories.
-A profile can specify a theme color and narrow exceptions with an exact
-expected command, a reason, an owner and an ISO `reviewAfter` date.
-The first day after that date the exception fails CI. Permanent behavior
-belongs in the profile. Use `execution` for notebooks and `afterHtml` for ordered npm hooks. Keep the title, TOC,
+A profile can specify a theme color. Capabilities and media choices are
+permanent, such as `execution` for notebooks. Hooks, local plugins and custom
+commands are [temporary exceptions](#keep-exceptions-temporary). Keep the title, TOC,
 license, custom directives and subject-specific assets in the book.
 Common configuration comes from the package through `myst.yml` extends.
 Compare detected capabilities with the actual
@@ -450,6 +449,64 @@ book before registering a profile. Keep the rationale in the book's
 `AGENTS.md` as well. Bindery's unit tests validate the
 [schema](../config/myst/contract.schema.json) and catalog coverage without
 requiring any sibling checkouts.
+
+## Keep exceptions temporary
+
+Most profile settings describe what a book needs: capabilities, branding,
+search exclusions, required assets, export names, cache identity, system
+tools and resource limits. A book that changes how shared infrastructure
+works needs an entry under `exceptions` in its profile.
+
+| Exception key | Covers |
+|---|---|
+| `start`, `build`, `check`, `deploy` | Replaces that generated command with `expected` |
+| `afterHtml/NAME` | An npm hook listed in `afterHtml` |
+| `localPlugins/NAME` | `plugins/NAME.mjs` listed in `localPlugins` |
+| `workflows/ci/pre-build-command`, `workflows/deploy/pre-build-command` | A custom pre-build command |
+| `structure/allow-unused-footnotes` | Relaxing that check in the book's `verify` |
+
+```json
+"exceptions": {
+  "localPlugins/audio": {
+    "reason": "MyST has no audio node, so a local plugin embeds the player.",
+    "retireWhen": "myst-media provides an audio plugin.",
+    "owner": "QuadriviumPress maintainers",
+    "reviewAfter": "2027-06-30"
+  }
+}
+```
+
+[The rules](../scripts/lib/myst_exceptions.py) work as follows.
+
+- **Redundant overrides fail.** Leave out any setting that repeats its
+  default or has no effect, such as the baseline color, `"pip": false`, an
+  empty list or a command exception equal to the generated command.
+- **Every exception is explained and dated.** Give a `reason`, the condition
+  in `retireWhen`, an `owner` and an ISO `reviewAfter` date no more than a
+  year away. Set `expected` for command exceptions only. Notices start 30
+  days before the date. After it, Bindery's exception report fails. An expired
+  command exception also fails that book's drift check and so blocks its
+  deployment. The other kinds appear for review there and can still deploy.
+- **Repeated exceptions are flagged.** When two or more books need the same
+  workaround, allowing for their names, the report suggests a shared capability.
+- **CI tracks the count.** Self-check lists the exceptions added, changed and
+  retired since the previous commit. The required `reason` explains each addition.
+
+```bash
+scripts/quire myst exceptions
+scripts/quire myst exceptions --base origin/main
+scripts/quire myst exceptions --book opticsTextbook
+```
+
+With checkouts present, the report also fails when a book has stopped using
+a registered `structure/` flag. To relax a check, merge the entry in Bindery
+before adding the flag to the book. To finish, drop the flag from the book
+first and then remove the entry. Stricter flags such as `--print` and
+`--no-unused-images` need no entry. `verify` accepts no other arguments to
+the two shared checks.
+
+When you add a profile setting or a `structure` flag, classify it in
+`myst_exceptions.py`. The unit tests fail until you do.
 
 ## Coordinated package upgrades
 

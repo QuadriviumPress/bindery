@@ -16,6 +16,7 @@ from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors, 
 from lib.myst_package import MEDIA, MEDIA_VERSION, PACKAGE, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib.myst_tools import TOOLS, render_tool
+from lib import myst_exceptions
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
 
 HOME = Path(__file__).resolve().parents[1]
@@ -40,6 +41,9 @@ def contract():
     for path in ("pwa/offline.html", "pwa/service-worker.js"):
         if sha((SOURCE / path).read_bytes()) != base["files"][path]["sha256"]:
             raise ValueError(f"Update the shared {path} fingerprint")
+    if problems := myst_exceptions.validate(base, profiles):
+        raise ValueError("\n".join(problems))
+    myst_exceptions.annotate(base, profiles)
     for name, profile in profiles.items():
         if not profile.get("cacheFromPath"):
             profile["cacheSlug"] = re.sub(r"([A-Z])", r"-\1", name).lower()
@@ -47,8 +51,6 @@ def contract():
             raise ValueError(f"{name} needs both a figures profile and capability")
         profile["siteCheck"] = True
         profile["capabilities"].insert(0, "pwa")
-        for exception in profile.get("exceptions", {}).values():
-            date.fromisoformat(exception["reviewAfter"])
         if set(profile["capabilities"]) - RULES.keys():
             raise ValueError(f"{name} uses an undefined capability")
     names = {r["name"] for r in load(HOME / "structure/repos.json")["repos"]
@@ -83,10 +85,6 @@ def audit(book, base, profile, reference):
     files = {}
     exceptions = profile.get("exceptions", {})
 
-    for key, rule in exceptions.items():
-        if rule.get("reviewAfter") and date.today() > date.fromisoformat(rule["reviewAfter"]):
-            errors.append(f"{key} exception expired {rule['reviewAfter']} ({rule['owner']})")
-
     def compare(path, field, actual, expected):
         if actual != expected:
             errors.append(f"{path} {field} expected {expected!r}, found {actual!r}")
@@ -94,8 +92,8 @@ def audit(book, base, profile, reference):
     def override(key, default):
         if key in exceptions:
             if exceptions[key]["expected"] == default:
-                review.append(f"Remove redundant {key} exception from profiles.json")
-            accepted.append(f"{key} — {exceptions[key]['reason']}")
+                errors.append(f"Remove redundant {key} exception from profiles.json")
+            accepted.append(f"{key} until {exceptions[key].get('reviewAfter')} — {exceptions[key]['reason']}")
             return exceptions[key]["expected"]
         return default
 
@@ -172,6 +170,7 @@ def audit(book, base, profile, reference):
     if "test" in scripts and scripts["test"] != "npm run check":
         if scripts.get("verify", "").split(" && ").count("npm test") != 1:
             errors.append("package.json verify must run tests exactly once")
+    myst_exceptions.audit_book(profile, scripts, errors, review, accepted)
     for key, command in commands(base, profile).items():
         expected = override(key, command)
         if profile.get("siteCheck") and key in ("build", "check", "deploy"):
@@ -437,7 +436,10 @@ def ci_report(results, version):
                 print(f"    {category} {' '.join(message.split())[:500]}")
             if len(messages) > 40:
                 print(f"    {len(messages) - 40} more. Run the JSON audit for the full list.")
-        if blocking or review:
+        granted = [m for m in row.get("accepted", []) if not m.endswith(" matches book profile")]
+        for message in granted:
+            print(f"    Exception {' '.join(message.split())[:500]}")
+        if blocking or review or granted:
             print()
         if row["changes"]:
             print(f"Preview with `python3 scripts/myst_drift.py --book {row['book']} --dry-run`.\n")

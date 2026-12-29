@@ -151,6 +151,7 @@ site:
         path = self.book / "package.json"
         package = json.loads(path.read_text())
         for verify, valid in (("myst-tools verify && myst-tools structure --print && npm run check:project", True),
+                              ("myst-tools verify && myst-tools structure || true", False),
                               ("myst-tools verify && npm run check:project", False),
                               ("myst-tools verify && npm run check:project && myst-tools structure", False),
                               ("node scripts/verify-book.mjs", False)):
@@ -407,6 +408,23 @@ site:
                                                 "owner": "press", "reviewAfter": "2000-01-01"}}
         self.assertIn("exception expired", str(self.audit()["errors"]))
 
+    def test_relaxed_verifier_needs_an_exception(self):
+        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
+        path = self.book / "package.json"
+        package = json.loads(path.read_text())
+        package["scripts"]["verify"] = "myst-tools verify && myst-tools structure --allow-unused-footnotes"
+        path.write_text(json.dumps(package))
+        self.assertEqual(self.ci()[0], 1)
+        self.profile["exceptions"] = {"structure/allow-unused-footnotes": {
+            "reason": "footnotes await an editor", "owner": "press", "reviewAfter": "2000-01-01"}}
+        status, output = self.ci()
+        self.assertEqual(status, 0)  # Overdue waivers fail Bindery, not the deployment.
+        self.assertIn("exception expired", output)
+        self.assertIn("Exception structure/allow-unused-footnotes", output)
+        package["scripts"]["verify"] = "myst-tools verify && myst-tools structure"
+        path.write_text(json.dumps(package))
+        self.assertIn("Remove unused", str(self.audit()["review"]))
+
     def test_required_plugins_and_exports(self):
         self.profile["media"] = ["simulation"]
         self.assertIn("shared plugins", str(self.audit()["errors"]))
@@ -432,7 +450,7 @@ site:
         row = self.audit()
         self.assertIn("answers", str(row["errors"]))
         self.assertIn("audio/player.js", str(row["errors"]))
-        self.assertIn("redundant start", str(row["review"]))
+        self.assertIn("redundant start", str(row["errors"]))
         site.write_text('{"search":{"ch":true,"answers":false,"sources":false},"required":["audio/player.js"],"staticDirs":["audio"]}')
         self.assertNotIn("scripts/site-check.json", str(self.audit()["errors"]))
 

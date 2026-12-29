@@ -91,3 +91,8 @@ jobs:
           done < books
           scripts/quire myst duplication --root targets > duplication.txt
           sed 's/^/    /' duplication.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Report expired, unused and repeated MyST exceptions
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          scripts/quire myst exceptions --root targets | tee -a "$GITHUB_STEP_SUMMARY"

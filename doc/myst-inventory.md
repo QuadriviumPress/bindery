@@ -17,11 +17,11 @@ Local source snapshot. Review counts include harmless file differences. Alt find
 | modernPhysicsLab | 22/22 | 0 | 0 | 0 | 0 | figures, pwa |
 | musicTheory | 127/127 | 0 | 0 | 0 | 0 | audio, pwa |
 | opticsTextbook | 33/33 | 0 | 0 | 1 | 0 | docx, pdf, pwa |
-| physicsOfMusic | 22/22 | 0 | 0 | 1 | 0 | animations, audio, docx, figures, h5p, notation, pdf, pwa |
+| physicsOfMusic | 22/22 | 0 | 0 | 0 | 0 | animations, audio, docx, figures, h5p, notation, pdf, pwa |
 | physicsOfWaves | 18/18 | 0 | 0 | 0 | 0 | pwa |
 | principlesOfMechanics | 13/13 | 0 | 0 | 0 | 0 | pwa |
 | quantumComputingForTheQuantumCurious | 12/12 | 0 | 0 | 0 | 0 | pdf, pwa |
-| quantumMechanics | 14/14 | 0 | 0 | 1 | 0 | animations, docx, figures, h5p, pdf, pwa |
+| quantumMechanics | 14/14 | 0 | 0 | 0 | 0 | animations, docx, figures, h5p, pdf, pwa |
 | thermodynamics | 26/26 | 0 | 0 | 0 | 0 | pwa |
 | understandingMusicTheory | 49/49 | 0 | 0 | 0 | 0 | notation, pwa |
 | universityPhysicsIClassicalMechanics | 16/16 | 0 | 0 | 0 | 0 | pwa |
@@ -128,6 +128,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## modernClassicalMechanics
 
+- Recognized variation in `workflows/ci/pre-build-command until 2027-06-30 — The reusable CI workflow has no input that registers the ipykernel needed to execute notebooks.`
 - Recognized variation in `.github/workflows/ci.yml matches book profile`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
@@ -173,6 +174,9 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 ## opticsTextbook
 
 - Review `Update @quadriviumpress/myst-media from 1.1.0 to 1.3.0`
+- Recognized variation in `afterHtml/copy-exports until 2027-06-30 — Local builds copy existing PDF and Word exports into the site so they match production.`
+- Recognized variation in `afterHtml/inject-scripts until 2027-06-30 — Adds the book's custom JavaScript to built pages because MyST has no setting for it.`
+- Recognized variation in `structure/allow-unused-footnotes until 2027-03-31 — Ten footnotes in Polarization and in Interference and Coherence have no marker in the text.`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Stylesheet `css/custom.css`
 - deploy inputs `[{"build-command": "npm run deploy", "node-options": "--max-old-space-size=8192", "output-dir": "_build/html", "setup-typst": true, "timeout-minutes": 45}]`
@@ -183,7 +187,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## physicsOfMusic
 
-- Review `Update @quadriviumpress/myst-media from 1.1.0 to 1.3.0`
+- Recognized variation in `localPlugins/audio until 2027-06-30 — MyST has no audio node, so a local plugin embeds the book's audio player and transcript.`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`
@@ -223,7 +227,6 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## quantumMechanics
 
-- Review `Update @quadriviumpress/myst-media from 1.1.0 to 1.3.0`
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Recognized variation in `.github/dependabot.yml matches book profile`
 - Stylesheet `css/custom.css`

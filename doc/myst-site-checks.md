@@ -10,8 +10,8 @@ All current MyST books run site checks. Photo conversion is optional.
 2. Append ` && myst-tools check-site` to both npm commands, `build`
    and `check`. Include it in any deployment command that bypasses them.
 3. Set `siteCheck` to true in the book's [profile](../config/myst/profiles.json).
-   Keep command exceptions as the original command before the shared suffix.
-   Record custom deployment commands in full.
+   Keep [command exceptions](myst-drift.md#keep-exceptions-temporary) as the original command before the shared suffix.
+   The same applies to `deploy` exceptions.
 4. Run both commands and check Bindery with `python3 scripts/myst_drift.py --ci`.
    Review the asset count on a clean build before choosing a budget.
 

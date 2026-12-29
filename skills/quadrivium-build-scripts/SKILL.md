@@ -22,6 +22,9 @@ Keep capability scripts in the books that need them.
   `myst build --html` directly bypasses npm lifecycle hooks; explicitly cover
   those steps if a workflow needs a custom build command.
 - Record extra scripts, package keys, and command differences in `AGENTS.md`.
+  Custom commands, post-build hooks, local plugins and relaxed shared checks
+  also need a dated [exception](../../doc/myst-drift.md#keep-exceptions-temporary)
+  in the book's Bindery profile. `scripts/quire myst exceptions` lists them.
 
 Keep `--strict --check-links`. The baseline's `myst.yml` error rules ignore
 remote `link-resolves` failures for `"{http,https}://**"` and `doi-link-valid`,

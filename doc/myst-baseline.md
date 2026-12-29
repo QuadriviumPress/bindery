@@ -47,8 +47,8 @@ in addition to the template's npm and GitHub Actions updates.
 
 ## Scripts
 
-These five names exist in every book. Command bodies match the template unless
-`AGENTS.md` explains why not.
+These five names exist in every book. Bindery generates the command bodies. A different one needs a dated
+[exception](myst-drift.md#keep-exceptions-temporary) in Bindery and a note in `AGENTS.md`.
 
 - `start` — `myst start`
 - `build` — `myst build --html && myst-tools pwa` when the book has the PWA step

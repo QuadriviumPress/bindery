@@ -11,13 +11,14 @@ from myst_drift import HOME, ci_report, collect, contract, targets
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["media", "duplication", "status", "diff", "sync", "verify", "upgrade", "rollout-status"])
+    parser.add_argument("action", choices=["media", "duplication", "exceptions", "status", "diff", "sync", "verify", "upgrade", "rollout-status"])
     parser.add_argument("--root", type=Path, default=HOME.parent)
     parser.add_argument("--book", help="Limit changes to one catalog entry")
     parser.add_argument("--dry-run", action="store_true", help="Preview sync or upgrade without writing")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--canary", action="store_true")
     group.add_argument("--all", action="store_true")
+    parser.add_argument("--base", help="Git revision to compare exception counts with")
     args = parser.parse_args()
     if (args.canary or args.all) and (args.action != "upgrade" or args.book):
         parser.error("Choose one upgrade scope")
@@ -25,7 +26,20 @@ def main():
         parser.error("Specify --dry-run, --book, --canary or --all")
     if args.dry_run and args.action not in ("sync", "upgrade", "media"):
         parser.error("--dry-run applies to sync, media or upgrade")
+    if args.base and args.action != "exceptions":
+        parser.error("--base applies to exceptions")
     base, profiles = contract()
+    if args.action == "exceptions":
+        from lib import myst_exceptions
+        if args.book and args.book not in profiles:
+            parser.error("Unknown book")
+        try:
+            before = myst_exceptions.at_revision(args.base) if args.base else None
+        except subprocess.CalledProcessError:
+            parser.error(f"No MyST contract at revision {args.base}")
+        # Without checkouts the report covers the contract alone.
+        root = args.root.resolve() if (args.root / base["template"]).is_dir() or args.root != HOME.parent else None
+        return myst_exceptions.report(base, profiles, before, root, args.book)
     profiles = targets(base, profiles)
     if args.book and args.book not in profiles:
         parser.error("Unknown book")

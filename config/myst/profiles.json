@@ -85,6 +85,14 @@
     "exports": {
       "name": "modernClassicalMechanics",
       "docx-artifact": false
+    },
+    "exceptions": {
+      "workflows/ci/pre-build-command": {
+        "reason": "The reusable CI workflow has no input that registers the ipykernel needed to execute notebooks.",
+        "retireWhen": "CI offers the install-ipykernel input that deploy already has, and the execution capability requires it.",
+        "owner": "QuadriviumPress maintainers",
+        "reviewAfter": "2027-06-30"
+      }
     }
   },
   "modernPhysics": {
@@ -159,7 +167,27 @@
       "simulation"
     ],
     "docxNavigation": true,
-    "cacheFromPath": true
+    "cacheFromPath": true,
+    "exceptions": {
+      "afterHtml/copy-exports": {
+        "reason": "Local builds copy existing PDF and Word exports into the site so they match production.",
+        "retireWhen": "Optics moves to the shared export lifecycle or myst-tools copies exports itself.",
+        "owner": "QuadriviumPress maintainers",
+        "reviewAfter": "2027-06-30"
+      },
+      "afterHtml/inject-scripts": {
+        "reason": "Adds the book's custom JavaScript to built pages because MyST has no setting for it.",
+        "retireWhen": "MyST supports custom site scripts or Bindery offers a shared way to add them.",
+        "owner": "QuadriviumPress maintainers",
+        "reviewAfter": "2027-06-30"
+      },
+      "structure/allow-unused-footnotes": {
+        "reason": "Ten footnotes in Polarization and in Interference and Coherence have no marker in the text.",
+        "retireWhen": "An editor links each of those footnotes from the text or deletes it.",
+        "owner": "QuadriviumPress maintainers",
+        "reviewAfter": "2027-03-31"
+      }
+    }
   },
   "physicsOfMusic": {
     "capabilities": [
@@ -202,7 +230,15 @@
     "localStatic": [
       "audio",
       "audio-player.html"
-    ]
+    ],
+    "exceptions": {
+      "localPlugins/audio": {
+        "reason": "MyST has no audio node, so a local plugin embeds the book's audio player and transcript.",
+        "retireWhen": "myst-media provides an audio plugin, or a second book needs the same one.",
+        "owner": "QuadriviumPress maintainers",
+        "reviewAfter": "2027-06-30"
+      }
+    }
   },
   "physicsOfWaves": {
     "capabilities": []
