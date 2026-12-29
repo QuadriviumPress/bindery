@@ -71,7 +71,8 @@
     ],
     "exports": {
       "name": "modernClassicalMechanics"
-    }
+    },
+    "canary": true
   },
   "modernPhysics": {
     "capabilities": [
@@ -131,7 +132,8 @@
     ],
     "docxNavigation": true,
     "printBackend": "typst",
-    "memory": 8
+    "memory": 8,
+    "canary": true
   },
   "physicsOfMusic": {
     "capabilities": [
@@ -167,7 +169,8 @@
       "scipy",
       "brotli"
     ],
-    "quizGenerator": true
+    "quizGenerator": true,
+    "canary": true
   },
   "physicsOfWaves": {
     "capabilities": [],
@@ -208,7 +211,8 @@
   "thermodynamics": {
     "capabilities": [],
     "spelling": true,
-    "sourceFormat": "pdf-glyphs"
+    "sourceFormat": "pdf-glyphs",
+    "canary": true
   },
   "understandingMusicTheory": {
     "capabilities": [
