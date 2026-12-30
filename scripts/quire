@@ -19,6 +19,9 @@ SCRIPT_DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
 
 if [[ ${1:-} == myst ]]; then
   shift
+  case "${1:-}" in
+    doctor|new|edit|preview|build|check|deploy|lint|fix|generate|live|report|help) exec python3 "$SCRIPT_DIR/myst_ops.py" "$@" ;;
+  esac
   if [[ ${1:-} == cruft ]]; then
     shift
     exec python3 "$SCRIPT_DIR/myst_cruft.py" "$@"
@@ -29,6 +32,7 @@ fi
 usage() {
   cat <<'EOF'
 Usage: quire [filters] <git-args...>
+       quire myst help
        quire myst {cruft,media,duplication,exceptions,status,diff,sync,verify,audit,upgrade,rollout-status} [--book NAME] [--root PATH] [--dry-run] [--canary|--all] [--base REF]
 
 Run a git command in every catalog repo that exists locally beside bindery.

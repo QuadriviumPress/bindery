@@ -1,0 +1,190 @@
+"""Run publishing tasks for one book or a selected fleet."""
+
+import argparse, json, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+from myst_drift import HOME, contract, targets, load
+
+ACTIONS = ["doctor", "new", "edit", "preview"]
+
+
+def git(book, *args):
+    return subprocess.check_output(["git", "-C", book, *args], text=True).strip()
+
+
+def changed(book, base):
+    files = (
+        git(book, "diff", "--name-only", "-z", base, "--")
+        + "\0"
+        + git(book, "ls-files", "-zo", "--exclude-standard")
+    )
+    return sorted(set(files.split("\0")) - {""})
+
+
+def run(book, cmd, a):
+    if a.dry_run:
+        return
+    subprocess.run(cmd, cwd=book, check=True, stdout=sys.stderr if a.json else None)
+
+
+def scaffold(a, template):
+    name = a.book
+    if not name or not re.fullmatch("[A-Za-z][A-Za-z0-9_-]+", name):
+        raise ValueError("Provide a repository slug with --book")
+    path = HOME / "structure/repos.json"
+    catalog = load(path)
+    dest = a.root / name
+    if dest.exists() or any(
+        r["name"].lower() == name.lower() for r in catalog["repos"]
+    ):
+        raise ValueError("Book already exists")
+    title = a.title or name
+    catalog["repos"].append(
+        dict(
+            name=name,
+            displayName=title,
+            type="book",
+            isBook=True,
+            lineage="original",
+            source=None,
+            format="myst",
+            language=["Markdown"],
+            description=title,
+            deployedUrl=None,
+            subjectTopics=[],
+            build=dict(
+                installCommand="npm ci",
+                buildCommand="npm run build",
+                outputDir="_build/html",
+            ),
+            status="draft",
+        )
+    )
+    if not a.dry_run:
+        with tempfile.TemporaryDirectory(dir=a.root) as tmp:
+            work = Path(tmp)
+            archive = work / "template.tar"
+            git(a.root / template, "archive", "-o", str(archive), "HEAD")
+            subprocess.run(["tar", "xf", archive, "-C", work], check=True)
+            archive.unlink()
+            config = work / "myst.yml"
+            config.write_text(
+                config.read_text()
+                .replace(template, name)
+                .replace("Your Book Title", json.dumps(title))
+            )
+            for file in ["package.json", "package-lock.json"]:
+                p = work / file
+                p.write_text(
+                    p.read_text().replace(
+                        "opiniated-mystmd-book-template", name.lower()
+                    )
+                )
+            git(work, "init", "-b", "main")
+            stage = path.with_suffix(".json.tmp")
+            stage.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
+            shutil.move(str(work), dest)
+            stage.replace(path)
+    return dict(book=name, status="draft", path=str(dest))
+
+
+def operate(book, profile, a):
+    scripts = load(book / "package.json")["scripts"]
+    row = dict(
+        book=book.name, capabilities=profile["capabilities"], scripts=sorted(scripts)
+    )
+    if a.action == "doctor":
+        missing = [tool for tool in ["node", "npm", "git"] if not shutil.which(tool)]
+        missing += [
+            f
+            for f in [
+                "myst.yml",
+                "package-lock.json",
+                "node_modules/.bin/myst",
+                "node_modules/.bin/myst-tools",
+            ]
+            if not (book / f).exists()
+        ]
+        if missing:
+            row["error"] = "Missing " + ", ".join(missing)
+        return row
+    cmd = (
+        ["npm", "start"]
+        if a.action == "edit"
+        else [
+            sys.executable,
+            "-m",
+            "http.server",
+            str(a.port),
+            "--bind",
+            "127.0.0.1",
+            "--directory",
+            "_build/html",
+        ]
+    )
+    if (
+        a.action == "preview"
+        and not a.dry_run
+        and not (book / "_build/html/index.html").exists()
+    ):
+        raise ValueError("Build HTML first")
+    run(book, cmd, a)
+    return dict(book=book.name, command=cmd)
+
+
+def main():
+    base, profiles = contract()
+    p = argparse.ArgumentParser(
+        prog="quire myst",
+        description=__doc__,
+        epilog="For contract and migration commands use quire myst --help",
+    )
+    p.add_argument("action", choices=ACTIONS)
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--book")
+    g.add_argument("--all", action="store_true")
+    g.add_argument("--changed", action="store_true")
+    p.add_argument("--base", default="HEAD")
+    p.add_argument("--root", type=Path, default=HOME.parent)
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--title")
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--json", action="store_true")
+    if sys.argv[1:] == ["help"]:
+        p.print_help()
+        return 0
+    a = p.parse_args()
+    a.root = a.root.resolve()
+    if a.action in ["edit", "preview", "new"] and not a.book:
+        p.error("select one --book")
+    rows = []
+    if a.action == "new":
+        rows.append(scaffold(a, base["template"]))
+    else:
+        known = targets(base, profiles)
+        if a.book and a.book not in known:
+            p.error("unknown book")
+        for name in [a.book] if a.book else profiles:
+            book = a.root / name
+            try:
+                a.files = changed(book, a.base) if a.changed else None
+                if a.files == []:
+                    continue
+                rows.append(operate(book, known[name], a))
+            except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
+                rows.append(dict(book=name, error=str(e)))
+    print(
+        json.dumps(rows, indent=2)
+        if a.json
+        else "\n".join(
+            r["book"] + " " + json.dumps({k: v for k, v in r.items() if k != "book"})
+            for r in rows
+        )
+    )
+    return int(any("error" in r for r in rows))
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+        sys.exit(str(exc))
