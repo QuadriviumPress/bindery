@@ -68,7 +68,8 @@ Long chapters also defer late, math-heavy exercise lists and display equations
 with `content-visibility: auto`; print media and browser find reveal them.
 When a page's React Router flight payload is at least 50 KB, the PWA pass
 moves that inline stream into `qp-react-stream.js` beside the page so the
-document and CSS can finish before hydration consumes the same enqueue.
+document and CSS can finish before hydration consumes the same enqueue. The
+script URL carries a content hash so a new page never loads an older payload.
 
 After changing the pinned theme, test a fresh build with `npm run myst:browser`
 and inspect Lighthouse network requests for Thebe. Check that the outline

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -89,18 +90,24 @@ const streamScript = /<script>window\.__reactRouterContext\.streamController\.en
 const streamFile = 'qp-react-stream.js';
 const streamMinBytes = 50000;
 
-function extractReactStream(html, file) {
+function extractReactStream(html, file, output, basePath) {
   if (!file) return html;
   const scripts = [...html.matchAll(streamScript)];
   if (!scripts.length) return html;
   const bodies = scripts.map(match => match[0].slice('<script>'.length, -'</script>'.length));
   if (bodies.reduce((sum, body) => sum + body.length, 0) < streamMinBytes) return html;
-  fs.writeFileSync(path.join(path.dirname(file), streamFile), bodies.join('\n') + '\n');
+  const source = bodies.join('\n') + '\n';
+  const target = path.join(path.dirname(file), streamFile);
+  fs.writeFileSync(target, source);
+  // Resolve from the site root, because a page URL may lack its trailing slash.
+  // The content hash keeps new HTML from hydrating with a cached older stream.
+  const src = basePath + encodeURI(path.relative(output, target).split(path.sep).join('/')) +
+    '?v=' + createHash('sha256').update(source).digest('hex').slice(0, 12);
   let first = true;
   return html.replace(streamScript, () => {
     if (!first) return '';
     first = false;
-    return `<script src="${streamFile}"></script>`;
+    return `<script src="${src}"></script>`;
   });
 }
 
@@ -207,6 +214,6 @@ export function readerOptimizer(output, config, basePath = '/') {
       result += html.slice(offset, index) + replacement;
       offset = index + tag.length;
     }
-    return extractReactStream(result + html.slice(offset), file);
+    return extractReactStream(result + html.slice(offset), file, output, basePath);
   };
 }

@@ -115,6 +115,15 @@ async function settle(page) {
   });
 }
 
+// React attaches a fiber to each server-rendered element that it hydrates. The
+// payload may be in a separate script, so static HTML alone is not enough.
+async function hydrated(page) {
+  await page.waitForFunction(() => {
+    const heading = document.querySelector('article.content h1');
+    return heading && Object.keys(heading).some(key => key.startsWith('__reactFiber$'));
+  });
+}
+
 async function setTheme(page, theme) {
   if (await page.locator('html.' + theme).count()) return;
   await page.locator('.myst-theme-button:visible').first().click();
@@ -364,6 +373,7 @@ async function offline(page, server, slug) {
   await page.context().setOffline(true);
   assert((await page.reload()).fromServiceWorker(), 'No cached chapter');
   assert.equal(await page.locator('article h1').first().innerText(), heading);
+  await hydrated(page);
   assert((await page.goto(server.url + 'never-visited-qp-test')).fromServiceWorker());
   assert.match(await page.locator('body').innerText(), /offline/i);
 }
@@ -372,7 +382,11 @@ async function offline(page, server, slug) {
 async function longChapter(page, url) {
   const slug = require('../config/myst/lighthouse.json').beginningStatistics[0];
   await page.setViewportSize({ width: 412, height: 823 });
+  // Check both URL forms, because hydration depends on a separate script.
+  await open(page, url + slug);
+  await hydrated(page);
   await open(page, url + slug + '/');
+  await hydrated(page);
   await settle(page);
   const deferred = await page.evaluate(() => {
     const blocks = [...document.querySelectorAll('article.content > *')];

@@ -147,7 +147,7 @@ test('reader performance pass externalizes a large React Router stream', t => {
   for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
   const html = fs.readFileSync(page, 'utf8');
   const extracted = fs.readFileSync(join(dir, 'qp-react-stream.js'), 'utf8');
-  assert.equal(html.match(/src="qp-react-stream\.js"/g)?.length, 1);
+  assert.equal(html.match(/src="\/chapter\/qp-react-stream\.js\?v=[0-9a-f]{12}"/g)?.length, 1);
   assert.ok(!html.includes('streamController.enqueue'));
   assert.ok(html.includes('streamController.close()'));
   assert.ok(extracted.includes('streamController.enqueue("' + payload + '")'));
