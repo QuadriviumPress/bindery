@@ -162,13 +162,6 @@
       "thermodynamics"
     ]
   },
-  "scripts/resolve_references.py": {
-    "purpose": "Resolves one edition's reference conventions",
-    "books": [
-      "physicsOfWaves",
-      "variationalPrinciples"
-    ]
-  },
   "scripts/textutil.py": {
     "purpose": "Cleans text artifacts specific to one PDF edition",
     "books": [

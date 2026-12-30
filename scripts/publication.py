@@ -1,6 +1,10 @@
 """Write and verify the inventory of a Pages artifact using only Python stdlib."""
 
-import datetime, hashlib, json, sys, time
+import datetime
+import hashlib
+import json
+import sys
+import time
 from pathlib import Path
 from urllib.parse import quote
 from urllib.request import urlopen

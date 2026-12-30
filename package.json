@@ -16,6 +16,7 @@
     "myst:browser": "node scripts/test-myst-layout.cjs"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "katex": "0.18.2",
     "playwright": "1.66.1",
     "pngjs": "7.0.0"

@@ -113,6 +113,9 @@ jobs:
             bash -n "$f"
           done
 
+      - name: Check generated MyST command reference
+        run: python3 scripts/myst_docs.py --check
+
       - name: Bindery unit tests
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 

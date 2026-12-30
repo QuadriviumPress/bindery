@@ -5,12 +5,12 @@ Proposed 27 December 2026. Updated 29 December 2026.
 | Section | Status |
 |---|---|
 | 1. Navigation | Done in contract 2.2 for all 21 books and the starter |
-| 2. Safe shared updates | Done. The 2.2 transition is closed and [tools releases](myst-drift.md#releasing-a-package-update) no longer block older books |
+| 2. Safe shared updates | Done. The 2.2 transition is closed and [tools releases](../myst-drift.md#releasing-a-package-update) no longer block older books |
 | 3. Repeated build instructions | Done. The `rendered` capability generates the shared commands |
-| 4. Visual drift | Checks written and piloted locally. No reference is approved yet, so [approve one per book](myst-drift.md#reviewing-visual-changes) |
+| 4. Visual drift | Checks written and piloted locally. No reference is approved yet, so [approve one per book](../myst-drift.md#reviewing-visual-changes) |
 | 5. Learning activities | Starter examples and naming rules done. [Pilot reviewed](#learning-activity-pilot), no book changes needed |
 
-The text below is the original proposal. Keep the [existing audit](myst-drift.md), template,
+The text below is the original proposal. Keep the [existing audit](../myst-drift.md), template,
 shared package and book profiles as the sources of truth.
 
 The local v2.1.0 audit passed for 21 books (705 TOC pages) and the four-page
@@ -35,8 +35,8 @@ Check the actual destinations under a Pages prefix before editing YAML.
   where rendering the source would break credits or links.
 - Pilot General Chemistry (existing local page), Optics (extra navigation)
   and Modern Physics (repository link and exports). Add source checks to
-  [myst_drift.py](../scripts/myst_drift.py) and destination tests to the
-  [browser runner](../scripts/test-myst-layout.cjs). Check the catalogue
+  [myst_drift.py](../../scripts/myst_drift.py) and destination tests to the
+  [browser runner](../../scripts/test-myst-layout.cjs). Check the catalogue
   URL without making CI depend on an external site.
 
 **Accept when** a reader starting deep in each pilot can reach book home,
@@ -116,7 +116,7 @@ Lab and Understanding Music Theory. Record added CI time before expanding.
 
 For the fleet-wide reader navigation changes, see the [MyST book alignment plan](myst-book-alignment-plan.md).
 
-**Editorial pilot, staged by book.** The [inventory](myst-inventory.md)
+**Editorial pilot, staged by book.** The [inventory](../myst-inventory.md)
 recognizes selected headings and directives. A missing match can reflect
 terminology, page purpose or a different teaching approach.
 
@@ -140,7 +140,7 @@ HTML and any affected exports before extending the pattern.
 ### Learning-activity pilot
 
 Reviewed 29 December 2026 against the
-[presentation skill](../skills/quadrivium-myst-presentation/SKILL.md#learning-activities).
+[presentation skill](../../skills/quadrivium-myst-presentation/SKILL.md#learning-activities).
 
 | Page | Objectives | Worked examples | Practice and answers | Summary |
 |---|---|---|---|---|
@@ -154,15 +154,15 @@ post-lab. It still reports inconsistencies as advice only.
 
 ## Keeping the gains
 
-Since 28 December 2026 Bindery [enforces these rules for exceptions](myst-drift.md#zero-exceptions). Baseline 2.7 retired exceptions entirely.
+Since 28 December 2026 Bindery [enforces these rules for exceptions](../myst-drift.md#zero-exceptions). Baseline 2.7 retired exceptions entirely.
 
-Use the [existing weekly workflows](myst-drift.md#continuous-enforcement)
+Use the [existing weekly workflows](../myst-drift.md#continuous-enforcement)
 to summarize new deviations, pending migrations by age, command exceptions
 by reason and missing visual approvals. Separate newly observed changes
 from accepted differences. Each exception should identify its purpose and
 the condition for removing it. Revisit exceptions at each contract release.
 
-For every wave, update the starter and [new-book guide](add-book.md),
+For every wave, update the starter and [new-book guide](../add-book.md),
 test a fresh book, preview changes with `scripts/quire myst diff` and run
 `python3 -m unittest discover -s scripts/tests` and
 `python3 scripts/myst_drift.py --ci` from Bindery. Build changed books
@@ -173,7 +173,7 @@ and add a regression test before resuming.
 ## Baseline 2.7 verification
 
 Local verification on 29 December 2026 covered the template and all 21 active
-MyST books. See the [infrastructure inventory](myst-infrastructure.md).
+MyST books. See the [infrastructure inventory](../myst-infrastructure.md).
 
 | Check | Result |
 |---|---|
@@ -193,4 +193,4 @@ These results precede publication. Book CI and deployment read Bindery's
 2.7 has no transition open. Publish Bindery, the template and the books close
 together. A book deployed in between will fail its drift check until all are
 published. Confirm each deployment and live site afterwards with the `verify`
-stage of the [rollout workflow](../.github/workflows/myst-rollout.yml).
+stage of the [rollout workflow](../../.github/workflows/myst-rollout.yml).

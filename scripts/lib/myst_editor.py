@@ -1,6 +1,8 @@
 """Advisory editorial review. Leave literal blocks and Markdown hard breaks alone."""
 
-import json, re, subprocess
+import json
+import re
+import subprocess
 from pathlib import Path
 
 CONFIG = Path(__file__).resolve().parents[2] / "config/myst"

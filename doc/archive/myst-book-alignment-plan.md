@@ -46,7 +46,7 @@ The questions at the end of chapter 1 invite discussion.
 
 ## Verification and maintenance
 
-The [drift audit](myst-drift.md) found 723 of 723 listed pages across the
+The [drift audit](../myst-drift.md) found 723 of 723 listed pages across the
 21 books, excluding the starter. All 21 production checks passed. The local
 HTML review matched 856 internal links on added or edited lines across 417
 pages to rendered destinations. This count includes links retained on

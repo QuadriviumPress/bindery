@@ -1,7 +1,7 @@
 # Speeding up MyST builds and publication
 
 Proposed 28 December 2026. Scope covers the 21 active MyST books in the
-[Bindery catalogue](../structure/repos.json). Keep local author commands
+[Bindery catalogue](../../structure/repos.json). Keep local author commands
 working and measure PR feedback separately from Pages publication.
 
 ## Decision on 28 December 2026
@@ -24,7 +24,7 @@ allowed four concurrent books, so its speedup may differ.
 
 ## Running the pilot
 
-The [timing report](../scripts/myst_timings.py) reads GitHub using the authenticated
+The [timing report](../../scripts/myst_timings.py) reads GitHub using the authenticated
 `gh` CLI. Run from Bindery. Output is JSON and durations are in seconds.
 
 ```sh
@@ -52,7 +52,7 @@ first job start gives a modeled median of 101 seconds, assuming unchanged
 job durations and final handoff. This optimistic estimate excludes added
 runner contention and cannot establish production savings.
 
-The [manual workflow](../.github/workflows/myst-pilot.yml) runs in Bindery.
+The [manual workflow](../../.github/workflows/myst-pilot.yml) runs in Bindery.
 It resolves each book's main SHA once for both audit and build. Run canaries
 first, then extended after the Optics cache scripts reach its main branch.
 Compare widths 2 and 6 with unchanged pins. Each matrix has its own limit.
@@ -123,15 +123,15 @@ check. The deploy script builds HTML a third time.
 ## 3. Reduce fleet deployment waits
 
 First replay measured job schedules to estimate the benefit of overlapping
-drift and build. The [deploy workflow](../.github/workflows/deploy.yml) and
-[tests](../scripts/tests/test_myst_ci.py) deliberately require drift to pass
+drift and build. The [deploy workflow](../../.github/workflows/deploy.yml) and
+[tests](../../scripts/tests/test_myst_ci.py) deliberately require drift to pass
 before caller commands run. Preserve that boundary by default.
 
 - Test staggered rollout batches against the current dispatch pattern.
   Measure from first dispatch to final publication, including any delay
   introduced by batching. Reject changes that just move the wait upstream.
 - If gaps remain large, trial parallel drift and an isolated read-only build
-  in a nonpublishing workflow modeled on [PR CI](../.github/workflows/ci.yml).
+  in a nonpublishing workflow modeled on [PR CI](../../.github/workflows/ci.yml).
   Remove write and OIDC permissions from the build, check Pages configuration
   and artifact access, and keep the audit independent. Moving the gate requires
   an explicit decision to allow caller code to run before drift passes.

@@ -1,8 +1,9 @@
 """Store local run evidence separately from source checkouts."""
 
+import hashlib
+import json
 from datetime import datetime, timezone
 from html import escape
-import hashlib, json
 from pathlib import Path
 
 
@@ -32,6 +33,7 @@ def record(a, row, elapsed, revision):
         seconds=round(elapsed, 2),
         error=row.get("error"),
         findings=len(row.get("review", [])),
+        details=row.get("review", [])[:50],
     )
     with path.open("a") as f:
         f.write(json.dumps(event) + "\n")
@@ -91,6 +93,8 @@ def report(a, rows):
                     )
                     + "</p>"
                 )
+            for detail in latest.get("details", []):
+                html.append("<p>" + escape(str(detail)) + "</p>")
             html.append("</details>")
         html.append("</td></tr>")
     html.append("</tbody></table></section></html>")

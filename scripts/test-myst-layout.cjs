@@ -10,7 +10,7 @@ const profiles = require('../config/myst/profiles.json');
 const { template } = require('../config/myst/baseline.json');
 const { values: opts, positionals } = parseArgs({ allowPositionals: true, options: {
   book: { type: 'string' }, dir: { type: 'string' }, output: { type: 'string' }, baseline: { type: 'string' },
-  pages: { type: 'boolean' }
+  accessibility: { type: 'boolean' }, pages: { type: 'boolean' }
 }});
 const root = path.resolve(positionals[0] || path.join(__dirname, '../..'));
 // Only serve the theme's exact CSS and fonts. Never evaluate the fixture's JavaScript.
@@ -355,6 +355,13 @@ async function check(browser, name) {
     for (const slug of sample.pages) {
       await open(page, server.url + slug);
       await layout(page, name, slug);
+      if (opts.accessibility && slug === sample.pages[0]) {
+        await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+        const results = await page.evaluate(async () => (await window.axe.run()).violations
+          .map(({ id, impact, nodes }) => ({ id, impact, count: nodes.length, example: nodes[0].target })));
+        console.log('Accessibility review', name, slug, JSON.stringify(results));
+        if (process.env.QUIRE_AXE_REPORT) fs.writeFileSync(process.env.QUIRE_AXE_REPORT, JSON.stringify(results));
+      }
     }
     await components(page, server.url, name, sample.components);
     await focusRing(page, server.url, sample.pages[0]);

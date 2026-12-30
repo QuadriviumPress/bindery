@@ -1,4 +1,5 @@
-import sys, unittest
+import sys
+import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -35,7 +36,8 @@ class Operations(unittest.TestCase):
     def test_publication(self):
         from tempfile import TemporaryDirectory
         from unittest.mock import patch
-        from publication import write, verify
+
+        from publication import verify, write
 
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -59,3 +61,51 @@ class Operations(unittest.TestCase):
                 (root / "index.html").write_text("stale")
                 with self.assertRaises(ValueError):
                     verify("https://example.org", "abc")
+
+    def test_generation_isolated_and_invalidated(self):
+        import subprocess
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from lib.myst_generate import generate
+
+        with (
+            TemporaryDirectory() as tmp,
+            patch.object(Path, "home", return_value=Path(tmp)),
+        ):
+            book = Path(tmp) / "book"
+            book.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=book, check=True)
+            (book / "source").write_text("manual")
+            args = SimpleNamespace(
+                kind="quizzes", check=True, force=False, book="book", dry_run=False
+            )
+
+            def stage(work, cmd, args):
+                (work / "source").write_text("generated")
+
+            def invoke():
+                return generate(book, {"h5p:generate": "example"}, args, stage)
+
+            self.assertIn("error", invoke())
+            self.assertEqual((book / "source").read_text(), "manual")
+            self.assertTrue(invoke()["cached"])
+            (book / "source").write_text("new")
+            self.assertFalse(invoke()["cached"])
+
+    def test_report_escapes_evidence(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from lib.myst_report import record, report
+
+        with (
+            TemporaryDirectory() as tmp,
+            patch.object(Path, "home", return_value=Path(tmp)),
+        ):
+            a = SimpleNamespace(
+                root=Path(tmp), action="lint", output=Path(tmp), dry_run=False
+            )
+            record(a, dict(book="book", review=["<script>"]), 1, "abc")
+            report(a, [dict(book="book", revision="def")])
+            html = (a.output / "health.html").read_text()
+            self.assertIn("&lt;script&gt;", html)
+            self.assertIn("older revision", html)

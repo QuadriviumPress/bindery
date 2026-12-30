@@ -19,6 +19,10 @@ SCRIPT_DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
 
 if [[ ${1:-} == myst ]]; then
   shift
+  if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+    python3 "$SCRIPT_DIR/myst_ops.py" help
+    printf "\nContract and migration commands\n"
+  fi
   case "${1:-}" in
     doctor|workspace|new|edit|preview|build|check|deploy|lint|fix|generate|live|report|help) exec python3 "$SCRIPT_DIR/myst_ops.py" "$@" ;;
   esac

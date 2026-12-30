@@ -1,19 +1,22 @@
 """Run publishing tasks for one book or a selected fleet."""
 
-import argparse, json, re, shutil, subprocess, sys, tempfile
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
 from pathlib import Path
-from myst_drift import HOME, contract, targets, load
 
 from lib.myst_contract import commands
-
 from lib.myst_editor import editorial
-
-from lib.myst_generate import generate, KINDS
-
-from publication import verify
-from myst_drift import collect
+from lib.myst_generate import KINDS, generate
 from lib.myst_report import directory, record, report
-import time
+from myst_drift import HOME, collect, contract, load, targets
+from publication import verify
 
 ACTIONS = [
     "report",
@@ -45,10 +48,12 @@ def changed(book, base):
     return sorted(set(files.split("\0")) - {""})
 
 
-def run(book, cmd, a):
+def run(book, cmd, a, env=None):
     if a.dry_run:
         return
-    subprocess.run(cmd, cwd=book, check=True, stdout=sys.stderr if a.json else None)
+    subprocess.run(
+        cmd, cwd=book, env=env, check=True, stdout=sys.stderr if a.json else None
+    )
 
 
 def scaffold(a, template):
@@ -155,6 +160,7 @@ def checks(book, profile, scripts, a):
             [
                 "node",
                 str(HOME / "scripts/test-myst-layout.cjs"),
+                "--accessibility",
                 "--book",
                 book.name,
                 str(book.parent),
@@ -167,9 +173,50 @@ def checks(book, profile, scripts, a):
             ["npm", "run", k] for k in ["build:exports", "test:exports"] if k in scripts
         )
         steps.append(pipeline(profile, "deploy"))
+    if level == "comprehensive":
+        for kind in ("quizzes", "notation", "audio", "figures"):
+            if not any(k in scripts for k in KINDS[kind]):
+                continue
+            if kind == "figures" and "check:figures" in scripts:
+                continue
+            steps.append(
+                [
+                    str(HOME / "scripts/quire"),
+                    "myst",
+                    "generate",
+                    "--book",
+                    book.name,
+                    "--root",
+                    str(book.parent),
+                    "--kind",
+                    kind,
+                    "--check",
+                    "--force",
+                ]
+            )
+        steps.append(
+            [
+                str(HOME / "scripts/quire"),
+                "myst",
+                "live",
+                "--book",
+                book.name,
+                "--root",
+                str(book.parent),
+            ]
+        )
+    findings = []
     for step in steps:
-        run(book, step, a)
-    return dict(book=book.name, level=level, steps=steps, files=a.files)
+        if "--accessibility" in step and not a.dry_run:
+            with tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp) / "accessibility.json"
+                run(book, step, a, {**os.environ, "QUIRE_AXE_REPORT": str(output)})
+                findings = load(output)
+        else:
+            run(book, step, a)
+    return dict(
+        book=book.name, level=level, steps=steps, files=a.files, review=findings
+    )
 
 
 def operate(book, profile, a):
@@ -232,10 +279,33 @@ def operate(book, profile, a):
             ]
             if not (book / f).exists()
         ]
+        if not missing:
+            row["node"] = subprocess.check_output(
+                ["node", "--version"], text=True
+            ).strip()
+            row["npm"] = subprocess.check_output(
+                ["npm", "--version"], text=True
+            ).strip()
+            if int(row["node"].lstrip("v").split(".")[0]) < 26:
+                missing.append("Node >=26")
+            if row["npm"].split(".")[0] != "11":
+                missing.append("npm 11")
+            for package, version in load(book / "package.json")[
+                "devDependencies"
+            ].items():
+                if package not in (
+                    "mystmd",
+                    "@quadriviumpress/myst-tools",
+                    "@quadriviumpress/myst-media",
+                ):
+                    continue
+                manifest = book / "node_modules" / package / "package.json"
+                if not manifest.exists() or load(manifest)["version"] != version:
+                    missing.append(package + "@" + version)
         if missing:
             row["error"] = "Missing " + ", ".join(missing)
         return row
-    if a.action in ("build", "check", "deploy", "edit"):
+    if a.action in ("build", "deploy", "edit"):
         if a.action == "deploy":
             cmd = [
                 "gh",
@@ -260,20 +330,16 @@ def operate(book, profile, a):
             cmd = pipeline(profile, "start" if a.action == "edit" else a.action)
         run(book, cmd, a)
         return dict(book=book.name, command=cmd)
-    cmd = (
-        ["npm", "start"]
-        if a.action == "edit"
-        else [
-            sys.executable,
-            "-m",
-            "http.server",
-            str(a.port),
-            "--bind",
-            "127.0.0.1",
-            "--directory",
-            "_build/html",
-        ]
-    )
+    cmd = [
+        sys.executable,
+        "-m",
+        "http.server",
+        str(a.port),
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "_build/html",
+    ]
     if (
         a.action == "preview"
         and not a.dry_run
@@ -284,10 +350,10 @@ def operate(book, profile, a):
     return dict(book=book.name, command=cmd)
 
 
-def main():
-    base, profiles = contract()
+def parser():
     p = argparse.ArgumentParser(
         prog="quire myst",
+        formatter_class=lambda prog: argparse.HelpFormatter(prog, width=88),
         description=__doc__,
         epilog="For contract and migration commands use quire myst --help",
     )
@@ -296,7 +362,9 @@ def main():
     g.add_argument("--book")
     g.add_argument("--all", action="store_true")
     g.add_argument("--changed", action="store_true")
-    p.add_argument("--base", default="HEAD")
+    p.add_argument(
+        "--base", default="HEAD", help="Compare working files against this Git ref"
+    )
     p.add_argument("--root", type=Path, default=HOME.parent)
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--format", choices=["html", "pdf", "docx"], default="html")
@@ -313,19 +381,43 @@ def main():
         default="auto",
     )
     p.add_argument("--kind", choices=KINDS, default="site")
-    p.add_argument("--check", action="store_true")
-    p.add_argument("--force", action="store_true")
-    p.add_argument("--full", action="store_true")
+    p.add_argument(
+        "--check", action="store_true", help="Fail on stale generated content"
+    )
+    p.add_argument(
+        "--force", action="store_true", help="Regenerate even when inputs match"
+    )
+    p.add_argument("--full", action="store_true", help="Verify every live asset")
     p.add_argument("--spell", action="store_true")
-    p.add_argument("--output", type=Path)
+    p.add_argument("--output", type=Path, help="Destination for HTML and JSON reports")
     p.add_argument("--title")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--json", action="store_true")
+    return p
+
+
+def main():
+    base, profiles = contract()
+    p = parser()
     if sys.argv[1:] == ["help"]:
         p.print_help()
         return 0
     a = p.parse_args()
     a.root = a.root.resolve()
+    for option, action in [
+        (a.check, "generate"),
+        (a.force, "generate"),
+        (a.full, "live"),
+        (a.format != "html", "build"),
+        (a.level != "auto", "check"),
+        (a.output, "report"),
+        (a.title, "new"),
+        (a.kind != "site", "generate"),
+    ]:
+        if option and a.action != action:
+            p.error(f"This option requires {action}")
+    if a.spell and a.action not in ("lint", "fix"):
+        p.error("--spell requires lint or fix")
     if a.action in ["edit", "preview", "new"] and not a.book:
         p.error("select one --book")
     rows = []
@@ -333,6 +425,15 @@ def main():
         rows.append(scaffold(a, base["template"]))
     else:
         known = targets(base, profiles)
+        if (
+            a.book
+            and a.action not in ("deploy", "report", "live")
+            and any(
+                r["name"] == a.book and r["status"] == "draft" and r["format"] == "myst"
+                for r in load(HOME / "structure/repos.json")["repos"]
+            )
+        ):
+            known.setdefault(a.book, {"capabilities": []})
         if a.book and a.book not in known:
             p.error("unknown book")
         if a.action == "report":
@@ -348,7 +449,15 @@ def main():
                 a.files = changed(book, a.base) if a.changed else None
                 if a.files == []:
                     continue
-                revision = git(book, "rev-parse", "HEAD")
+                revision = (
+                    subprocess.run(
+                        ["git", "rev-parse", "--verify", "--quiet", "HEAD"],
+                        cwd=book,
+                        stdout=subprocess.PIPE,
+                        text=True,
+                    ).stdout.strip()
+                    or "uncommitted"
+                )
                 if a.action == "report":
                     audit = audits[name]
                     rows.append(

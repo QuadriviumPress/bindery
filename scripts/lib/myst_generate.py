@@ -1,6 +1,10 @@
 """Stage generated editions separately from author files."""
 
-import hashlib, json, shutil, subprocess, tempfile
+import hashlib
+import json
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 KINDS = {
@@ -31,6 +35,8 @@ def snapshot(root):
 def generate(book, scripts, a, run):
     kind = a.kind
     steps = [["npm", "run", s] for s in KINDS[kind] if s in scripts][:1]
+    if not steps and kind == "chapters" and book.name == "energyAndHumanAmbitions":
+        steps = [["sh", "scripts/build.sh"]]
     if not steps and kind == "figures":
         steps = [
             ["python3", str(p.relative_to(book))]
@@ -62,9 +68,16 @@ def generate(book, scripts, a, run):
         inputs=inputs,
         steps=steps,
         node=subprocess.check_output(["node", "-v"], text=True).strip(),
-        revision=subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=book, text=True
-        ).strip(),
+        revision=subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", "HEAD"],
+            cwd=book,
+            text=True,
+            capture_output=True,
+        ).stdout.strip()
+        or "uncommitted",
+        python=subprocess.check_output(["python3", "--version"], text=True).strip(),
+        npm=subprocess.check_output(["npm", "--version"], text=True).strip(),
+        runner=digest(Path(__file__)),
     )
     key = hashlib.sha256(json.dumps(info, sort_keys=True).encode()).hexdigest()
     cache = Path.home() / ".cache/quire/generated" / book.name / kind

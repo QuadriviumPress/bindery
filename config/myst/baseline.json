@@ -1,6 +1,41 @@
 {
   "version": "2.7.0",
-  "toolsVersion": "2.9.0",
+  "toolsVersion": "2.10.0",
+  "migration": {
+    "target": "2.7.0",
+    "owner": "QuadriviumPress/bindery",
+    "deadline": "2027-02-28",
+    "repositories": [
+      "opiniatedMystmdBookTemplate",
+      "atomicPhysicsForEveryone",
+      "beginningStatistics",
+      "dynamicsTextbook",
+      "energyAndHumanAmbitions",
+      "generalChemistry",
+      "generalOrganicBiologicalChemistry",
+      "introductoryChemistry",
+      "modernClassicalMechanics",
+      "modernPhysics",
+      "modernPhysicsLab",
+      "musicTheory",
+      "opticsTextbook",
+      "physicsOfMusic",
+      "physicsOfWaves",
+      "principlesOfMechanics",
+      "quantumComputingForTheQuantumCurious",
+      "quantumMechanics",
+      "thermodynamics",
+      "understandingMusicTheory",
+      "universityPhysicsIClassicalMechanics",
+      "variationalPrinciples"
+    ],
+    "packages": {
+      "@quadriviumpress/myst-tools": {
+        "from": "2.9.0",
+        "to": "2.10.0"
+      }
+    }
+  },
   "template": "opiniatedMystmdBookTemplate",
   "packageManager": "npm@11.20.0",
   "engines": {
