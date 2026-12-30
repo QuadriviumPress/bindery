@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const types = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript',
-  css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webmanifest: 'application/manifest+json',
+  css: 'text/css', json: 'application/json', svg: 'image/svg+xml', txt: 'text/plain', webmanifest: 'application/manifest+json',
   png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', wasm: 'application/wasm' };
 
 async function serve(dir, prefix, { gzip = false } = {}) {
@@ -23,7 +23,7 @@ async function serve(dir, prefix, { gzip = false } = {}) {
         return res.end(fs.readFileSync(file, 'utf8') + '\n// test revision ' + revision);
       }
       const stream = fs.createReadStream(file).on('error', () => res.destroy());
-      if (gzip && /\bgzip\b/.test(req.headers['accept-encoding']) && /\.(html|css|js|json|svg)$/.test(file)) {
+      if (gzip && /\bgzip\b/.test(req.headers['accept-encoding']) && /\.(html|css|js|json|svg|txt)$/.test(file)) {
         res.setHeader('Content-Encoding', 'gzip');
         stream.pipe(require('node:zlib').createGzip()).on('error', () => res.destroy()).pipe(res);
       } else stream.pipe(res);

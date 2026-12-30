@@ -570,7 +570,8 @@ No migration is open. To move books to a new package release, or through
 ```
 
 `target` equals the baseline `version`, and each `to` equals the current
-release. Omit `packages` when only other allowances are in use. The fleet
+release. A listed book may use any release from `from` up to `to`, so a
+migration can absorb a newer release partway through. Omit `packages` when only other allowances are in use. The fleet
 audit rejects deadlines more than 90 days away. After the deadline, listed
 books that still lag on a package fail their drift check. The migration is
 complete when every listed book uses the target releases and has no pending
