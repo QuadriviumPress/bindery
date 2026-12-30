@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const [command, ...args] = process.argv.slice(2);
 const commands = {
+  async pipeline() { (await import("./pipeline.mjs")).pipeline(args[0], args[1], args[2] === "--plan"); },
   async 'check-docx'() {
     if (!args.length) throw new Error('Usage: myst-tools check-docx FILE.docx [...]');
     const { checkDocx } = await import('./check-docx.mjs');
@@ -49,7 +50,7 @@ const commands = {
 };
 
 if (!Object.hasOwn(commands, command ?? '')) {
-  console.error('Usage: myst-tools verify | structure | rendered | pwa | check-site | check-toolchain | check-docx | export-metadata | fetch-exports | photos photo.jpg [...]');
+  console.error('Usage: myst-tools pipeline TASK COMMAND | verify | structure | rendered | pwa | check-site | check-toolchain | check-docx | export-metadata | fetch-exports | photos photo.jpg [...]');
   process.exit(2);
 }
 await commands[command]();

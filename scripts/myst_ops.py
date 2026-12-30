@@ -4,7 +4,9 @@ import argparse, json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from myst_drift import HOME, contract, targets, load
 
-ACTIONS = ["doctor", "new", "edit", "preview"]
+from lib.myst_contract import commands
+
+ACTIONS = ["build", "check", "deploy", "doctor", "new", "edit", "preview"]
 
 
 def git(book, *args):
@@ -87,6 +89,13 @@ def scaffold(a, template):
     return dict(book=name, status="draft", path=str(dest))
 
 
+def pipeline(profile, task):
+    spec = commands(contract()[0], profile)[task]
+    if task != "start":
+        spec += " && myst-tools check-site"
+    return ["node", str(HOME / "packages/myst-tools/cli.mjs"), "pipeline", task, spec]
+
+
 def operate(book, profile, a):
     scripts = load(book / "package.json")["scripts"]
     row = dict(
@@ -107,6 +116,31 @@ def operate(book, profile, a):
         if missing:
             row["error"] = "Missing " + ", ".join(missing)
         return row
+    if a.action in ("build", "check", "deploy", "edit"):
+        if a.action == "deploy":
+            cmd = [
+                "gh",
+                "workflow",
+                "run",
+                "deploy.yml",
+                "--repo",
+                "QuadriviumPress/" + book.name,
+                "--ref",
+                "main",
+            ]
+        elif a.format != "html":
+            if a.action != "build":
+                raise ValueError("Use --format with build")
+            script = next(
+                (k for k in ["build:" + a.format, a.format] if k in scripts), None
+            )
+            if not script:
+                raise ValueError("Unsupported export " + a.format)
+            cmd = ["npm", "run", script]
+        else:
+            cmd = pipeline(profile, "start" if a.action == "edit" else a.action)
+        run(book, cmd, a)
+        return dict(book=book.name, command=cmd)
     cmd = (
         ["npm", "start"]
         if a.action == "edit"
@@ -146,6 +180,7 @@ def main():
     p.add_argument("--base", default="HEAD")
     p.add_argument("--root", type=Path, default=HOME.parent)
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--format", choices=["html", "pdf", "docx"], default="html")
     p.add_argument("--title")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--json", action="store_true")
