@@ -96,11 +96,66 @@ def pipeline(profile, task):
     return ["node", str(HOME / "packages/myst-tools/cli.mjs"), "pipeline", task, spec]
 
 
+def checks(book, profile, scripts, a):
+    level = a.level
+    if level == "auto":
+        level = "standard"
+        if a.files:
+            level = "quick" if all(f.endswith(".md") for f in a.files) else "standard"
+            if any(
+                re.search("animation|figure|notation|h5p|audio|visual-style|css/", f)
+                for f in a.files
+            ):
+                level = "extended"
+            if any(re.search("export|typst|latex|print", f) for f in a.files):
+                level = "comprehensive"
+    if level == "quick":
+        steps = [
+            ["node_modules/.bin/myst-tools", "verify"],
+            ["node_modules/.bin/myst-tools", "structure"],
+        ]
+    else:
+        steps = [pipeline(profile, "check")]
+    if level in ["extended", "comprehensive"]:
+        steps.extend(
+            ["npm", "run", k]
+            for k in [
+                "check:figures",
+                "check:visuals",
+                "check:interactions",
+                "notation:check",
+                "audio:check",
+            ]
+            if k in scripts
+        )
+        steps.append(
+            [
+                "node",
+                str(HOME / "scripts/test-myst-layout.cjs"),
+                "--book",
+                book.name,
+                str(book.parent),
+            ]
+        )
+    if level in ["publication", "comprehensive"]:
+        if level == "publication":
+            steps = []
+        steps.extend(
+            ["npm", "run", k] for k in ["build:exports", "test:exports"] if k in scripts
+        )
+        steps.append(pipeline(profile, "deploy"))
+    for step in steps:
+        run(book, step, a)
+    return dict(book=book.name, level=level, steps=steps, files=a.files)
+
+
 def operate(book, profile, a):
     scripts = load(book / "package.json")["scripts"]
     row = dict(
         book=book.name, capabilities=profile["capabilities"], scripts=sorted(scripts)
     )
+    if a.action == "check":
+        return checks(book, profile, scripts, a)
     if a.action == "doctor":
         missing = [tool for tool in ["node", "npm", "git"] if not shutil.which(tool)]
         missing += [
@@ -181,6 +236,18 @@ def main():
     p.add_argument("--root", type=Path, default=HOME.parent)
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--format", choices=["html", "pdf", "docx"], default="html")
+    p.add_argument(
+        "--level",
+        choices=[
+            "auto",
+            "quick",
+            "standard",
+            "extended",
+            "publication",
+            "comprehensive",
+        ],
+        default="auto",
+    )
     p.add_argument("--title")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--json", action="store_true")
