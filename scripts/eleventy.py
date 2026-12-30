@@ -1,6 +1,8 @@
 """Inspect Eleventy books in the active Bindery catalog."""
 import argparse
 import base64
+import collections
+import fnmatch
 import functools
 import hashlib
 import json
@@ -10,16 +12,25 @@ import tempfile
 
 HOME = Path(__file__).resolve().parents[1]
 CONFIG = HOME / 'config/eleventy'
-READER = ['assets/js/' + name + '.js' for name in ('icons', 'search-ui', 'search', 'book-viewer')]
+FILES = CONFIG / 'files'
+PACKAGES = ('eleventy-reader', 'eleventy-tools')
+# Local copies of these would shadow the package versions.
+READER = ['assets/css/theme.css', 'assets/css/print.css'] + [
+    'assets/js/' + name + '.js'
+    for name in ('icons', 'search-ui', 'search', 'book-viewer', 'book-config', 'util')]
 
 
 def read(path):
     return json.loads(path.read_text())
 
 
+def records():
+    return {r['name']: r for r in read(HOME / 'structure/repos.json')['repos']
+            if r['status'] == 'active' and r.get('format') == 'eleventy'}
+
+
 def catalog():
-    return [r['name'] for r in read(HOME / 'structure/repos.json')['repos']
-            if r['status'] == 'active' and r.get('format') == 'eleventy']
+    return list(records())
 
 
 def digest(data):
@@ -42,15 +53,15 @@ def resolve(book, scripts, rules):
     profile = rules['families'][family]
     figures = (book / 'scripts/convert-figures.js').exists()
     for capability, present in {
-        'pdf': (book / 'scripts/generate-pdf-parallel.js').exists(),
+        'pdf': any((book / name).exists() for name in ('chapter-print.njk', 'SUMMARY.md')),
         'volumes': (book / 'volumes.njk').exists(),
         'vendor': 'update:vendor' in scripts,
         'figures': 'convert-figures.js' in scripts.get('prebuild', ''),
     }.items():
         if present != (figures if capability == 'figures' else profile[capability]):
             raise ValueError(f'{family} capability mismatch: {capability}')
-    if 'VERCEL' not in (book / 'eleventy.config.js').read_text():
-        raise ValueError('missing root hosting support')
+    if 'configureBook(' not in (book / 'eleventy.config.js').read_text():
+        raise ValueError('eleventy.config.js does not use configureBook')
     steps = ['npm ci', 'npm run book:audit']
     if profile['vendor']:
         steps.append('npm run update:vendor')
@@ -58,8 +69,8 @@ def resolve(book, scripts, rules):
     if family == 'markdown':
         steps.append('npm run generate:search-index')
     else:
-        if 'verify' not in scripts or 'build-index.js' not in scripts.get('postbuild', ''):
-            raise ValueError('missing verification or search preparation')
+        if 'verify' not in scripts:
+            raise ValueError('missing verification')
         steps.append('npm run verify')
     steps.append('node scripts/verify-site.mjs')
     return dict(family=family, **profile, figures=figures, root=True, build=steps)
@@ -71,7 +82,7 @@ def inspect(book, rules):
         return {'book': book.name, 'errors': ['missing checkout']}
     files = ['eleventy.config.js', 'package.json', 'package-lock.json',
              '.github/workflows/ci.yml', '.github/workflows/deploy.yml',
-             'scripts/build-index.js', 'sw.njk', '.eleventyignore']
+             'sw.njk', '.eleventyignore']
     for path in READER:
         if (book / path).exists():
             errors.append('reader shadowed by ' + path)
@@ -93,13 +104,19 @@ def inspect(book, rules):
     family = profile['family']
     for name, marker in [
         ('eleventy.config.js', f"addReader(eleventyConfig, '{family}')"),
-        ('scripts/build-index.js', 'writeIndex(MiniSearch,'),
         ('.eleventyignore', '.bindery'),
         ('.github/workflows/ci.yml', 'npm run book:check'),
         ('sw.njk', 'name.startsWith(SCOPE)' if family == 'markdown' else 'key.startsWith(SCOPE)'),
     ]:
         if (book / name).exists() and marker not in (book / name).read_text():
             errors.append(f'{name} missing {marker}')
+    # The packed tools use the book's own copies of these.
+    needed = {'cnxml': ['cheerio', 'minisearch'],
+              'latex': ['cheerio', 'minisearch', '@playwright/test'],
+              'markdown': ['minisearch', '@playwright/test']}[family]
+    for name in needed:
+        if name not in pkg['devDependencies']:
+            errors.append('shared tools need ' + name)
     if pkg['scripts']['build'] != 'eleventy':
         errors.append('unexpected build command')
     tracked = subprocess.check_output(
@@ -113,12 +130,44 @@ def inspect(book, rules):
 
 
 MANIFEST = '.bindery/eleventy.json'
+TOOL = 'node node_modules/@quadriviumpress/eleventy-tools/'
 
 
-def commands(profile, name):
-    pdf = 'node node_modules/@quadriviumpress/eleventy-tools/pdf.js ' + name
+def layers(name, family, rules):
+    """Template folders that apply to a book, from general to specific."""
+    found = ['all'] + ([] if family == 'markdown' else ['converted']) + [family]
+    return found + [group for group, patterns in rules['groups'].items()
+                    if any(fnmatch.fnmatch(name, pattern) for pattern in patterns)]
+
+
+def owned(name, family, rules):
+    files = {}
+    for layer in layers(name, family, rules):
+        for path in sorted((FILES / layer).rglob('*')):
+            if path.is_file():
+                target = path.relative_to(FILES / layer).as_posix()
+                if target in files:
+                    raise ValueError(f'{target} belongs to more than one layer')
+                files[target] = path.read_bytes()
+    return files
+
+
+def facts(name, family):
+    """Book details from the catalog, read by the shared tools."""
+    record = records()[name]
+    source = record['source'] or {}
+    return dict(name=name, family=family, title=source.get('title') or record['displayName'],
+                author=source.get('author'), license=source.get('license'),
+                siteUrl=record['deployedUrl'],
+                repositoryUrl='https://github.com/QuadriviumPress/' + name)
+
+
+def commands(profile):
+    pdf = TOOL + 'pdf.js'
     return {
         **({'book:pdf': pdf} if profile.get('pdf') else {}),
+        **({'postbuild': TOOL + 'search.js'} if profile['family'] != 'markdown' else {}),
+        **({'generate:pdf': TOOL + 'print.js'} if profile['family'] == 'latex' else {}),
         'book:release': 'npm run book:check' + (
             ' && npm run book:pdf && npm run book:check && ' + pdf + ' --verify'
             if profile.get('pdf') else ''),
@@ -130,8 +179,8 @@ def commands(profile, name):
         'book:check': 'npm run book:audit && npm run book:build && npm run book:verify',
         'book:verify': ('npm run verify && ' if profile['family'] != 'markdown' else '') + 'node scripts/verify-site.mjs',
         **({
-            'update:mathjax': 'node node_modules/@quadriviumpress/eleventy-tools/vendor.js ' + profile['math'],
-            'update:minisearch': 'node node_modules/@quadriviumpress/eleventy-tools/vendor.js minisearch',
+            'update:mathjax': TOOL + 'vendor.js ' + profile['math'],
+            'update:minisearch': TOOL + 'vendor.js minisearch',
         } if profile.get('vendor') else {}),
         'book:serve': 'npm run book:assets && npm run serve',
         **({'verify': 'node scripts/verify-site.mjs'} if profile['family'] == 'markdown' else {}),
@@ -150,7 +199,7 @@ def packed(name):
 def dependencies(book, pkg, files):
     lock = read(book / 'package-lock.json')
     entries = lock['packages']
-    for name in ['eleventy-reader', 'eleventy-tools']:
+    for name in PACKAGES:
         meta, data = packed(name)
         path = f'.bindery/{name}.tgz'
         files[path] = data
@@ -210,7 +259,9 @@ def matrix(rows):
 
 
 def managed(book, profile):
-    files = {}
+    files = owned(book.name, profile['family'], contract())
+    files['.bindery/book.json'] = (
+        json.dumps(facts(book.name, profile['family']), indent=2, ensure_ascii=False) + '\n').encode()
     files['.bindery/clean.mjs'] = (CONFIG / 'clean.mjs').read_bytes()
     files['.bindery/check.mjs'] = (CONFIG / 'check.mjs').read_bytes()
     files['.bindery/README.md'] = guide(book, profile)
@@ -218,8 +269,7 @@ def managed(book, profile):
     files['.github/workflows/deploy.yml'] = (CONFIG / 'deploy.yml').read_bytes()
     if profile['family'] != 'markdown':
         files['.github/workflows/ci.yml'] = (CONFIG / 'ci.yml').read_bytes()
-    files['scripts/verify-site.mjs'] = (CONFIG / 'verify-site.mjs').read_text().replace(
-        '@BOOK@', book.name).encode()
+    files['scripts/verify-site.mjs'] = (CONFIG / 'verify-site.mjs').read_bytes()
     return files
 
 
@@ -228,12 +278,12 @@ def sync(book, profile, apply=False):
     pkg = read(book / 'package.json')
     manifest = book / MANIFEST
     old = read(manifest) if manifest.exists() else {'files': {}, 'scripts': {}}
-    scripts = commands(profile, book.name)
+    scripts = commands(profile)
     files = managed(book, profile)
     dependencies(book, pkg, files)
     rules = contract()
     versions = {'@11ty/eleventy': rules['eleventy']}
-    for name in ('eleventy-reader', 'eleventy-tools'):
+    for name in PACKAGES:
         meta, _ = packed(name)
         versions[meta['name']] = meta['version']
     state = dict(files={k: digest(v) for k, v in files.items() if k != 'package-lock.json'},
@@ -269,7 +319,28 @@ def sync(book, profile, apply=False):
             target = book / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
+            if target.suffix == '.sh':
+                target.chmod(0o755)
     return changes + list(pending), conflicts
+
+
+def duplicates(root, rows, allowed):
+    """Find unmanaged source files repeated byte for byte in several books."""
+    copies = collections.defaultdict(list)
+    for row in rows:
+        book = root / row['book']
+        known = set(managed(book, row['profile']))
+        for name in subprocess.check_output(['git', 'ls-files'], cwd=book, text=True).splitlines():
+            path = book / name
+            if (name in known or name.startswith('.bindery/') or path.suffix not in SOURCES
+                    or not path.is_file() or any(fnmatch.fnmatch(name, p) for p in allowed)):
+                continue
+            copies[name, digest(path.read_bytes())].append(row['book'])
+    return [f'{name} is identical in ' + ', '.join(books)
+            for (name, _), books in sorted(copies.items()) if len(books) > 1]
+
+
+SOURCES = {'.js', '.mjs', '.njk', '.css', '.sh', '.yml', '.html'}
 
 
 def main():
@@ -293,7 +364,7 @@ def main():
                 if args.apply and changes and not conflicts:
                     row = inspect(args.root / name, rules)
                 packages = {}
-                for package in ('eleventy-reader', 'eleventy-tools'):
+                for package in PACKAGES:
                     meta, _ = packed(package)
                     entry = read(args.root / name / 'package-lock.json')['packages'].get(
                         'node_modules/' + meta['name'], {})
@@ -306,6 +377,9 @@ def main():
         except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
             row = dict(book=name, errors=[str(exc)])
         rows.append(row)
+    repeated = []
+    if len(rows) > 1 and all('profile' in row for row in rows):
+        repeated = duplicates(args.root, rows, rules['independent'])
     if args.command == 'matrix' and all('profile' in row for row in rows):
         print(matrix(rows))
     elif args.json:
@@ -313,8 +387,11 @@ def main():
     else:
         for row in rows:
             print(row['book'], ', '.join(row['errors']) or 'OK')
+        for line in repeated:
+            print('Share through config/eleventy/files:', line)
         print(sum(not r['errors'] for r in rows), 'of', len(rows), 'conform')
-    return int((args.ci or args.apply or args.command == 'matrix') and any(row['errors'] for row in rows))
+    return int((args.ci or args.apply or args.command == 'matrix')
+               and (any(row['errors'] for row in rows) or bool(repeated and args.ci)))
 
 
 if __name__ == '__main__':

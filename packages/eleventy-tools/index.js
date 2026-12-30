@@ -26,9 +26,10 @@ export function verifySite(prefix, site = '_site') {
     }
     return path;
   }
-  for (const asset of ['book-viewer', 'icons', 'search', 'search-ui', 'vendor/minisearch']) {
+  for (const asset of ['book-viewer', 'book-config', 'icons', 'search', 'search-ui', 'vendor/minisearch']) {
     requireFile('assets/js/' + asset + '.js');
   }
+  for (const style of ['theme', 'book', 'print']) requireFile('assets/css/' + style + '.css');
   if (!readFileSync(requireFile('index.html'), 'utf8').includes('<html')) {
     throw new Error('Invalid home page');
   }

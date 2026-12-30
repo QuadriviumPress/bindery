@@ -28,6 +28,27 @@ jobs:
           echo "books=$books" >> "$GITHUB_OUTPUT"
           echo "myst=$(jq -c '[.[] | select(.format == "myst")]' <<< "$books")" >> "$GITHUB_OUTPUT"
 
+  # Each build job sees one book. This compares all of them, so a source file
+  # copied between books without being shared through Bindery is reported.
+  eleventy-duplicates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: bindery
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - run: |
+          npm install -g npm@11.20.0
+          python3 -m venv "$RUNNER_TEMP/env"
+          source "$RUNNER_TEMP/env/bin/activate"
+          python3 -m pip install jsonschema
+          jq -r '.repos[] | select(.status == "active" and .format == "eleventy") | .name' bindery/structure/repos.json |
+            xargs -P4 -I{} git clone --quiet --depth 1 https://github.com/QuadriviumPress/{}.git
+          bindery/scripts/quire eleventy audit --ci
+
   build:
     needs: matrix
     runs-on: ubuntu-latest

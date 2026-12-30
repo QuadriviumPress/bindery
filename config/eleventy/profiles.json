@@ -5,5 +5,15 @@
     "cnxml": {"pdf": false, "volumes": true, "math": "mml", "vendor": true},
     "latex": {"pdf": true, "volumes": false, "math": "tex", "vendor": true},
     "markdown": {"pdf": true, "volumes": false, "math": "tex", "vendor": false}
-  }
+  },
+  "groups": {
+    "distro": ["electromagnetics*", "differentialEquations", "mecmath-*"],
+    "eps": ["electromagnetics*", "differentialEquations"],
+    "indexed": ["electromagnetics*", "mecmath-*"],
+    "corral-parser": ["classicalMechanics", "mecmath-*"],
+    "electromagnetics": ["electromagnetics*"],
+    "mecmath": ["mecmath-*"],
+    "mecmath-calculus": ["mecmath-*-calculus"]
+  },
+  "independent": []
 }

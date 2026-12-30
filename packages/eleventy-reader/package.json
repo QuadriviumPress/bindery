@@ -1,9 +1,13 @@
 {
   "name": "@quadriviumpress/eleventy-reader",
-  "version": "1.1.0",
-  "description": "QuadriviumPress Eleventy viewer adapters and shared offline search",
+  "version": "1.2.0",
+  "description": "QuadriviumPress Eleventy viewer, theme and shared offline search",
   "type": "module",
   "exports": "./index.js",
   "license": "SEE LICENSE IN NOTICE.md",
-  "files": ["*.js", "NOTICE.md"]
+  "files": [
+    "*.js",
+    "*.css",
+    "NOTICE.md"
+  ]
 }

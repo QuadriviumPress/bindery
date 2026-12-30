@@ -61,8 +61,8 @@ see [media plugins](../quadrivium-media-plugins/SKILL.md) and
 [PWA setup](../quadrivium-pwa/SKILL.md). Set `output-dir: _build/html` for
 MyST or `_site` for Eleventy.
 
-Specialized books may keep inline workflows. For Eleventy/LaTeX, match the
-book's actual Node version (typically 24), recursive source submodules,
+Specialized books may keep inline workflows. For Eleventy/LaTeX, use Node 26,
+recursive source submodules,
 `update:vendor`, and figure tools. EPS needs Ghostscript/dvisvgm; TikZ may
 also need pdflatex and TeX packages. The weekly
 [fleet-health workflow](../../.github/workflows/fleet-health.yml) demonstrates

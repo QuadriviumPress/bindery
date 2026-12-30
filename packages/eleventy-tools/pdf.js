@@ -3,11 +3,12 @@ import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { basename, extname, resolve, sep } from 'node:path';
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { book } from './book.js';
+import { copyFileSync, createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs';
 
-const prefix = '/' + process.argv[2] + '/';
+const prefix = book.canonicalPath;
 const root = resolve('_site');
-const markdown = existsSync('SUMMARY.md');
+const markdown = book.family === 'markdown';
 const json = name => JSON.parse(readFileSync(name, 'utf8'));
 const pad = n => String(n).padStart(2, '0');
 const names = markdown
@@ -52,7 +53,9 @@ await once(server, 'listening');
 try {
   const url = 'http://127.0.0.1:' + server.address().port + prefix.slice(0, -1);
   const start = Date.now();
-  const child = spawn(process.execPath, ['scripts/generate-pdf-parallel.js', '--base-url', url],
+  // College Physics prints sections separately, so it keeps its own generator.
+  const script = markdown ? 'scripts/generate-pdf-parallel.js' : import.meta.dirname + '/print.js';
+  const child = spawn(process.execPath, [script, '--base-url', url],
     { stdio: 'inherit', env: { ...process.env, BOOK_PDF_URL: url } });
   const [code] = await once(child, 'exit');
   if (code !== 0) throw new Error('PDF generator failed');

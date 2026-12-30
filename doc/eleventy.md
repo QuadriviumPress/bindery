@@ -20,6 +20,26 @@ Run `npm run book:release` to prepare `_site` locally. For PDF books install Chr
 
 Preview cleanup with `npm run book:clean -- --dry-run`. The command uses Git to remove only ignored build outputs in the book checkout. These include the built site, generated figures and manifests, PDF output and published PDF copies, copied JavaScript dependencies, search and link caches, and MecMath MetaPost intermediates. It preserves tracked files and `node_modules`. Run `npm run book:release` to regenerate downloads.
 
+## Where shared code lives
+
+Each file has one source. Choose the first place that fits.
+
+| Place | Use it for | How a book gets it |
+| --- | --- | --- |
+| [Catalog](../structure/repos.json) | Site URL, path prefix, repository, source title, author and license | `.bindery/book.json`, read through `eleventy-tools/book.js` |
+| [`eleventy-reader`](../packages/eleventy-reader) | Viewer, search interface, `theme.css`, `print.css` and other browser files | `addReader` in `eleventy.config.js` |
+| [`eleventy-tools`](../packages/eleventy-tools) | Eleventy settings, search indexing, chapter PDFs and OpenStax site checks | Package scripts and imports |
+| [`config/eleventy/files`](../config/eleventy/files) | Templates, converters, tests and settings that must exist in the repository | Copied by `quire eleventy sync` |
+| The book | Metadata, macros, branding, expected counts and code used by one book | Edited in place |
+
+The folders under `config/eleventy/files` are layers. Every book gets `all`. CNXML and LaTeX books also get `converted` and their family folder. The `groups` in [`profiles.json`](../config/eleventy/profiles.json) add folders for books with a common parser or publisher. Adding a file to a layer makes it managed. A path may appear in only one layer that applies to a book.
+
+Settings that vary between books in a layer belong in `_data/site.js` or `lib/config.js`, so the shared file can stay identical. Expected page counts for OpenStax books are in `scripts/verify-build.js`.
+
+An audit of several books fails when an unmanaged source file is identical in two of them. Move the file to a layer. If the copies are meant to diverge, add the path to `independent` in `profiles.json`.
+
+To share a file that already exists in several books, compare the versions first. Put the chosen version in a layer, copy it over the local versions and run `sync --apply`. Sync stops rather than overwrite an unrecognized version. Compare the built pages and search index before and after.
+
 ## Review and roll out an update
 
 From Bindery, install Python's jsonschema package and use the same npm version as the books. By default Quire looks beside Bindery. Supply `--root /path/to/books` to choose another parent. Repeat `--book` to select several repositories.
@@ -33,9 +53,9 @@ scripts/quire eleventy sync --book astronomy --ci
 
 The preview reports installed and target versions, proposed files and conflicts. Only `sync --apply` writes changes. A changed managed file blocks the update for that book. Compare it with the last committed snapshot and move any intentional customization into a local adapter or the Bindery template before retrying.
 
-- Edit [reader sources](../packages/eleventy-reader) for shared navigation, search and icons. Keep the existing public asset URLs. Edit [build tools](../packages/eleventy-tools) for vendor copying, index serialization, site verification and PDF orchestration.
+- Edit [reader sources](../packages/eleventy-reader) for shared navigation, search and icons. It also holds the theme and print styles. Edit `theme.css` only. The OpenStax version is derived from it. Keep the existing public asset URLs. Edit [build tools](../packages/eleventy-tools) for Eleventy settings, vendor copying, search, site verification and PDF output.
 - Bump the affected package version. Quire runs `npm pack` with lifecycle scripts disabled and records the archives as file dependencies with SHA-512 integrity in each lockfile. The two shared packages use the book's installed tools. Keep them free of additional install-time dependencies unless the lockfile generator also changes.
-- Edit [templates and profiles](../config/eleventy) for setup and workflows. Keep source parsing, macros, content checks, search extraction, print templates and branding in the book. The Markdown CI workflow also stays local.
+- Edit [templates and profiles](../config/eleventy) for setup and workflows. Edit [shared files](../config/eleventy/files) for templates and the OpenStax, Electromagnetics and MecMath converters. Keep macros, content checks and branding in the book. The Markdown CI workflow also stays local.
 - Test one book per affected family. Reinstall with `npm ci`, run `npm run book:check`, compare routes, anchor IDs and search records, then test the release for PDF consumers. Run the browser checks below before updating the rest.
 - Commit package archives, manifests, lockfiles and generated files together in each book. To roll back, revert the corresponding book commit and reinstall. Revert the Bindery change as well if the rollout is being withdrawn across the fleet.
 
@@ -50,13 +70,13 @@ node --test scripts/tests/eleventy-tools.test.mjs
 python3 -m unittest scripts.tests.test_eleventy
 ```
 
-The browser test uses local files and delays reader startup. It checks keyboard search, the result destination, theme persistence and narrow-screen navigation. The worker test simulates installation and activation, checks precache files and ensures cleanup leaves unrelated caches intact. The weekly fleet workflow runs these checks and compares each committed book with Bindery. Book CI also validates the local snapshot independently.
+The browser test uses local files and delays reader startup. It checks keyboard search, the result destination, theme persistence and narrow-screen navigation. All CNXML and LaTeX books use one service worker and offline page. The worker test simulates installation and activation, checks precache files and ensures cleanup leaves unrelated caches intact. The weekly fleet workflow runs these checks and compares each committed book with Bindery. Book CI also validates the local snapshot independently.
 
 ## Add a book
 
 1. Add an active Eleventy entry in [the catalog](../structure/repos.json) with the repository name, site URL, `npm ci`, `npm run book:check` and `_site`. Run `scripts/check-repos-catalog.sh`.
 2. Start with a book from the same family. Use one source marker, either `.gitmodules`, `chapter-print.njk` or `SUMMARY.md`. Match the profile's math, vendor, volume and PDF inputs. Pair any figure converter with a prebuild command. Add a new profile and validation tests if those assumptions do not fit.
-3. Set the book's path prefix and root-host behavior, call `addReader` in the Eleventy config, exclude `.bindery` in `.eleventyignore`, scope the service worker and pass extracted search records to `writeIndex`. Remove local copies of shared reader assets. Preserve source licenses and attribution.
+3. Call `addReader` and return `configureBook` in the Eleventy config. Read URLs from `eleventy-tools/book.js` in `_data/site.js` and set the title, keywords, theme color and attribution there. Add the book to any matching group in `profiles.json`. Remove local copies of shared files. Preserve source licenses and attribution.
 4. Preview sync. For an existing site, review and migrate conflicting commands or workflows before adopting the generated files. Apply sync, build from a fresh clone and test both the normal path and any root-host deployment.
 5. Regenerate the matrix with `scripts/quire eleventy matrix > doc/eleventy-inventory.md` from a complete fleet checkout. Check the audit and review the book and Bindery diffs separately.
 6. After publication, compare the deployed revision with the intended commit. Open the home page and a chapter, follow a search result and check a PDF download where offered.

@@ -64,6 +64,11 @@ Build: `npm run build` -> `eleventy` -> `_site`. Read the book's README and
 workflows for conversion steps and tools. They use Node 26, `update:vendor`,
 and figure conversion before verification.
 
+Many of these files are managed by Bindery and listed in `.bindery/eleventy.json`.
+`npm run book:audit` fails if one is edited in the book. Change the source under
+`config/eleventy/files` or `packages/eleventy-*` in Bindery instead. See the
+[Eleventy guide](../../doc/eleventy.md#where-shared-code-lives).
+
 Eleventy source families are distinct:
 
 - LaTeX adaptations: preserve the upstream tree and converter; closest peers
