@@ -70,3 +70,14 @@ test('the shared configuration holds only settings every book inherits', () => {
   assert.deepEqual(Object.keys(base.project), ['error_rules']);
   assert.deepEqual(Object.keys(base.site), ['template', 'nav']);
 });
+
+test('accessibility support is installed once on MyST pages and leaves embeds alone', t => {
+  const { cwd } = book(t);
+  const page = join(cwd, '_build/html/index.html');
+  const embed = join(cwd, '_build/html/animation.html');
+  fs.writeFileSync(embed, '<html><head></head><body></body></html>');
+  fs.writeFileSync(page, '<html><head><meta name="generator" content="mystmd"></head><body></body></html>');
+  for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
+  assert.equal(fs.readFileSync(page, 'utf8').match(/id="qp-reader-accessibility"/g)?.length, 1);
+  assert.ok(!fs.readFileSync(embed, 'utf8').includes('qp-reader-accessibility'));
+});

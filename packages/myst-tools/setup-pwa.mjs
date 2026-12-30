@@ -74,8 +74,15 @@ export async function setupPwa({ themeColor, h5p }) {
   const theme = simulations
     ? fs.readFileSync(new URL('./openlyceum-theme.js', import.meta.url), 'utf8')
     : '';
+  const accessibility = fs.readFileSync(new URL('./reader-accessibility.js', import.meta.url), 'utf8');
+  const readerScript = '<script id="qp-reader-accessibility">' + accessibility + '</script>';
   for (const file of htmlFiles) {
     let html = fs.readFileSync(file, 'utf8');
+    if (html.includes('name="generator" content="mystmd"')) {
+      html = html.includes('<script id="qp-reader-accessibility">')
+        ? html.replace(/<script id="qp-reader-accessibility">[\s\S]*?<\/script>/, () => readerScript)
+        : html.replace('</body>', () => readerScript + '\n</body>');
+    }
     if (theme && html.includes('name="generator" content="mystmd"')) {
       const script = themeScript + theme + '</script>';
       html = html.includes(themeScript)
