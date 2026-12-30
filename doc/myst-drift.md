@@ -44,7 +44,8 @@ python3 scripts/myst_inventory.py > doc/myst-infrastructure.tmp &&
 
 ## Shared infrastructure and duplication
 
-Run `scripts/quire myst duplication` to compare scripts, workflow steps and
+Run `npm ci` in Bindery to install the pinned Acorn parser. Then run
+`scripts/quire myst duplication` to compare scripts, workflow steps and
 dependency versions across the catalog. The weekly compliance job runs the
 same survey. It reads tracked and unignored files under `scripts/`
 and `.github/workflows/` and root package and requirements files. It never
@@ -54,6 +55,24 @@ records the book-specific purpose and the books of each reviewed same-path
 variant. Any other finding, including a known path in an additional book,
 is reported for review. Add an entry only after confirming that a shared
 module would not serve those books.
+
+The full survey also compares functions spanning at least nine source lines
+across books, including methods and nested functions in reviewed adapters.
+It parses Python with `ast` and JavaScript (`.js`, `.mjs`, `.cjs`) with Acorn.
+It skips exact copies of managed files. Matching ignores source positions,
+formatting, comments, Python docstrings and the function’s own declared name.
+Parameters, local names and literal values still matter. Use the full survey
+without `--book` for cross-book comparisons.
+
+The survey marks new groups with `Review NEW` and exits successfully when
+duplicates are the only finding. The fleet audit fails on new groups or
+additional copies. Both commands fail on parsing errors.
+[duplicate-functions.json](../config/myst/duplicate-functions.json) records
+six reviewed groups in the PDF and LibreTexts adapters. Each entry binds a
+structural digest to the exact books, paths, function names and copy counts.
+Moving a function within its file leaves the entry valid. When consolidating
+a group, remove its stale entry as flagged by the audit. Review new matches
+for extraction into a shared module before considering a baseline change.
 
 The 2.6 migration started with five repeated groups covering toolchain checks,
 H5P preparation and review text, export metadata and download retrieval.
@@ -148,7 +167,8 @@ repository. Use `--json` for full details.
 | Missing `AGENTS.md` heading | Fail |
 | Missing image description detected by the audit or unclosed figure | Fail |
 | Explicit solution without a matching exercise label | Fail |
-| Weak or truncated description, visible solution, unclassified duplication | Request review without failing |
+| New cross-book function duplication or a function scan error | Fail the fleet audit |
+| Weak or truncated description, visible solution, other unclassified duplication | Request review without failing |
 | Different chapter structure, unpaired exercise or grouped appendix answers | No required change |
 
 The inventory command `--check` retains its infrastructure scope. The
@@ -684,13 +704,47 @@ matches already checked by the drift audit.
 
 | Selection | Bindery owns | Book owns |
 |---|---|---|
+| figures | Matplotlib SVG output, metadata and figure cleanup | Artwork, palette, DPI, padding and metadata overrides |
 | keyboard | Page navigation and event filtering | Whether to enable it |
 | notation | VexFlow rendering, SVG labels and overlays | Definitions, font metrics, subset and print conversion |
 | quizGenerator | H5P builders, metadata, images and output checking | Questions and whether to update Markdown fallback text |
 | animation and h5p media | Clearing stale animation output and checking that embeds are published | Animation pages and quiz content |
-| html-index | Source and asset checksums, chapter coverage and restricted bytes | Chapter counts, replacement ledger formats and credits |
-| pdf-glyphs | Decoding mathematical alphanumerics | Fonts, OCR, column boundaries and equation layout |
-| libretexts | Cached section conversion, front and back pages and image retrieval | Source URLs, reference conventions, review links and TOC |
+| html-archive | HTML archive, chapter discovery, link rewriting, Pandoc, math symbols and list tables | Edition manifest, figure replacements, review links and credits |
+| html-index | All html-archive helpers plus SVG shapes, source and asset checksums, chapter coverage and restricted bytes | Chapter counts, editorial corrections and replacement ledger formats |
+| pdf-glyphs | Unicode math decoding, mixed prose and math runs, spacing and script classification hooks | Fonts, symbol mappings, script geometry and equation rendering |
+| pdf-blocks | All pdf-glyphs helpers plus stacked fractions, script geometry, fragment merging, artwork, captions, tables, text cleanup and figure export | Page dimensions, columns, font rules, OCR, numbering and chapter assembly |
+| libretexts | Crawl and outline generation, cached HTML conversion, math delimiters, figure numbering, section assembly and image retrieval | Book metadata, math corrections, footer filters, callouts and reference conventions |
+
+Matplotlib generators share `scripts/figures/figure_output.py`. Run
+`scripts/check-figures.sh` with the pinned renderer to compare outputs with
+the committed artwork, including the reviewed lab illustrations. For the
+standard-library SVG renderers, regenerate in a copy and compare the output
+directories and replacement ledger. The local drawing classes choose the
+precision, styling, accessible descriptions and subject-specific geometry.
+PDF editions set their own crop bounds and rejection rules in
+`scripts/render_figures.py`. Check both the images and the annotated document.
+
+The LibreTexts profile installs `libretexts_html.py` as `scripts/html_to_myst.py`
+to preserve both books' import paths. The crawler reads `BOOK` from each
+book's `config.py`. Keep edition-specific rendering in `libretexts_rules.py`.
+Introductory Chemistry uses an independent converter for its source markup.
+
+For HTML changes, compare disposable conversions using the same outline and
+HTML cache or the same pinned upstream archive. Check Markdown, image files,
+source manifests and archives. Published chapters may contain manual edits.
+
+Dynamics uses pdf-glyphs to retain its vector fallback for ambiguous equations.
+Energy and Human Ambitions and Thermodynamics use pdf-blocks. Their local
+`mathtext.py` supplies font classification and equation callbacks. Their
+`layout.py` supplies page bounds and the body size for text fragments.
+When adding a source module, copy it from Bindery into each selected book's
+`scripts/` directory for the first time. Sync updates existing tracked copies.
+
+Check conversion changes in disposable copies with the same PDFs, Python
+dependencies and `PYTHONHASHSEED`. Run `python3 scripts/convert_pdf.py` for
+Dynamics and `sh scripts/build.sh` for the other two. Compare the staged
+Dynamics edition, both extracted JSON files, Markdown and images byte for
+byte. Regeneration can overwrite manual edits in a working book.
 
 Other project validators cover local requirements such as experiment figures,
 source PDF coverage, licensing, audio directives and exercise difficulty.

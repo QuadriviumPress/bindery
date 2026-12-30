@@ -41,7 +41,7 @@ def generate(book, scripts, a, run):
         steps = [
             ["python3", str(p.relative_to(book))]
             for p in sorted((book / "scripts/figures").glob("*.py"))
-            if p.name not in ("figstyle.py", "__init__.py")
+            if p.name not in ("figstyle.py", "labstyle.py", "figure_output.py", "__init__.py")
         ]
     row = dict(book=book.name, kind=kind, steps=steps)
     if not steps:

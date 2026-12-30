@@ -19,11 +19,21 @@ def assets(profile):
             raise ValueError("quizGenerator requires H5P")
         modules.extend(["quiz-engine.mjs", "quiz-runtime.mjs"])
     if source := profile.get("sourceFormat"):
-        if source == "html-index":
-            modules.append("source_archive.py")
-        modules.append({"html-archive": "source_archive.py", "pdf-glyphs": "math_glyphs.py", "html-index": "source_checks.py",
-                        "libretexts": "libretexts_sections.py"}[source])
+        modules.extend({
+            "html-index": ["source_archive.py", "source_checks.py", "indexed_html.py", "svg_shapes.py"],
+            "html-archive": ["source_archive.py", "indexed_html.py"],
+            "libretexts": ["crawl_libretexts.py", "libretexts_sections.py"],
+            "pdf-glyphs": ["math_glyphs.py", "pdf_math.py"],
+            "pdf-blocks": ["math_glyphs.py", "pdf_math.py", "pdf_equations.py",
+                           "pdf_layout.py", "pdf_blocks.py", "pdf_text.py", "pdf_figures.py"],
+        }[source])
     paths = {"scripts/" + name: shared / name for name in modules}
+    if "figures" in caps:
+        paths["scripts/figures/figure_output.py"] = shared / "figure_output.py"
+    if source == "libretexts":
+        # Preserve the books' import path without reserving this generic name
+        # for unrelated converters such as Introductory Chemistry.
+        paths["scripts/html_to_myst.py"] = shared / "libretexts_html.py"
     media = profile.get("media", [])
     if "audio" in media:
         paths["audio-player.html"] = ROOT / "runtime/audio-player.html"

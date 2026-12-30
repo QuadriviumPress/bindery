@@ -6,6 +6,7 @@ import sys
 
 from lib import myst_migration, myst_preservation
 from lib.myst_duplication import REVIEWED, inventory, purpose
+from lib.myst_functions import FunctionScan
 from lib.myst_rollout import rollout
 from lib.myst_sync import apply, plan, preview
 from myst_drift import HOME, ci_report, collect, contract, targets
@@ -35,8 +36,13 @@ def fleet_audit(root, base, profiles, rows):
                 problems.append("Close the expired or completed transition in baseline.json")
     if pending:
         print("Pending migration: " + ", ".join(pending) + "\n")
-    survey = list(inventory(root, profiles))
-    findings = [line for line in survey if not purpose(line)]
+    scan = FunctionScan()
+    survey = list(inventory(root, profiles, scan))
+    problems.extend(scan.errors + scan.regressions)
+    findings = [line for line in survey if not purpose(line) and line not in problems]
+    if not scan.errors:
+        findings.extend(f"Retire stale function baseline {key[:12]} from config/myst/duplicate-functions.json"
+                        for key in sorted(scan.stale))
     used = {line.split(" ")[1].rstrip(":") for line in survey if line.startswith("Variants ")}
     findings += [f"Remove stale entry {path} from config/myst/adapters.json" for path in sorted(REVIEWED.keys() - used)]
     for label, items in (("Fix", problems), ("Review", findings)):
@@ -98,10 +104,18 @@ def main():
     if args.action == "duplication":
         selected = {args.book: profiles[args.book]} if args.book else profiles
         print(f"Surveyed {len(selected)} MyST repositories")
-        for finding in inventory(root, selected):
+        scan = FunctionScan()
+        for finding in inventory(root, selected, scan):
             reason = purpose(finding)
-            print(f"Classified {finding} ({reason})" if reason else f"Review {finding}")
-        return 0
+            if finding in scan.errors:
+                print(f"Error {finding}")
+            elif finding in scan.regressions:
+                print(f"Review NEW {finding}")
+            else:
+                print(f"Classified {finding} ({reason})" if reason else f"Review {finding}")
+        if len(selected) > 1:
+            print(f"{len(scan.regressions)} new duplicate function groups, {len(scan.errors)} scan errors.")
+        return int(bool(scan.errors))
     reference = root / base["template"]
     if args.canary:
         profiles = {k: v for k, v in profiles.items() if k == reference.name or v.get("canary")}

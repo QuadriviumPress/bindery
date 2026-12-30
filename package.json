@@ -17,6 +17,7 @@
     "myst:lighthouse": "node scripts/myst-lighthouse.mjs"
   },
   "devDependencies": {
+    "acorn": "8.19.2",
     "axe-core": "4.14.1",
     "katex": "0.18.2",
     "lighthouse": "13.9.1",

@@ -79,6 +79,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 -m pip install PyYAML jsonschema
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - run: npm ci --ignore-scripts --no-audit
       - name: Fetch every MyST checkout
         run: |
           set -euo pipefail
@@ -91,10 +95,6 @@ jobs:
         run: |
           set -euo pipefail
           scripts/quire myst audit --root targets | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-node@v7
-        if: ${{ !cancelled() }}
-        with:
-          node-version: "26"
       - name: Report npm advisories across the MyST fleet
         if: ${{ !cancelled() }}
         run: |

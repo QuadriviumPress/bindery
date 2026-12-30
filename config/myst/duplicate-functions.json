@@ -1,0 +1,26 @@
+{
+  "1fca4c1778fca878a4e11382bca33aaf84fced04abf463d49dc5a89cecfb5e62": [
+    "energyAndHumanAmbitions/scripts/emit.py:para",
+    "thermodynamics/scripts/emit.py:para"
+  ],
+  "334728b422dafe15128a6b6df3877f8b8f81fdc75c66641f9348c80eb6031dea": [
+    "energyAndHumanAmbitions/scripts/emit.py:_table_body",
+    "thermodynamics/scripts/emit.py:_table_body"
+  ],
+  "6e2b4630575f6b88720a214561d5b18fe9501ea097000859bdf1cd46e6cafc45": [
+    "energyAndHumanAmbitions/scripts/emit.py:flush",
+    "thermodynamics/scripts/emit.py:flush"
+  ],
+  "afbfa8f0694356d24eb545e7c6f5a17e3fb4e8d80c70490c0af7b96afae65281": [
+    "physicsOfWaves/scripts/build_book.py:main",
+    "variationalPrinciples/scripts/build_book.py:main"
+  ],
+  "b5e67cf53b5bea34720a3d2fc45da983600e8441e499edf53d6e3d791f08b33e": [
+    "energyAndHumanAmbitions/scripts/mathtext.py:font_class",
+    "thermodynamics/scripts/mathtext.py:font_class"
+  ],
+  "d23d6cb0dad67418d63cc3e015178cbe203df323b901bc8ceda417bebdfb3a29": [
+    "energyAndHumanAmbitions/scripts/emit.py:_mono_run",
+    "thermodynamics/scripts/emit.py:_mono_run"
+  ]
+}

@@ -16,13 +16,6 @@
       "variationalPrinciples"
     ]
   },
-  "scripts/crawl_libretexts.py": {
-    "purpose": "Crawls one LibreTexts edition with its own page scope",
-    "books": [
-      "physicsOfWaves",
-      "variationalPrinciples"
-    ]
-  },
   "scripts/emit.py": {
     "purpose": "Writes the page layout of one PDF edition",
     "books": [
@@ -115,14 +108,6 @@
       "physicsOfMusic"
     ]
   },
-  "scripts/html_to_myst.py": {
-    "purpose": "Converts one edition's HTML markup and numbering",
-    "books": [
-      "introductoryChemistry",
-      "physicsOfWaves",
-      "variationalPrinciples"
-    ]
-  },
   "scripts/import_source.py": {
     "purpose": "Imports one publisher's pages, credits and assets",
     "books": [
@@ -136,6 +121,13 @@
     "books": [
       "energyAndHumanAmbitions",
       "thermodynamics"
+    ]
+  },
+  "scripts/libretexts_rules.py": {
+    "purpose": "Edition-specific math cleanup, attribution filters and callout formatting",
+    "books": [
+      "physicsOfWaves",
+      "variationalPrinciples"
     ]
   },
   "scripts/mathtext.py": {

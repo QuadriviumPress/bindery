@@ -8,9 +8,11 @@ import subprocess
 import yaml
 
 from .myst_media import assets
+from .myst_functions import FunctionScan
 
 
-def inventory(root, profiles):
+def inventory(root, profiles, scan=None):
+    scan = scan or FunctionScan()
     groups, versions, variants = (defaultdict(lambda: defaultdict(list)) for _ in range(3))
     shared = Path(__file__).resolve().parents[2] / "packages"
     utilities = {p.name for p in shared.glob("myst-*/*") if p.suffix in (".mjs", ".py", ".sh")}
@@ -31,6 +33,8 @@ def inventory(root, profiles):
             if path in managed and file.read_bytes() == managed[path].read_bytes():
                 continue  # Already compared byte-for-byte by the drift audit.
             source = file.read_text()
+            if path.startswith("scripts/"):
+                scan.add(f"{name}/{path}", source)
             if path.startswith("requirements"):
                 for key, pin in re.findall(r"(?m)^([\w.-]+)(?:==| @ )([^\n]+)", source):
                     versions["pip/" + key.lower()][pin].append(name)
@@ -45,6 +49,7 @@ def inventory(root, profiles):
                 variants[path][pattern.sub("BOOK", source)].append(name)
                 if file.name in utilities:
                     yield f"Shared utility candidate: {label}"
+    yield from scan.findings()
     for kind, items in groups.items():
         for files in items.values():
             if len({f.split('/')[0] for f in files}) > 1:

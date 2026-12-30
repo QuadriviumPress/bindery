@@ -30,7 +30,7 @@
       "image-attributions",
       "app-c-selected-answers"
     ],
-    "sourceFormat": "pdf-glyphs"
+    "sourceFormat": "pdf-blocks"
   },
   "generalChemistry": {
     "capabilities": [
@@ -212,7 +212,7 @@
   "thermodynamics": {
     "capabilities": [],
     "spelling": true,
-    "sourceFormat": "pdf-glyphs",
+    "sourceFormat": "pdf-blocks",
     "canary": true
   },
   "understandingMusicTheory": {
