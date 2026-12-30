@@ -2,6 +2,7 @@
 import hashlib
 import re
 from html.parser import HTMLParser
+from source_archive import original_pages
 
 
 def sha(path):
@@ -33,8 +34,9 @@ def image_paths(text):
 
 def verify_index(ROOT, manifest, errors, page_count, chapter_count):
     index = SourceIndex()
-    index.feed((ROOT / 'source/index.html').read_text())
-    if sha(ROOT / 'source/index.html') != manifest['index_sha256']:
+    original = original_pages(ROOT) / 'index.html'
+    index.feed(original.read_text(encoding='utf-8'))
+    if sha(original) != manifest['index_sha256']:
         errors.append('Source table of contents checksum mismatch.')
     pages = manifest['pages']
     if {p['source'] for p in pages} != index.pages or len(pages) != page_count or len(index.pages) != page_count:

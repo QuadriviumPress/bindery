@@ -1,0 +1,200 @@
+{
+  "atomicPhysicsForEveryone": {
+    "commit": "3961193d0b808054207e2bddfe0581df4ff66f7f",
+    "source_sha256": "ac851cf1b8fb90a26308939ece710ed0e5cdb0cd556a94fcf72a7b9f1b0186fe",
+    "coverage": "Local conversion material",
+    "bundle_sha256": "3444225f430c625b1d6e7f5da8b6c85d260c535b804037f3a3b0ede31fe1b939",
+    "html_sha256": "6a7ed91374e0b29370f5156db446cbfecd67b56e7865bd9fb468840e81125389",
+    "ledger_sha256": "20436522edda81c4f82d4f9c46e5dc55826376eabb29568336d4c71f4bb56119",
+    "entries": 149
+  },
+  "beginningStatistics": {
+    "commit": "20c5bb55dd102d10234519cd4a15b7ea64e25b57",
+    "source_sha256": "e11cf04510e896b3eda1b68611306d229a0cbae3a8221ea7306c26aec77b037d",
+    "coverage": "HTML originals verified",
+    "bundle_sha256": "592f5575e5219c46583cc86ff45cca863c68754c06f916cacfb359f9cd47d734",
+    "html_sha256": "f53a3be5682e496c8c21e8e68cd1bcbd14b9e1def622287f9f847ae46255668b",
+    "ledger_sha256": "4c3b7093887286a55702577b4cff5edc07506e3acceba4bbe74bf01e62c3a444",
+    "entries": 214
+  },
+  "dynamicsTextbook": {
+    "commit": "c9579ca2d42ebfc1af1543072a779be7d0e13c2b",
+    "source_sha256": "de2fcf302764ff645c069211088bacb06c26f3950fd3dd0afddbc5deefcfc681",
+    "coverage": "Conversion PDF verified",
+    "bundle_sha256": "7ec65a27d5eaf7f4d387482908b0518099b1e593a06bcf682041219a9c671082",
+    "html_sha256": "0bf53ff761f8bd07b7876e7cf25b11637eaebe838b183bb926bbf5124676c9b4",
+    "ledger_sha256": "da1fad44684b77fc912f2274f30d6495fbc7d25e1df4db82b611b71abc8ba399",
+    "entries": 201
+  },
+  "energyAndHumanAmbitions": {
+    "commit": "0c607294bca58d68c12654cf3936798adbae30ab",
+    "source_sha256": "6a53ffebada77ce58f643e82a32a6a14477681fa6758f577a86d05677f8d5c75",
+    "coverage": "Local source PDFs",
+    "bundle_sha256": "ea50f7817f336a522635e876c65804190b297c72aba4ae4a8516327a30fe76e8",
+    "html_sha256": "c618822f3cbc2d821106e99efd171f28249e544ae6f6c298711fb573b3bcb772",
+    "ledger_sha256": "89c127a0d0294e3434195cf0b6ecf0991b878ad43640410ed8b605efbfa0aa82",
+    "entries": 313
+  },
+  "generalChemistry": {
+    "commit": "f27afb7f9fc413de3499bf0a8239e07168382e5b",
+    "source_sha256": "e69c22dfdca13349d2a1f385efb0e1ac1b0854ba4766bdf567541de1bfc64888",
+    "coverage": "HTML originals verified",
+    "bundle_sha256": "75b7785bf5f68e68370f6576c55cab3ff1390b7f8bcb3482adac76e2193466c9",
+    "html_sha256": "e69af26a9f37802e4ff89149f38a6a87d804ab32743e4c0d0f4d689fa40cf257",
+    "ledger_sha256": "edac92827c5cdd0d81d819c003cbf3ba6f6b72b798786029982d4bb9af3eda24",
+    "entries": 1464
+  },
+  "generalOrganicBiologicalChemistry": {
+    "commit": "9dfe5e31efd1af7c046b5860a12f07ad7ec4845a",
+    "source_sha256": "309a2e3fc26c38cf2d14e1e5e49abe292c1cd9d9546b9ef94a076fd6258c2c22",
+    "coverage": "HTML originals verified",
+    "bundle_sha256": "4fe8272fc883cfb9754f75825d5ce9c45c83e5d14fb35955d16af48b6cd872a0",
+    "html_sha256": "f171aaa530cab76dd74b302b1d8d125c28a1b98d3d9cf7a582ec81dc85e2cc9d",
+    "ledger_sha256": "5edfc5a7c9b8614e6b0fe22df3ec138e1aaebaab83a838dc6791cac0433fc8f9",
+    "entries": 1026
+  },
+  "introductoryChemistry": {
+    "commit": "96310ee1333f082ffbf6720faea1485d003f2e05",
+    "source_sha256": "b3944a07c351c4ccc0ae729e319636804429f297939f4478f12cf3a5f15efb76",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "c0069f33afeb8e4493062eb24cdc1beb1f4ab24c20224d23ca8c5bf3251151db",
+    "html_sha256": "44e851bbf9432291f5a5c433fdd0fe6840e9d935b87f28940e04f3258c68a616",
+    "ledger_sha256": "c694694a6d60df47b3cfb8cc2fec8d87400d4cdb13e0c19a5871c4c857011400",
+    "entries": 633
+  },
+  "modernClassicalMechanics": {
+    "commit": "3a3e983bb968e981fd794c39b44135ba7b4aa0a6",
+    "source_sha256": "175af802032f78a2950c73e059f22f8bc3d82f8203cb92baad41f8b998e8eabe",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "7c147de5d77f489a74ab6b4638ecc6a011b95d77583de1fb090a777b6b0f5b73",
+    "html_sha256": "b9dcd7805602911ce9d3ea8f3bca69971371a77b9144cd75091b67ed8f9a1f3c",
+    "ledger_sha256": "6ff4fd15c55f7c66814479b55787986becb469ebea5ee41939a62b35a68e6cfe",
+    "entries": 138
+  },
+  "modernPhysics": {
+    "commit": "d94e5400406afcd235fa26d8c74b99dd4f1b7988",
+    "source_sha256": "9cdaaa2dffd784c46306954fee729dcb18f9691a808c2cad2779a16c26069b83",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "e85ae2c4cdc22076f5a4c8930e60add0efd20a3dd989b5a37e7a41fc407e1275",
+    "html_sha256": "f11d54321807eff16865b7ae3758cfdbea7030fe24b678e120fd4048fb3491a1",
+    "ledger_sha256": "e1c0a322197b64496b1cfafe6086c398797a30f2d522105c67570e79156229c7",
+    "entries": 1573
+  },
+  "modernPhysicsLab": {
+    "commit": "c34dbf69cfc2acc83766074641fec46534d379cc",
+    "source_sha256": "dc6a0e516bcc6f8511a99ef6b26c449dcf0b4dfa5e0207113a1096962f5039df",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "b02587f91c5333d43bb8251011fdca1d1e8b569e91a492154acb557bfdea2a58",
+    "html_sha256": "682ff85ba5ea9a0bb2a44e671f470176d0cd87d15b1635d136e6f319fb6eee1d",
+    "ledger_sha256": "3d82cef1f24ce6247ac46c59a67507b621c09c39aea8af0683d5feab669673ff",
+    "entries": 109
+  },
+  "musicTheory": {
+    "commit": "22e1a1d0ceb988955c1ca07bc8f5fe202eccef00",
+    "source_sha256": "e5cd3239e63805d31817e077ae3ca3e38cbc19bb4423b98aac077bc7cebf03ab",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "8c64887ef612515637c652693a52084238be48db1bce1ba5627397860fcd9e26",
+    "html_sha256": "cd29e1c636a5fe0eb497ee80c15f3676ddf913318b20e1b8e1044f6a7dd9f006",
+    "ledger_sha256": "c0df40982b43a523ec8ebdc7ea78ba8695541ec162490b3f39567aab7e824932",
+    "entries": 572
+  },
+  "opiniatedMystmdBookTemplate": {
+    "commit": "13664e45800f561071b8eaec8d5fe375b9f2a5d9",
+    "source_sha256": "911e9942de9d421e9150439589310189f7834eda9a238d285d794b3c6a633078",
+    "coverage": "Starter template",
+    "bundle_sha256": "7bfc97e330239c5799cc5c8fc8274e35546b9d9bf522811e7a1a0f57281d8d51",
+    "html_sha256": "b00bf707814ed54e9dc51c18b36eda2f2873547b98590d8fe328d8a692c8ced9",
+    "ledger_sha256": "8f9245c671fa74095684595d6ccfad12dc7684808c530eb2a2aa342b46e93e4c",
+    "entries": 26
+  },
+  "opticsTextbook": {
+    "commit": "1d2cbee4b5615f56195b16e55364fb012e1f37bf",
+    "source_sha256": "0b31898f1a43bf2b283059dff13d0b85c811e77f94003e137eebe4f13d0f0fbc",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "3ccee7d1c7394e33deb115f4fc3142a900be4c987d71108417b65f2db99a756f",
+    "html_sha256": "d7fd774b2e8eafc7c7c9735ee661b87ca04e3a1ed026e68e375aeea8c51b8cd9",
+    "ledger_sha256": "26e34638b537705fcdfb513dbecdf51673650f37b7b8ce5b47e823c6e0cc4b0d",
+    "entries": 385
+  },
+  "physicsOfMusic": {
+    "commit": "dd661f136b072c379a46860b7bb844246f2504bd",
+    "source_sha256": "c0e5631693f9cf781494b13e9732c0aad4fe6a1a3dc4f312989260f9cf670886",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "4ea1acfa83c19bfc41ad292eab40431a4bcabe9040f3f6cfe9c28855b339bba7",
+    "html_sha256": "d05393cf18f1f667b76be098accc529da194ec087f77b9b1d71262b1fa65b025",
+    "ledger_sha256": "812201f3a8d89efdf9b7759f8f7d2cd91948a5b12f69a311dce31161eabcd45e",
+    "entries": 1194
+  },
+  "physicsOfWaves": {
+    "commit": "72651b89bfc45f4ef826ad40ffa59142be22cc03",
+    "source_sha256": "d883bf3868929e97a8a61428226f412ec7c2bc90b3323b22870e940613b56824",
+    "coverage": "Local conversion material",
+    "bundle_sha256": "fc595f6800caaa12a4a757df42dcb0870c8e93ee06d880e483a8c7e104811e53",
+    "html_sha256": "996e7084689c55c5fe2b027301daeac58897d44bee797daf7696e7f8b8baa15d",
+    "ledger_sha256": "e0d7b15a0698d127e6be307703953ecf07f23d0a3719e3b0fb01abd1eb19751c",
+    "entries": 353
+  },
+  "principlesOfMechanics": {
+    "commit": "3a75547bff5d4302730411964b90e88db327e353",
+    "source_sha256": "89e3986aad86cb6366dac0067dcf1690b3ec9f9307917331bd7b6a7fa373466d",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "edd8ea4320548ee613c0e2ed9fd91be36d42609bed80f1c17348b7678d2aaa3d",
+    "html_sha256": "8ab6c43953b38bb1fa50ec79c17eef46093f9e927e20b302fd5946ff133821f8",
+    "ledger_sha256": "b8763c1a1c1ef07cb66861a226266453c313beece55c064bec880fecc117827f",
+    "entries": 320
+  },
+  "quantumComputingForTheQuantumCurious": {
+    "commit": "13ed6aecbf2e0ffed7214abc4a8b4e8867ca44ca",
+    "source_sha256": "fba185d336c736407c7791fcba488e489d64540bf8188618c858b75a369744e5",
+    "coverage": "Local conversion material",
+    "bundle_sha256": "98bef24d8e03899c66d58940394c6cea371cc3d75fe7320f78daec7762225143",
+    "html_sha256": "ad99f3bab7b0f23d5a0aaea3d5252cd963cfd5f12ccdff46f68575b1105996ac",
+    "ledger_sha256": "8fdda6f72489e22fbb76699c674fbc72dcda52cb5ab0c5bf911aacd02e0a46f0",
+    "entries": 145
+  },
+  "quantumMechanics": {
+    "commit": "2be0eed436f436f9889fab8fedf7fde2c6a853ff",
+    "source_sha256": "f3912ca76d463071b25d9cb6bc18efa1c4fcf03a33deaebc272e6717208e4f98",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "ef443d0025088d1a8192ab0edce0c427edb2701706c9c2ee3113f8c5f2173ed1",
+    "html_sha256": "870302c4bd58063d3e5bddf406ce6dd34fe1ce249d9ad69bc86716bd567beea3",
+    "ledger_sha256": "6bf0655f7bd8b7296f3b519f000af669643c1aaf80b5d95f83d7a16b934f7bf2",
+    "entries": 885
+  },
+  "thermodynamics": {
+    "commit": "8d466fac843ac0d8b4d991e1a0e0e16a2637cc06",
+    "source_sha256": "ebe127c3afcacf989b317f368925c326718ff55c9ead9c5b423e0b6c2211786f",
+    "coverage": "Pinned PDF verified",
+    "bundle_sha256": "26e135ff31ff7b7805ca6be3dbe3ad6b0204fc03b1c9beb089622fc075760209",
+    "html_sha256": "c7f7097fea69130c1172ed75f330f4785ac5affd631862a6947829f85fcd50e1",
+    "ledger_sha256": "c62b3f6d032ea79ac303d45e2c97ba8682aad6ded884cf731b6052bda6492550",
+    "entries": 368
+  },
+  "understandingMusicTheory": {
+    "commit": "041c9b2a4a813fd26c704dd2f9bd496e77312db8",
+    "source_sha256": "5dbfa76b9e11ade7deedc9d96475df8a90bf87e036325c72e3dcbb0243a892b0",
+    "coverage": "PDF and EPUB included, submodule commits recorded only",
+    "bundle_sha256": "b2a58a90ccc8fe1883f5db62a3ea22708071c40b90ca40d02b74e2d782655541",
+    "html_sha256": "04d15ed6b28fc678b98d554570655edf2f10d05f36bd10c3247a7dccd1028592",
+    "ledger_sha256": "8f759cd7f478b9215953e33fc43e666ee62983f7ee6bd81f8eb12d865ea04017",
+    "entries": 734
+  },
+  "universityPhysicsIClassicalMechanics": {
+    "commit": "6d28869ad0af50e791261f13da575b52f2a1a9cf",
+    "source_sha256": "35271f7742af83e6f2ff155096ddc1827e3b77deca168cbe702e593aef786015",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "5cab85216b6126a55d9a4997346ebaf50a095c698c9a2a85e0728e987c8b33a4",
+    "html_sha256": "6239081e37892a00364d5a8208e49eca02f80fd36d6300c1ee401cbba20854a9",
+    "ledger_sha256": "9539cf9a2bdcacb5552ade2d33bc2a68ca96e5fffb5a7faa67e125fc75448373",
+    "entries": 152
+  },
+  "variationalPrinciples": {
+    "commit": "f4ff5f11ac64e5f9d35cb4ed5cb43b110683cac2",
+    "source_sha256": "9d6956ed8b205878d8aa4789d9e141086ae2a06c61042b46d1e472f971e639c9",
+    "coverage": "Edition and source ledger",
+    "bundle_sha256": "c95eaa2fa2afa83dcb493d4005d986db91418952574b477cd8ea2c7ad9f6c2ef",
+    "html_sha256": "9c77bda0d19e90489eae6b44e4ce98b44494afa60510e96951bd608d85ed0587",
+    "ledger_sha256": "8654d7f323ae2e256453a957f67a63fec830373f6aba4d92cebde03cc09ad05c",
+    "entries": 271
+  }
+}

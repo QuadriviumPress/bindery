@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve( path.dirname( fileURLToPath( import.meta.url ) ), '..' );
-const CONTENT_ROOT = path.join( ROOT, 'h5p', 'content' );
+const prepare = process.argv[ 2 ] === '--prepare';
+const CONTENT_ROOT = path.join( ROOT, prepare ? process.argv[ 3 ] : '.generated/reviews', 'content' );
 
 const COMMON_BEHAVIOUR = {
   enableRetry: true,
@@ -339,12 +340,17 @@ function questionSet( quiz ) {
 }
 
 const check = process.argv.includes( '--check' );
-if ( process.argv.length > 2 && ( process.argv.length !== 3 || !check ) ) {
+if ( !prepare && process.argv.length > 2 && ( process.argv.length !== 3 || !check ) ) {
   throw new Error( 'Usage: node scripts/generate-h5p-quizzes.mjs [--check]' );
 }
 const stale = [];
 
 function outputFile( file, bytes ) {
+  if ( file.startsWith( CONTENT_ROOT + path.sep ) ) {
+    // The build always regenerates these files. Only the chapter fallback is tracked.
+    if ( check ) return;
+  }
+  else if ( prepare ) return;
   if ( check ) {
     if ( !fs.existsSync( file ) || !fs.readFileSync( file ).equals( Buffer.isBuffer( bytes ) ? bytes : Buffer.from( bytes ) ) ) {
       stale.push( path.relative( ROOT, file ) );
@@ -370,6 +376,7 @@ export function generate( quizzes, replaceReview ) {
     const chapter = String( quiz.chapter ).padStart( 2, '0' );
     const id = `ch${chapter}-chapter-review`;
     const root = path.join( CONTENT_ROOT, id );
+    if ( prepare && fs.existsSync( root ) ) throw new Error( 'Duplicate chapter review ' + id );
     const content = path.join( root, 'content' );
     const preloadedDependencies = dependencies.map( dependency );
     const quizFigures = figures( quiz );

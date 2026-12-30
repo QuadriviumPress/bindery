@@ -17,9 +17,11 @@ def assets(profile):
     if profile.get("quizGenerator"):
         if "h5p" not in caps:
             raise ValueError("quizGenerator requires H5P")
-        modules.append("quiz-engine.mjs")
+        modules.extend(["quiz-engine.mjs", "quiz-runtime.mjs"])
     if source := profile.get("sourceFormat"):
-        modules.append({"pdf-glyphs": "math_glyphs.py", "html-index": "source_checks.py",
+        if source == "html-index":
+            modules.append("source_archive.py")
+        modules.append({"html-archive": "source_archive.py", "pdf-glyphs": "math_glyphs.py", "html-index": "source_checks.py",
                         "libretexts": "libretexts_sections.py"}[source])
     paths = {"scripts/" + name: shared / name for name in modules}
     media = profile.get("media", [])
@@ -91,6 +93,8 @@ def preparation(profile):
     if "h5p" not in profile.get("media", []):
         return {}
     scripts = {"h5p:prepare": "myst-prepare-h5p", "check:toolchain": "myst-tools check-toolchain"}
+    if profile.get("quizGenerator"):
+        scripts["h5p:prepare"] = "node scripts/quiz-runtime.mjs"
     for key in ("prestart", "prebuild"):
         scripts[key] = "npm run check:toolchain && npm run h5p:prepare"
     scripts["precheck"] = "npm run check:toolchain"

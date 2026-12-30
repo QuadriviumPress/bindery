@@ -55,7 +55,9 @@ def adapter_errors(book, profile, scripts):
             errors.append(f"Missing smoke chapter {chapter}")
         require("scripts/smoke-exports.py", "from smoke_exports import main")
     if "h5p" in profile["capabilities"]:
-        for key, cmd in (("h5p:prepare", "myst-prepare-h5p"), ("check:toolchain", "myst-tools check-toolchain")):
+        from .myst_media import preparation
+        prepare = preparation(profile).get("h5p:prepare", "myst-prepare-h5p")
+        for key, cmd in (("h5p:prepare", prepare), ("check:toolchain", "myst-tools check-toolchain")):
             if scripts.get(key) != cmd:
                 errors.append(f"{key} must run {cmd}")
         for path in ("scripts/check-toolchain.mjs", "scripts/prepare-h5p.mjs", "scripts/h5p-review-fallback.mjs"):

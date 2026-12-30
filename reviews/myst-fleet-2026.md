@@ -4,7 +4,8 @@ Started 2026-09-29. Scope: the 21 active `format: myst`, `isBook: true`
 entries in `structure/repos.json`. The starter template and other book formats
 are excluded. Review every student-facing page in each book's `myst.yml` table
 of contents. This ledger tracks daily batches; individual findings and edits
-belong in each book's `reviews/editorial-review.md` once work starts there.
+belong in each book's `reviews/editorial-review.md` during an active pass.
+Completed reports can be retrieved from the [history index](../doc/myst-history.md).
 
 ## Repeatable inventory
 
@@ -23,10 +24,10 @@ content-driven rather than universal requirements.
 
 | Book | TOC pages | Editorial pages reviewed | Status |
 | --- | ---: | ---: | --- |
-| `quantumComputingForTheQuantumCurious` | 11 | 11 | Editorial pass complete; local PDF export added; [book report](../../quantumComputingForTheQuantumCurious/reviews/editorial-review.md) |
-| `modernPhysicsLab` | 21 | 21 | Editorial pass complete; [book report](../../modernPhysicsLab/reviews/editorial-review.md) |
+| `quantumComputingForTheQuantumCurious` | 11 | 11 | Editorial pass complete; local PDF export added; [book report](https://github.com/QuadriviumPress/quantumComputingForTheQuantumCurious/blob/13ed6aecbf2e0ffed7214abc4a8b4e8867ca44ca/reviews/editorial-review.md) |
+| `modernPhysicsLab` | 21 | 21 | Editorial pass complete; [book report](https://github.com/QuadriviumPress/modernPhysicsLab/blob/c34dbf69cfc2acc83766074641fec46534d379cc/reviews/editorial-review.md) |
 | `musicTheory` | 126 | 0 | Pending; raw HTML image descriptions |
-| `opticsTextbook` | 33 | 33 | Editorial pass complete; [book report](../../opticsTextbook/reviews/editorial-review.md) |
+| `opticsTextbook` | 33 | 33 | Editorial pass complete; [book report](https://github.com/QuadriviumPress/opticsTextbook/blob/1d2cbee4b5615f56195b16e55364fb012e1f37bf/reviews/editorial-review.md) |
 | `physicsOfWaves` | 17 | 0 | Pending |
 | `thermodynamics` | 25 | 0 | Pending |
 | `variationalPrinciples` | 25 | 0 | Pending |
@@ -216,7 +217,7 @@ The total is now 703 pages, of which 69 are reviewed.
 
 - **2026-12-29:** Added the four statistics and chemistry books, which had been
   missed. Finished optics: Appendix C, Appendix D, notation, glossary, index,
-  downloads, author and sources pages. The [book report](../../opticsTextbook/reviews/editorial-review.md)
+  downloads, author and sources pages. The [book report](https://github.com/QuadriviumPress/opticsTextbook/blob/1d2cbee4b5615f56195b16e55364fb012e1f37bf/reviews/editorial-review.md)
   lists the corrections, several of them to formulas. Reviewed Chapter 1 of
   Beginning Statistics (one answer that disagreed with its exercise) and of
   Introductory Chemistry (the definition of a compound, the relation between

@@ -1,0 +1,25 @@
+{
+  "beginningStatistics": {
+    "source/originals.zip": "ae2e89c6a93c9731cc5923b2c4133d9e44eb27b7d88197c29ef522423a6c6b04"
+  },
+  "dynamicsTextbook": {
+    "tex/phys206_f25_textbook.pdf": "4a44aada49f2683e84d50c5a835de27bc14802c1bc1109a293a82e584fd31184"
+  },
+  "generalChemistry": {
+    "source/originals.zip": "7da6117b19767db83e110c8265c203671421ce16fe1e8ed97a2053775013e054"
+  },
+  "generalOrganicBiologicalChemistry": {
+    "source/originals.zip": "239d700fe938dda1ed2b5266ee56a2983e1151759a88795d5d75dbea20bd162e"
+  },
+  "modernPhysics": {
+    "h5p/runtime-v1.zip": "50d24a72deafa2665f8782cf71b206006d481a50c713907c23f73d06bc464540"
+  },
+  "physicsOfMusic": {
+    "h5p/runtime-v1.zip": "50d24a72deafa2665f8782cf71b206006d481a50c713907c23f73d06bc464540"
+  },
+  "understandingMusicTheory": {
+    "schmidt-jones-sources/exports/Understanding_Basic_Music_Theory_opentextbooks_hk.pdf": "a3714e516128fa56d694150fb4c77f351f57137b1ec2b97272855ff53ff5c785",
+    "schmidt-jones-sources/exports/introduction-to-music-theory.epub": "51c8d2f9570c1f4f2100786870437ca2923d0932f263691125b8c30f5601a3d0",
+    "schmidt-jones-sources/exports/understanding-basic-music-theory.epub": "d022a186068ef192b45e0ec975ac00625db42b83c8b921434e91dabe044f7ade"
+  }
+}

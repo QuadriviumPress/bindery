@@ -42,6 +42,7 @@
       "sources"
     ],
     "pythonSources": true,
+    "sourceFormat": "html-archive",
     "memory": 6
   },
   "generalOrganicBiologicalChemistry": {

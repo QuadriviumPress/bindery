@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from lib import myst_migration
+from lib import myst_migration, myst_preservation
 from lib.myst_duplication import REVIEWED, inventory, purpose
 from lib.myst_rollout import rollout
 from lib.myst_sync import apply, plan, preview
@@ -15,6 +15,7 @@ def fleet_audit(root, base, profiles, rows):
     """Summarize conformance, upgrades and open migrations across the fleet."""
     failed = ci_report(rows, base["version"])
     pending, problems = myst_migration.status(base, root, rows)
+    problems.extend(myst_preservation.audit(root, profiles))
     try:
         print("## MyST fleet audit\n")
         print("```")
