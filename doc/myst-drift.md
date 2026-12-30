@@ -710,7 +710,7 @@ matches already checked by the drift audit.
 | notation | VexFlow rendering, SVG labels and overlays | Definitions, font metrics, subset and print conversion |
 | quizGenerator | H5P builders, metadata, images and output checking | Questions and whether to update Markdown fallback text |
 | animation and h5p media | Clearing stale animation output and checking that embeds are published | Animation pages and quiz content |
-| html-archive | HTML archive, chapter discovery, link rewriting, Pandoc, math symbols and list tables | Edition manifest, figure replacements, review links and credits |
+| html-archive | HTML archive, chapter discovery, link rewriting, Pandoc, math symbols, list tables and AVIF copies traced to their JPEGs | Edition manifest, figure replacements, review links and credits |
 | html-index | All html-archive helpers plus SVG shapes, source and asset checksums, chapter coverage and restricted bytes | Chapter counts, editorial corrections and replacement ledger formats |
 | pdf-glyphs | Unicode math decoding, mixed prose and math runs, spacing and script classification hooks | Fonts, symbol mappings, script geometry and equation rendering |
 | pdf-blocks | All pdf-glyphs helpers plus stacked fractions, script geometry, fragment merging, artwork, captions, tables, text cleanup and figure export | Page dimensions, columns, font rules, OCR, numbering and chapter assembly |

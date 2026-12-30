@@ -20,8 +20,8 @@ def assets(profile):
         modules.extend(["quiz-engine.mjs", "quiz-runtime.mjs"])
     if source := profile.get("sourceFormat"):
         modules.extend({
-            "html-index": ["source_archive.py", "source_checks.py", "indexed_html.py", "svg_shapes.py"],
-            "html-archive": ["source_archive.py", "indexed_html.py"],
+            "html-index": ["source_archive.py", "source_checks.py", "indexed_html.py", "svg_shapes.py", "web_images.py"],
+            "html-archive": ["source_archive.py", "indexed_html.py", "web_images.py"],
             "libretexts": ["crawl_libretexts.py", "libretexts_sections.py"],
             "pdf-glyphs": ["math_glyphs.py", "pdf_math.py"],
             "pdf-blocks": ["math_glyphs.py", "pdf_math.py", "pdf_equations.py",
