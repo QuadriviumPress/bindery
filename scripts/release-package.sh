@@ -26,7 +26,8 @@ else
 fi
 
 if [[ $published == true ]]; then
-  if [[ -n $(npm diff --diff="$spec") ]]; then
+  diff_output=$(npm diff --diff="$spec")
+  if [[ -n $diff_output ]]; then
     echo "$spec is already published with different contents. Bump the version." >&2
     exit 1
   fi
