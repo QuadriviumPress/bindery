@@ -17,6 +17,11 @@ while [[ -L "$SOURCE" ]]; do
 done
 SCRIPT_DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
 
+if [[ ${1:-} == eleventy ]]; then
+  shift
+  exec python3 "$SCRIPT_DIR/eleventy.py" "$@"
+fi
+
 if [[ ${1:-} == myst ]]; then
   shift
   if [[ ${1:-} == --help || ${1:-} == -h ]]; then
@@ -36,6 +41,7 @@ fi
 usage() {
   cat <<'EOF'
 Usage: quire [filters] <git-args...>
+       quire eleventy --help
        quire myst help
        quire myst {cruft,media,duplication,exceptions,status,diff,sync,verify,audit,upgrade,rollout-status} [--book NAME] [--root PATH] [--dry-run] [--canary|--all] [--base REF]
 
