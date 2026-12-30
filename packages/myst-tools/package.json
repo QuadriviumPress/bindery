@@ -23,7 +23,8 @@
     "myst.base.yml",
     "capabilities.json",
     "reading-history.json",
-    "pwa"
+    "pwa",
+    "katex"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs"

@@ -53,14 +53,22 @@ See the [initial fleet measurements](myst-lighthouse-baseline.md).
 ### Reader checks after a theme update
 
 The PWA build sizes local images, reserves mobile outline space, and marks
-embedded frames lazy in generated HTML. The shared theme adapter also updates
+embedded frames lazy in generated HTML. Later chapter figures are also lazy,
+and the theme's figure preloads are dropped except for the logos and the first
+content image. A `beforeprint` handler marks images eager so print still
+includes offscreen figures. The shared theme adapter also updates
 the pinned client renderer so in-app navigation keeps lazy loading. It matches
 the known MyST loader before suppressing automatic Thebe startup on static
 books. Unknown loaders retain the default behavior. Notebook configuration or
 outputs keep the normal runtime and blocking widget styles. Static books still
 load the widget styles asynchronously to preserve icon and widget styling.
+KaTeX 0.15.2 CSS and woff2 fonts are copied into the site and the matching
+theme loader is pointed at those local files, with `font-display: swap`.
 Long chapters also defer late, math-heavy exercise lists and display equations
 with `content-visibility: auto`; print media and browser find reveal them.
+When a page's React Router flight payload is at least 50 KB, the PWA pass
+moves that inline stream into `qp-react-stream.js` beside the page so the
+document and CSS can finish before hydration consumes the same enqueue.
 
 After changing the pinned theme, test a fresh build with `npm run myst:browser`
 and inspect Lighthouse network requests for Thebe. Check that the outline

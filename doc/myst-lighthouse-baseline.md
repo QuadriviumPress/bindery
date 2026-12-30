@@ -45,9 +45,32 @@ Three mobile Lighthouse runs per page and reader version, using the same fresh M
 | Beginning Statistics · Descriptive statistics | Before | 41, 44, 46 | 44 | 95 | 96 | 91 | 0.417 | 3219 | 1124 | 1154 |
 | Beginning Statistics · Descriptive statistics | After | 66, 63, 61 | 63 | 100 | 100 | 91 | 0 | 3202 | 1134 | 1159 |
 | Beginning Statistics · Descriptive statistics | After long-chapter deferral | 80, 79, 80 | 80 | 100 | 100 | 91 | 0 | 3204 | 302 | 1160 |
+| Modern Physics · Home | After self-hosted KaTeX | 100, 100, 100 | 100 | 100 | 100 | 100 | 0 | 1353 | 0 | 758 |
+| Modern Physics · Diffraction | After self-hosted KaTeX | 92, 91, 91 | 91 | 98 | 100 | 100 | 0 | 2703 | 99 | 1955 |
+| Beginning Statistics · Descriptive statistics | After self-hosted KaTeX | 80, 80, 79 | 80 | 100 | 100 | 91 | 0 | 3003 | 368 | 1154 |
+| Modern Physics · Home | After lazy chapter figures | 100 | 100 | 100 | 100 | 100 | 0 | 1353 | 0 | 758 |
+| Modern Physics · Diffraction | After lazy chapter figures | 93 | 93 | 98 | 100 | 100 | 0 | 2553 | 99 | 1158 |
+| Beginning Statistics · Descriptive statistics | After lazy chapter figures | 80 | 80 | 100 | 100 | 91 | 0 | 3004 | 369 | 1102 |
+| Modern Physics · Home | After external chapter streams | 100 | 100 | 100 | 100 | 100 | 0 | 1353 | 3 | 758 |
+| Modern Physics · Diffraction | After external chapter streams | 99 | 99 | 98 | 100 | 100 | 0 | 1503 | 77 | 1158 |
+| Beginning Statistics · Descriptive statistics | After external chapter streams | 92 | 92 | 100 | 100 | 91 | 0 | 1654 | 324 | 1102 |
 
 Long-chapter deferral applies `content-visibility: auto` to late, math-heavy
 exercise lists and display equations in chapters with at least 100 top-level
 blocks. Headings, embeds and the opening screen keep normal layout. Print media
 and browser find still reach the deferred content. The Modern Physics pages were
 unchanged by this pass.
+
+Self-hosted KaTeX copies the theme's 0.15.2 CSS and woff2 fonts into the site,
+points the matching client loader at those files, and sets `font-display: swap`.
+The stylesheet stays in its original head position so hydration still matches.
+
+Lazy chapter figures keep logo preloads and the first content image, then mark
+later figures `loading="lazy"` and drop their unused image preloads. The
+Diffraction and Descriptive statistics rows above are one local run each after
+that pass; earlier local rows remain three-run medians.
+
+External chapter streams move React Router flight payloads of at least 50 KB
+into a sibling `qp-react-stream.js`. Total transfer stays about the same, but
+the HTML document shrinks enough for first paint to land sooner. Home pages
+keep their smaller inline streams.

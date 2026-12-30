@@ -77,11 +77,11 @@ export async function setupPwa({ themeColor, h5p }) {
     : '';
   const accessibility = fs.readFileSync(new URL('./reader-accessibility.js', import.meta.url), 'utf8');
   const readerScript = '<script id="qp-reader-accessibility">' + accessibility + '</script>';
-  const optimize = readerOptimizer(output, config);
+  const optimize = readerOptimizer(output, config, basePath);
   for (const file of htmlFiles) {
     let html = fs.readFileSync(file, 'utf8');
     if (html.includes('name="generator" content="mystmd"')) {
-      html = await optimize(html);
+      html = await optimize(html, file);
       html = html.includes('<script id="qp-reader-accessibility">')
         ? html.replace(/<script id="qp-reader-accessibility">[\s\S]*?<\/script>/, () => readerScript)
         : html.replace('</body>', () => readerScript + '\n</body>');
