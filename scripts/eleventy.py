@@ -125,6 +125,7 @@ def commands(profile, name):
         'book:assets': 'npm run update:vendor --if-present',
         'book:build': 'npm run book:assets && npm run build' + (
             ' && npm run generate:search-index' if profile['family'] == 'markdown' else ''),
+        'book:clean': 'node .bindery/clean.mjs',
         'book:audit': 'node .bindery/check.mjs',
         'book:check': 'npm run book:audit && npm run book:build && npm run book:verify',
         'book:verify': ('npm run verify && ' if profile['family'] != 'markdown' else '') + 'node scripts/verify-site.mjs',
@@ -181,6 +182,7 @@ def guide(book, profile):
         lines.append('2. Install the figure tools listed in `.github/actions/eleventy-setup/action.yml`.')
     lines += [
         '',
+        '- `npm run book:clean` removes ignored build outputs with Git. Preview with `npm run book:clean -- --dry-run`.',
         '- `npm run book:serve` starts the development server on port 4000.',
         '- `npm run book:check` prepares assets, builds HTML and search, and verifies the site.',
         '- `npm run book:release` prepares the final Pages artifact in `_site`.',
@@ -209,6 +211,7 @@ def matrix(rows):
 
 def managed(book, profile):
     files = {}
+    files['.bindery/clean.mjs'] = (CONFIG / 'clean.mjs').read_bytes()
     files['.bindery/check.mjs'] = (CONFIG / 'check.mjs').read_bytes()
     files['.bindery/README.md'] = guide(book, profile)
     files['.github/actions/eleventy-setup/action.yml'] = (CONFIG / 'setup.yml').read_bytes()

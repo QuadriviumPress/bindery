@@ -16,7 +16,9 @@ npm run book:serve
 
 The check verifies the local snapshot, prepares vendor files, builds HTML and search, runs local assertions and checks every search destination. The server uses port 4000. Run the check again after editing content to refresh search. For a quick inspection use `npm run book:audit` for managed inputs or `npm run book:verify` for existing output.
 
-Run `npm run book:release` to prepare `_site` locally. For PDF books install Chromium first with `npx playwright install chromium`. College Physics also requires qpdf. A temporary loopback server serves the first build to the local printer. The release checks that all expected downloads are fresh, copies them to the asset directory, rebuilds the site and verifies the published files. College Physics assembles each chapter in summary order and preserves section pagination. Run from a clean checkout when removing or renaming a chapter to avoid carrying old generated files forward.
+Run `npm run book:release` to prepare `_site` locally. For PDF books install Chromium first with `npx playwright install chromium`. College Physics also requires qpdf. A temporary loopback server serves the first build to the local printer. The release checks that all expected downloads are fresh, copies them to the asset directory, rebuilds the site and verifies the published files. College Physics assembles each chapter in summary order and preserves section pagination. After removing or renaming a chapter, run `npm run book:clean` before rebuilding to avoid publishing stale files.
+
+Preview cleanup with `npm run book:clean -- --dry-run`. The command uses Git to remove only ignored build outputs in the book checkout. These include the built site, generated figures and manifests, PDF output and published PDF copies, copied JavaScript dependencies, search and link caches, and MecMath MetaPost intermediates. It preserves tracked files and `node_modules`. Run `npm run book:release` to regenerate downloads.
 
 ## Review and roll out an update
 

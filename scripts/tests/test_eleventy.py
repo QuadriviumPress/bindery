@@ -69,3 +69,34 @@ class ContractTest(unittest.TestCase):
         result = subprocess.run(checker, cwd=self.book, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('scripts/verify-site.mjs', result.stderr)
+
+    def test_clean_only_ignored_outputs(self):
+        def run(*args):
+            return subprocess.run(args, cwd=self.book, check=True, capture_output=True, text=True).stdout
+
+        run('git', 'init', '-q')
+        (self.book / '.bindery').mkdir()
+        (self.book / '.bindery/clean.mjs').write_bytes((fleet.CONFIG / 'clean.mjs').read_bytes())
+        (self.book / '.gitignore').write_text(
+            '_site/\ngenerated/\npdf-output/\nassets/pdf/\nassets/js/mathjax/\n'
+            'node_modules/\n*.0\n*.log\n*.mpx\n*.mpt\n')
+        outputs = ['_site/index.html', 'generated/figures/a.svg', 'pdf-output/a.pdf',
+                   'assets/pdf/a.pdf', 'assets/js/mathjax/copied.js', 'mecmath-test/a.0',
+                   'mecmath-test/a.log', 'mecmath-test/a.mpx', 'mecmath-test/a.mpt']
+        tracked = ['assets/js/mathjax/reader.js']
+        keep = tracked + ['node_modules/pkg/index.js', 'mecmath-test/a.mp', 'other/a.log',
+                          'assets/pdf/notes.txt', 'search_index.json']
+        for name in outputs + keep:
+            path = self.book / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        run('git', 'add', '-f', *tracked)
+        cmd = ['node', '.bindery/clean.mjs']
+        self.assertIn('_site', run(*cmd, '--dry-run'))
+        self.assertTrue(all((self.book / name).exists() for name in outputs))
+        run(*cmd)
+        for name in outputs:
+            self.assertFalse((self.book / name).exists(), name)
+        for name in keep:
+            self.assertTrue((self.book / name).exists(), name)
+        self.assertEqual(run(*cmd), '')
