@@ -106,7 +106,12 @@ def commands(profile):
         'book:assets': 'npm run update:vendor --if-present',
         'book:build': 'npm run book:assets && npm run build' + (
             ' && npm run generate:search-index' if profile['family'] == 'markdown' else ''),
-        'book:check': 'npm run book:build && npm run verify',
+        'book:check': 'npm run book:build && npm run book:verify',
+        'book:verify': ('npm run verify && ' if profile['family'] != 'markdown' else '') + 'node scripts/verify-site.mjs',
+        **({
+            'update:mathjax': 'node node_modules/@quadriviumpress/eleventy-tools/vendor.js ' + profile['math'],
+            'update:minisearch': 'node node_modules/@quadriviumpress/eleventy-tools/vendor.js minisearch',
+        } if profile.get('vendor') else {}),
         'book:serve': 'npm run book:assets && npm run serve',
         **({'verify': 'node scripts/verify-site.mjs'} if profile['family'] == 'markdown' else {}),
     }
@@ -124,7 +129,7 @@ def packed(name):
 def dependencies(book, pkg, files):
     lock = read(book / 'package-lock.json')
     entries = lock['packages']
-    for name in ['eleventy-reader']:
+    for name in ['eleventy-reader', 'eleventy-tools']:
         meta, data = packed(name)
         path = f'.bindery/{name}.tgz'
         files[path] = data
@@ -142,8 +147,8 @@ def dependencies(book, pkg, files):
 
 def managed(book, profile):
     files = {}
-    if profile['family'] == 'markdown':
-        files['scripts/verify-site.mjs'] = (CONFIG / 'verify-site.mjs').read_bytes()
+    files['scripts/verify-site.mjs'] = (CONFIG / 'verify-site.mjs').read_text().replace(
+        '@BOOK@', book.name).encode()
     return files
 
 

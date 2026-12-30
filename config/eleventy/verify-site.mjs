@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-const index = JSON.parse(readFileSync('_site/search_index.json', 'utf8'));
-if (!index.index?.documentCount || !readFileSync('_site/index.html', 'utf8').includes('<html')) {
-  throw new Error('Missing home page or empty search index');
-}
+import process from 'node:process';
+import { verifySite } from '@quadriviumpress/eleventy-tools';
+verifySite(process.env.VERCEL ? '/' : '/@BOOK@/');

@@ -1,0 +1,9 @@
+{
+  "name": "@quadriviumpress/eleventy-tools",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Shared Eleventy book assets, search indexing and site checks",
+  "exports": "./index.js",
+  "license": "MIT",
+  "files": ["*.js"]
+}
