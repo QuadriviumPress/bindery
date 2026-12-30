@@ -11,8 +11,12 @@ from lib.myst_editor import editorial
 from lib.myst_generate import generate, KINDS
 
 from publication import verify
+from myst_drift import collect
+from lib.myst_report import directory, record, report
+import time
 
 ACTIONS = [
+    "report",
     "live",
     "generate",
     "lint",
@@ -313,6 +317,7 @@ def main():
     p.add_argument("--force", action="store_true")
     p.add_argument("--full", action="store_true")
     p.add_argument("--spell", action="store_true")
+    p.add_argument("--output", type=Path)
     p.add_argument("--title")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--json", action="store_true")
@@ -330,15 +335,41 @@ def main():
         known = targets(base, profiles)
         if a.book and a.book not in known:
             p.error("unknown book")
+        if a.action == "report":
+            audits = {
+                r["book"]: r
+                for r in collect(a.root / base["template"], base, known, a.book)
+            }
         for name in [a.book] if a.book else profiles:
             book = a.root / name
+            started = time.monotonic()
+            revision = "unavailable"
             try:
                 a.files = changed(book, a.base) if a.changed else None
                 if a.files == []:
                     continue
-                rows.append(operate(book, known[name], a))
+                revision = git(book, "rev-parse", "HEAD")
+                if a.action == "report":
+                    audit = audits[name]
+                    rows.append(
+                        {k: audit[k] for k in ["book", "changes", "errors", "review"]}
+                        | dict(revision=revision)
+                    )
+                else:
+                    rows.append(operate(book, known[name], a))
             except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
                 rows.append(dict(book=name, error=str(e)))
+            if (
+                not a.dry_run
+                and a.action in ("check", "build", "live", "doctor", "generate", "lint")
+                and "skipped" not in rows[-1]
+            ):
+                record(a, rows[-1], time.monotonic() - started, revision)
+    if a.action == "report":
+        a.output = a.output or directory(a.root)
+        report(a, rows)
+        if not a.json:
+            print(a.output / "health.html")
     print(
         json.dumps(rows, indent=2)
         if a.json
