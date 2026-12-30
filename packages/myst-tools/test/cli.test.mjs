@@ -99,8 +99,89 @@ test('reader performance pass preserves explicit loading, author sizing and seri
   assert.ok(html.includes('<iframe loading="lazy" src="video">'));
   assert.ok(html.includes('<iframe loading="eager" src="demo">'));
   assert.ok(html.includes('width="9" height="9"'));
-  assert.ok(html.includes('<img width="55" src="/book/_public/icon.svg">'));
+  assert.ok(html.includes('<img loading="lazy" width="55" src="/book/_public/icon.svg">'));
   assert.ok(!html.includes('id="qp-static-reader"'));
+});
+
+test('reader performance pass lazy-loads later figures and drops their preloads', t => {
+  const { cwd } = book(t);
+  const dir = join(cwd, '_build/html');
+  fs.mkdirSync(join(dir, '_public'));
+  fs.copyFileSync(join(cwd, 'images/logo.svg'), join(dir, '_public/logo-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.svg'));
+  fs.copyFileSync(join(cwd, 'images/logo.svg'), join(dir, '_public/fig-one.svg'));
+  fs.copyFileSync(join(cwd, 'images/logo.svg'), join(dir, '_public/fig-two.svg'));
+  const page = join(dir, 'index.html');
+  fs.writeFileSync(page, '<html><head><meta name="generator" content="mystmd">' +
+    '<link rel="preload" as="image" href="/book/_public/logo-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.svg"/>' +
+    '<link rel="preload" as="image" href="/book/_public/fig-one.svg"/>' +
+    '<link rel="preload" as="image" href="/book/_public/fig-two.svg"/>' +
+    '</head><body>' +
+    '<img class="h-9 dark:hidden" src="/book/_public/logo-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.svg">' +
+    '<img src="/book/_public/fig-one.svg" alt="First figure">' +
+    '<img src="/book/_public/fig-two.svg" alt="Later figure" loading="eager">' +
+    '<img src="/book/_public/fig-two.svg" alt="Later figure">' +
+    '</body></html>');
+  for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
+  const html = fs.readFileSync(page, 'utf8');
+  assert.equal(html.match(/id="qp-print-images"/g)?.length, 1);
+  assert.ok(html.includes('<link rel="preload" as="image" href="/book/_public/logo-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.svg"/>'));
+  assert.ok(html.includes('<link rel="preload" as="image" href="/book/_public/fig-one.svg"/>'));
+  assert.ok(!html.includes('href="/book/_public/fig-two.svg"'));
+  assert.match(html, /<img data-qp-size width="9" height="9" class="h-9 dark:hidden" src="\/book\/_public\/logo-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.svg">/);
+  assert.match(html, /<img data-qp-size width="9" height="9" src="\/book\/_public\/fig-one.svg" alt="First figure">/);
+  assert.match(html, /<img data-qp-size width="9" height="9" src="\/book\/_public\/fig-two.svg" alt="Later figure" loading="eager">/);
+  assert.match(html, /<img loading="lazy" data-qp-size width="9" height="9" src="\/book\/_public\/fig-two.svg" alt="Later figure">/);
+});
+
+test('reader performance pass externalizes a large React Router stream', t => {
+  const { cwd } = book(t);
+  const dir = join(cwd, '_build/html/chapter');
+  fs.mkdirSync(dir, { recursive: true });
+  const page = join(dir, 'index.html');
+  const payload = 'x'.repeat(50000);
+  const stream = '<script>window.__reactRouterContext.streamController.enqueue("' + payload + '");</script>';
+  fs.writeFileSync(page, '<html><head><meta name="generator" content="mystmd"></head><body>' +
+    '<div hidden id="S:0">' + stream + '</div>' +
+    '<script>window.__reactRouterContext.streamController.close();</script>' +
+    '</body></html>');
+  for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
+  const html = fs.readFileSync(page, 'utf8');
+  const extracted = fs.readFileSync(join(dir, 'qp-react-stream.js'), 'utf8');
+  assert.equal(html.match(/src="\/chapter\/qp-react-stream\.js\?v=[0-9a-f]{12}"/g)?.length, 1);
+  assert.ok(!html.includes('streamController.enqueue'));
+  assert.ok(html.includes('streamController.close()'));
+  assert.ok(extracted.includes('streamController.enqueue("' + payload + '")'));
+  const home = join(cwd, '_build/html/index.html');
+  fs.writeFileSync(home, '<html><head><meta name="generator" content="mystmd"></head><body>' +
+    '<script>window.__reactRouterContext.streamController.enqueue("short");</script>' +
+    '</body></html>');
+  assert.equal(run(cwd, 'pwa').status, 0);
+  assert.ok(fs.readFileSync(home, 'utf8').includes('enqueue("short")'));
+  assert.ok(!fs.existsSync(join(cwd, '_build/html/qp-react-stream.js')));
+});
+
+test('reader performance pass self-hosts KaTeX and rewrites the theme loader', t => {
+  const { cwd } = book(t);
+  const dir = join(cwd, '_build/html');
+  fs.mkdirSync(join(dir, '_assets'));
+  const bundle = join(dir, '_assets/theme-katex.js');
+  const page = join(dir, 'index.html');
+  const cdn = 'https://cdn.jsdelivr.net/npm/katex@0.15.2/dist/katex.min.css';
+  fs.writeFileSync(bundle, 'var st={rel:`stylesheet`,href:`' + cdn + '`,integrity:`sha384-MlJdn/WNKDGXveldHDdyRP1R4CTHr3FeuDNfhsLPYrq2t0UBkUdK2jyTnXPEK1NQ`,crossOrigin:`anonymous`};');
+  fs.writeFileSync(page, '<html><head><meta name="generator" content="mystmd">' +
+    '<link rel="stylesheet" href="' + cdn + '" integrity="sha384-MlJdn/WNKDGXveldHDdyRP1R4CTHr3FeuDNfhsLPYrq2t0UBkUdK2jyTnXPEK1NQ" crossorigin="anonymous"/>' +
+    '</head><body></body></html>');
+  for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
+  const html = fs.readFileSync(page, 'utf8');
+  const script = fs.readFileSync(bundle, 'utf8');
+  assert.equal(html.match(/href="\/katex\/katex\.min\.css"/g)?.length, 1);
+  assert.ok(html.includes('<link rel="stylesheet" href="/katex/katex.min.css"/>'));
+  assert.ok(html.includes('KaTeX_Main-Regular.woff2'));
+  assert.ok(!html.includes(cdn));
+  assert.ok(script.includes('href:`/katex/katex.min.css`'));
+  assert.ok(!script.includes(cdn));
+  assert.match(fs.readFileSync(join(dir, 'katex/katex.min.css'), 'utf8'), /font-display:swap/);
+  assert.ok(fs.existsSync(join(dir, 'katex/fonts/KaTeX_Main-Regular.woff2')));
 });
 
 test('static reader optimization backs off for notebook outputs and unrecognized themes', t => {

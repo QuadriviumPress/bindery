@@ -1,6 +1,6 @@
 {
   "name": "@quadriviumpress/myst-tools",
-  "version": "2.10.1",
+  "version": "2.11.0",
   "description": "Shared verification, offline setup, publishing checks and photo tools for MyST books",
   "license": "MIT",
   "repository": {
@@ -23,7 +23,8 @@
     "myst.base.yml",
     "capabilities.json",
     "reading-history.json",
-    "pwa"
+    "pwa",
+    "katex"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs"

@@ -1,6 +1,12 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+
+const katexRoot = fileURLToPath(new URL('./katex/', import.meta.url));
+const katexCdn = 'https://cdn.jsdelivr.net/npm/katex@0.15.2/dist/katex.min.css';
+const katexClient = 'href:`' + katexCdn + '`,integrity:`sha384-MlJdn/WNKDGXveldHDdyRP1R4CTHr3FeuDNfhsLPYrq2t0UBkUdK2jyTnXPEK1NQ`,crossOrigin:`anonymous`';
 
 // Keep the existing MyST disclosure, scroll container and keyboard controls.
 // Reserve the same space while its initial empty nav is being hydrated.
@@ -61,8 +67,79 @@ function optimizeTheme(output, config) {
   return false;
 }
 
-export function readerOptimizer(output, config) {
+function localKatexCss() {
+  return fs.readFileSync(path.join(katexRoot, 'katex.min.css'), 'utf8')
+    .replace(/,url\(fonts\/[^)]+\.woff\) format\("woff"\),url\(fonts\/[^)]+\.ttf\) format\("truetype"\)/g, '')
+    .replaceAll('@font-face{', '@font-face{font-display:swap;');
+}
+
+const printImages = '<script id="qp-print-images">addEventListener("beforeprint",()=>{for(const image of document.images)image.loading="eager"})</script>';
+
+function imageSrc(tag) {
+  return tag.match(/\ssrc="([^"]+)"/)?.[1];
+}
+
+function chromeImage(tag, src = imageSrc(tag)) {
+  return /\bclass="[^"]*\bh-9\b/.test(tag) || /\/logo(?:-dark)?-[^/"']+\./i.test(src || '');
+}
+
+// Long chapters inline a multi-megabyte React Router flight payload after the
+// article HTML. Moving that payload to a sibling script lets the document and
+// render-blocking CSS finish sooner; hydration still waits for the same enqueue.
+const streamScript = /<script>window\.__reactRouterContext\.streamController\.enqueue\([\s\S]*?<\/script>/g;
+const streamFile = 'qp-react-stream.js';
+const streamMinBytes = 50000;
+
+function extractReactStream(html, file, output, basePath) {
+  if (!file) return html;
+  const scripts = [...html.matchAll(streamScript)];
+  if (!scripts.length) return html;
+  const bodies = scripts.map(match => match[0].slice('<script>'.length, -'</script>'.length));
+  if (bodies.reduce((sum, body) => sum + body.length, 0) < streamMinBytes) return html;
+  const source = bodies.join('\n') + '\n';
+  const target = path.join(path.dirname(file), streamFile);
+  fs.writeFileSync(target, source);
+  // Resolve from the site root, because a page URL may lack its trailing slash.
+  // The content hash keeps new HTML from hydrating with a cached older stream.
+  const src = basePath + encodeURI(path.relative(output, target).split(path.sep).join('/')) +
+    '?v=' + createHash('sha256').update(source).digest('hex').slice(0, 12);
+  let first = true;
+  return html.replace(streamScript, () => {
+    if (!first) return '';
+    first = false;
+    return `<script src="${src}"></script>`;
+  });
+}
+
+function installKatex(output, basePath) {
+  if (!fs.existsSync(path.join(katexRoot, 'katex.min.css'))) return false;
+  const dest = path.join(output, 'katex');
+  fs.mkdirSync(path.join(dest, 'fonts'), { recursive: true });
+  fs.writeFileSync(path.join(dest, 'katex.min.css'), localKatexCss());
+  for (const name of fs.readdirSync(path.join(katexRoot, 'fonts'))) {
+    fs.copyFileSync(path.join(katexRoot, 'fonts', name), path.join(dest, 'fonts', name));
+  }
+  const assets = path.join(output, '_assets');
+  if (!fs.existsSync(assets)) return true;
+  const local = 'href:`' + basePath + 'katex/katex.min.css`';
+  for (const name of fs.readdirSync(assets)) {
+    if (!name.endsWith('.js')) continue;
+    const file = path.join(assets, name);
+    const source = fs.readFileSync(file, 'utf8');
+    if (!source.includes(katexCdn) && !source.includes(basePath + 'katex/katex.min.css')) continue;
+    const result = source.replaceAll(katexClient, local).replaceAll('href:`' + katexCdn + '`', local);
+    if (result !== source) fs.writeFileSync(file, result);
+  }
+  return true;
+}
+
+export function readerOptimizer(output, config, basePath = '/') {
+  const hostedKatex = installKatex(output, basePath);
   const staticBook = optimizeTheme(output, config);
+  const katexHref = basePath + 'katex/katex.min.css';
+  const katexPreload = hostedKatex
+    ? `<link rel="preload" href="${basePath}katex/fonts/KaTeX_Main-Regular.woff2" as="font" type="font/woff2" crossorigin>`
+    : '';
   const sizes = new Map();
   async function dimensions(src) {
     const match = src.match(/\/_public\/([^/?#]+)$/);
@@ -74,11 +151,17 @@ export function readerOptimizer(output, config) {
     }
     return sizes.get(name);
   }
-  return async html => {
+  return async (html, file) => {
     // Refresh a previous reader pass when rebuilding an existing output tree.
     html = html.includes('<style id="qp-reader-performance">')
       ? html.replace(/<style id="qp-reader-performance">[\s\S]*?<\/style>/, () => style)
       : html.replace('</head>', style + '</head>');
+    html = html.replace(/<link rel="preload" href="[^"]*katex\/fonts\/KaTeX_Main-Regular\.woff2"[^>]*>/g, '');
+    if (hostedKatex) {
+      html = html.replace(/<link rel="stylesheet" href="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/katex@0\.15\.2\/dist\/katex\.min\.css|[^"]*\/katex\/katex\.min\.css)"[^>]*>/g,
+        `<link rel="stylesheet" href="${katexHref}"/>`);
+      if (katexPreload) html = html.replace(/<style id="qp-reader-performance">[\s\S]*?<\/style>/, block => block + katexPreload);
+    }
     const marker = '<meta id="qp-static-reader" name="qp-static-reader" content="true">';
     const deferred = '<link media="print" onload="this.media=\'all\'" ';
     if (!staticBook && html.includes(marker)) {
@@ -88,24 +171,49 @@ export function readerOptimizer(output, config) {
       html = html.replace('</head>', marker + '</head>');
       html = html.replace(/<link rel="stylesheet" href="https:\/\/(?:cdn\.jsdelivr\.net\/npm\/jupyter-matplotlib@[^"]+\/mpl_widget|cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome\/[^"]+\/font-awesome)\.css"\s*\/>/g, tag => tag.replace('<link ', deferred));
     }
+    // The theme preloads every chapter figure even when LCP is text. Keep the
+    // logos and the first content image, and lazy-load later figures so they
+    // do not compete with CSS, fonts and the document on first paint.
+    const markup = /<script\b[^>]*>[\s\S]*?<\/script>|<img\b[^>]*>/gi;
+    let firstContentSrc;
+    for (const {0:tag} of html.matchAll(markup)) {
+      if (tag.startsWith('<script')) continue;
+      const src = imageSrc(tag);
+      if (src && !chromeImage(tag, src)) {
+        firstContentSrc = src;
+        break;
+      }
+    }
+    html = html.replace(/<link rel="preload" as="image" href="([^"]+)"\s*\/?>/g, (tag, href) =>
+      chromeImage('', href) || href === firstContentSrc ? tag : '');
+    html = html.includes('<script id="qp-print-images">')
+      ? html.replace(/<script id="qp-print-images">[\s\S]*?<\/script>/, () => printImages)
+      : html.replace('</body>', printImages + '</body>');
     // Exclude serialized state and scripts containing markup examples.
     const tags = /<script\b[^>]*>[\s\S]*?<\/script>|<iframe\b[^>]*>|<img\b[^>]*>/gi;
-    let result = '', offset = 0;
+    let result = '', offset = 0, keptEager = false;
     for (const {0:tag, index} of html.matchAll(tags)) {
       if (tag.startsWith('<script')) continue;
       let replacement = tag;
       if (tag.startsWith('<iframe')) {
         if (!/\sloading\s*=/i.test(tag)) replacement = tag.replace('<iframe', '<iframe loading="lazy"');
-      } else if (!/\swidth=/.test(tag) && (!/\sheight=/.test(tag) || tag.includes('height="2.25rem"'))) {
-        const src = tag.match(/\ssrc="([^"]+)"/)?.[1];
-        const size = src && await dimensions(src);
-        if (size?.width && size.height) {
-          replacement = tag.replace(' height="2.25rem"', '').replace('<img', `<img data-qp-size width="${size.width}" height="${size.height}"`);
+      } else {
+        if (!/\swidth=/.test(tag) && (!/\sheight=/.test(tag) || tag.includes('height="2.25rem"'))) {
+          const src = imageSrc(tag);
+          const size = src && await dimensions(src);
+          if (size?.width && size.height) {
+            replacement = tag.replace(' height="2.25rem"', '').replace('<img', `<img data-qp-size width="${size.width}" height="${size.height}"`);
+          }
+        }
+        const src = imageSrc(replacement);
+        if (src && !chromeImage(replacement, src) && !keptEager) keptEager = true;
+        else if (src && !chromeImage(replacement, src) && !/\sloading\s*=/i.test(replacement)) {
+          replacement = replacement.replace('<img', '<img loading="lazy"');
         }
       }
       result += html.slice(offset, index) + replacement;
       offset = index + tag.length;
     }
-    return result + html.slice(offset);
+    return extractReactStream(result + html.slice(offset), file, output, basePath);
   };
 }
