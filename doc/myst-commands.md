@@ -59,24 +59,24 @@ Figure suites can also use individual Python scripts under scripts/figures.
 | Repository | Features |
 |---|---|
 | opiniatedMystmdBookTemplate | pwa, keyboard |
-| atomicPhysicsForEveryone | pwa, keyboard |
-| beginningStatistics | pwa, rendered, keyboard |
-| dynamicsTextbook | pwa, keyboard |
-| energyAndHumanAmbitions | pwa, keyboard |
-| generalChemistry | pwa, rendered, keyboard |
-| generalOrganicBiologicalChemistry | pwa, rendered, keyboard |
-| introductoryChemistry | pwa, keyboard |
+| atomicPhysicsForEveryone | pwa, pdf, docx, keyboard |
+| beginningStatistics | pwa, rendered, pdf, docx, keyboard |
+| dynamicsTextbook | pwa, pdf, docx, keyboard |
+| energyAndHumanAmbitions | pwa, pdf, docx, keyboard |
+| generalChemistry | pwa, rendered, pdf, docx, keyboard |
+| generalOrganicBiologicalChemistry | pwa, rendered, pdf, docx, keyboard |
+| introductoryChemistry | pwa, pdf, docx, keyboard |
 | modernClassicalMechanics | pwa, pdf, docx, execution, keyboard |
 | modernPhysics | pwa, animations, h5p, pdf, docx, figures, keyboard |
-| modernPhysicsLab | pwa, figures, keyboard |
-| musicTheory | pwa, audio, keyboard |
+| modernPhysicsLab | pwa, figures, pdf, docx, keyboard |
+| musicTheory | pwa, audio, pdf, docx, keyboard |
 | opticsTextbook | pwa, pdf, docx, keyboard |
 | physicsOfMusic | pwa, audio, notation, animations, h5p, pdf, docx, figures, keyboard |
-| physicsOfWaves | pwa, keyboard |
-| principlesOfMechanics | pwa, keyboard |
-| quantumComputingForTheQuantumCurious | pwa, pdf, keyboard |
+| physicsOfWaves | pwa, pdf, docx, keyboard |
+| principlesOfMechanics | pwa, pdf, docx, keyboard |
+| quantumComputingForTheQuantumCurious | pwa, pdf, docx, keyboard |
 | quantumMechanics | pwa, animations, h5p, pdf, docx, figures, keyboard |
-| thermodynamics | pwa, keyboard |
-| understandingMusicTheory | pwa, notation, keyboard |
-| universityPhysicsIClassicalMechanics | pwa, keyboard |
-| variationalPrinciples | pwa, keyboard |
+| thermodynamics | pwa, pdf, docx, keyboard |
+| understandingMusicTheory | pwa, notation, pdf, docx, keyboard |
+| universityPhysicsIClassicalMechanics | pwa, pdf, docx, keyboard |
+| variationalPrinciples | pwa, pdf, docx, keyboard |
