@@ -67,7 +67,13 @@ class MystCiTests(unittest.TestCase):
             commands = [step.get("run") for step in steps]
             direct = commands.index("node node_modules/@quadriviumpress/myst-tools/verify-myst.mjs")
             self.assertLess(direct, commands.index("${{ inputs.build-command }}"))
-            self.assertGreater(direct, commands.index("${{ inputs.install-command || 'npm ci' }}"))
+            setup = next(i for i, step in enumerate(steps) if step.get("id") == "setup")
+            self.assertLess(setup, direct)
+            self.assertTrue(steps[setup]["uses"].endswith("/book-setup@main"))
+            action = yaml.safe_load((HOME / ".github/actions/book-setup/action.yml").read_text())
+            stages = action["runs"]["steps"]
+            self.assertIn("${{ inputs.install-command || 'npm ci' }}", [s.get("run") for s in stages])
+            self.assertTrue(all("shell" in s for s in stages if "run" in s))
 
     def test_deploy_writes_public_sitemap_addresses(self):
         steps = workflow("deploy.yml")["build"]["steps"]
