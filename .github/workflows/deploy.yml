@@ -72,6 +72,8 @@ concurrency:
 
 jobs:
   myst-drift:
+    outputs:
+      revision: ${{ steps.bindery.outputs.commit }}
     name: MyST drift
     permissions:
       contents: read
@@ -79,7 +81,8 @@ jobs:
     timeout-minutes: 10
     steps:
       # Keep the trusted audit separate from caller install and build commands.
-      - uses: actions/checkout@v7
+      - id: bindery
+        uses: actions/checkout@v7
         with:
           repository: QuadriviumPress/bindery
           ref: main
@@ -95,6 +98,9 @@ jobs:
 
   build:
     needs: myst-drift
+    outputs:
+      manifest: ${{ steps.inventory.outputs.digest }}
+      revision: ${{ needs.myst-drift.outputs.revision }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout-minutes }}
     env:
@@ -169,6 +175,25 @@ jobs:
                   sys.exit("sitemap.xml lists addresses without a page: " + ", ".join(bad[:5] or ["(empty)"]))
               print(f"sitemap.xml: {len(pages)} pages under {site}/")
 
+      - uses: actions/checkout@v7
+        if: hashFiles('myst.yml', 'myst.yaml') != ''
+        with:
+          repository: QuadriviumPress/bindery
+          ref: ${{ needs.myst-drift.outputs.revision }}
+          path: .publication-tools
+          sparse-checkout: scripts/publication.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Inventory the final MyST artifact
+        id: inventory
+        if: hashFiles('myst.yml', 'myst.yaml') != ''
+        env:
+          SITE_DIR: ${{ inputs.output-dir }}
+          BINDERY_SHA: ${{ needs.myst-drift.outputs.revision }}
+        run: |
+          python3 .publication-tools/scripts/publication.py write "$SITE_DIR" "$GITHUB_SHA" "$BINDERY_SHA"
+          echo "digest=$(sha256sum "$SITE_DIR/publication.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
@@ -184,3 +209,18 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v7
+        if: needs.build.outputs.manifest != ''
+        with:
+          repository: QuadriviumPress/bindery
+          ref: ${{ needs.build.outputs.revision }}
+          path: .publication-tools
+          sparse-checkout: scripts/publication.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Verify published revision and representative assets
+        if: needs.build.outputs.manifest != ''
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          DIGEST: ${{ needs.build.outputs.manifest }}
+        run: python3 .publication-tools/scripts/publication.py verify "${SITE_URL/http:/https:}" "$GITHUB_SHA" "$DIGEST"

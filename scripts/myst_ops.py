@@ -10,7 +10,10 @@ from lib.myst_editor import editorial
 
 from lib.myst_generate import generate, KINDS
 
+from publication import verify
+
 ACTIONS = [
+    "live",
     "generate",
     "lint",
     "fix",
@@ -170,6 +173,14 @@ def operate(book, profile, a):
     row = dict(
         book=book.name, capabilities=profile["capabilities"], scripts=sorted(scripts)
     )
+    if a.action == "live":
+        url = f"https://quadriviumpress.github.io/{book.name}/"
+        sha = git(book, "rev-parse", "HEAD")
+        return dict(
+            book=book.name,
+            url=url,
+            **({"expected": sha} if a.dry_run else verify(url, sha, full=a.full)),
+        )
     if a.action == "generate":
         return generate(book, scripts, a, run)
     if a.action in ("lint", "fix"):
@@ -300,6 +311,7 @@ def main():
     p.add_argument("--kind", choices=KINDS, default="site")
     p.add_argument("--check", action="store_true")
     p.add_argument("--force", action="store_true")
+    p.add_argument("--full", action="store_true")
     p.add_argument("--spell", action="store_true")
     p.add_argument("--title")
     p.add_argument("--dry-run", action="store_true")
