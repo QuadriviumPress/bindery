@@ -108,7 +108,7 @@
           "pythonSources": {"const": true},
           "spelling": {"const": true},
           "memory": {"enum": [6, 8]},
-          "printBackend": {"const": "typst"},
+          "printBackend": {"enum": ["typst", "xelatex"]},
           "hiddenPages": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "requiredAssets": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "canary": {"const": true},

@@ -1,10 +1,13 @@
 {
   "atomicPhysicsForEveryone": {
-    "capabilities": []
+    "capabilities": [
+      "keyboard"
+    ]
   },
   "beginningStatistics": {
     "capabilities": [
-      "rendered"
+      "rendered",
+      "keyboard"
     ],
     "hiddenPages": [
       "license",
@@ -16,7 +19,9 @@
     "sourceFormat": "html-index"
   },
   "dynamicsTextbook": {
-    "capabilities": [],
+    "capabilities": [
+      "keyboard"
+    ],
     "hiddenPages": [
       "app-c-solutions-to-problems",
       "provenance"
@@ -25,7 +30,9 @@
     "sourceFormat": "pdf-glyphs"
   },
   "energyAndHumanAmbitions": {
-    "capabilities": [],
+    "capabilities": [
+      "keyboard"
+    ],
     "hiddenPages": [
       "image-attributions",
       "app-c-selected-answers"
@@ -34,7 +41,8 @@
   },
   "generalChemistry": {
     "capabilities": [
-      "rendered"
+      "rendered",
+      "keyboard"
     ],
     "hiddenPages": [
       "license",
@@ -47,7 +55,8 @@
   },
   "generalOrganicBiologicalChemistry": {
     "capabilities": [
-      "rendered"
+      "rendered",
+      "keyboard"
     ],
     "hiddenPages": [
       "license",
@@ -58,7 +67,9 @@
     "sourceFormat": "html-index"
   },
   "introductoryChemistry": {
-    "capabilities": [],
+    "capabilities": [
+      "keyboard"
+    ],
     "themeColor": "#1d6a4f",
     "hiddenPages": [
       "license"
@@ -68,7 +79,8 @@
     "capabilities": [
       "pdf",
       "docx",
-      "execution"
+      "execution",
+      "keyboard"
     ],
     "exports": {
       "name": "modernClassicalMechanics"
@@ -81,7 +93,8 @@
       "h5p",
       "pdf",
       "docx",
-      "figures"
+      "figures",
+      "keyboard"
     ],
     "requiredAssets": [
       "animations/lib/animlib.js",
@@ -109,7 +122,8 @@
   },
   "modernPhysicsLab": {
     "capabilities": [
-      "figures"
+      "figures",
+      "keyboard"
     ],
     "figureExtras": [
       "scipy"
@@ -117,7 +131,8 @@
   },
   "musicTheory": {
     "capabilities": [
-      "audio"
+      "audio",
+      "keyboard"
     ],
     "themeColor": "#7a3553"
   },
@@ -144,7 +159,8 @@
       "h5p",
       "pdf",
       "docx",
-      "figures"
+      "figures",
+      "keyboard"
     ],
     "requiredAssets": [
       "animations/lib/animlib.js",
@@ -174,16 +190,22 @@
     "canary": true
   },
   "physicsOfWaves": {
-    "capabilities": [],
+    "capabilities": [
+      "keyboard"
+    ],
     "sourceFormat": "libretexts"
   },
   "principlesOfMechanics": {
-    "capabilities": []
+    "capabilities": [
+      "keyboard"
+    ]
   },
   "quantumComputingForTheQuantumCurious": {
     "capabilities": [
-      "pdf"
-    ]
+      "pdf",
+      "keyboard"
+    ],
+    "printBackend": "xelatex"
   },
   "quantumMechanics": {
     "capabilities": [
@@ -191,7 +213,8 @@
       "h5p",
       "pdf",
       "docx",
-      "figures"
+      "figures",
+      "keyboard"
     ],
     "requiredAssets": [
       "animations/lib/animlib.js",
@@ -210,23 +233,30 @@
     "smokeChapter": "chapters/ch-01-stern-gerlach.md"
   },
   "thermodynamics": {
-    "capabilities": [],
+    "capabilities": [
+      "keyboard"
+    ],
     "spelling": true,
     "sourceFormat": "pdf-blocks",
     "canary": true
   },
   "understandingMusicTheory": {
     "capabilities": [
-      "notation"
+      "notation",
+      "keyboard"
     ],
     "themeColor": "#7b3f52",
     "canary": true
   },
   "universityPhysicsIClassicalMechanics": {
-    "capabilities": []
+    "capabilities": [
+      "keyboard"
+    ]
   },
   "variationalPrinciples": {
-    "capabilities": [],
+    "capabilities": [
+      "keyboard"
+    ],
     "sourceFormat": "libretexts"
   }
 }

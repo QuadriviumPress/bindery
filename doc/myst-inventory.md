@@ -4,28 +4,28 @@ Local source snapshot. Alt findings are candidates for editorial inspection. Bui
 
 | Book | Pages | Alt | Errors | Review | Migrations | Capabilities |
 |---|---:|---:|---:|---:|---:|---|
-| opiniatedMystmdBookTemplate | 4/4 | 0 | 0 | 0 | 0 | pwa |
-| atomicPhysicsForEveryone | 16/16 | 0 | 0 | 0 | 0 | pwa |
-| beginningStatistics | 21/21 | 0 | 0 | 0 | 0 | pwa, rendered |
-| dynamicsTextbook | 29/29 | 0 | 0 | 0 | 0 | pwa |
-| energyAndHumanAmbitions | 34/34 | 0 | 0 | 0 | 0 | pwa |
-| generalChemistry | 38/38 | 0 | 0 | 0 | 0 | pwa, rendered |
-| generalOrganicBiologicalChemistry | 29/29 | 0 | 0 | 0 | 0 | pwa, rendered |
-| introductoryChemistry | 119/119 | 0 | 0 | 0 | 0 | pwa |
-| modernClassicalMechanics | 39/39 | 0 | 0 | 0 | 0 | docx, execution, pdf, pwa |
-| modernPhysics | 20/20 | 0 | 0 | 0 | 0 | animations, docx, figures, h5p, pdf, pwa |
-| modernPhysicsLab | 22/22 | 0 | 0 | 0 | 0 | figures, pwa |
-| musicTheory | 127/127 | 0 | 0 | 0 | 0 | audio, pwa |
+| opiniatedMystmdBookTemplate | 4/4 | 0 | 0 | 0 | 0 | keyboard, pwa |
+| atomicPhysicsForEveryone | 16/16 | 0 | 0 | 0 | 0 | keyboard, pwa |
+| beginningStatistics | 21/21 | 0 | 0 | 0 | 0 | keyboard, pwa, rendered |
+| dynamicsTextbook | 29/29 | 0 | 0 | 0 | 0 | keyboard, pwa |
+| energyAndHumanAmbitions | 34/34 | 0 | 0 | 0 | 0 | keyboard, pwa |
+| generalChemistry | 38/38 | 0 | 0 | 0 | 0 | keyboard, pwa, rendered |
+| generalOrganicBiologicalChemistry | 29/29 | 0 | 0 | 0 | 0 | keyboard, pwa, rendered |
+| introductoryChemistry | 119/119 | 0 | 0 | 0 | 0 | keyboard, pwa |
+| modernClassicalMechanics | 39/39 | 0 | 0 | 0 | 0 | docx, execution, keyboard, pdf, pwa |
+| modernPhysics | 20/20 | 0 | 0 | 0 | 0 | animations, docx, figures, h5p, keyboard, pdf, pwa |
+| modernPhysicsLab | 22/22 | 0 | 0 | 0 | 0 | figures, keyboard, pwa |
+| musicTheory | 127/127 | 0 | 0 | 0 | 0 | audio, keyboard, pwa |
 | opticsTextbook | 33/33 | 0 | 0 | 0 | 0 | docx, keyboard, pdf, pwa |
-| physicsOfMusic | 22/22 | 0 | 0 | 0 | 0 | animations, audio, docx, figures, h5p, notation, pdf, pwa |
-| physicsOfWaves | 18/18 | 0 | 0 | 0 | 0 | pwa |
-| principlesOfMechanics | 13/13 | 0 | 0 | 0 | 0 | pwa |
-| quantumComputingForTheQuantumCurious | 12/12 | 0 | 0 | 0 | 0 | pdf, pwa |
-| quantumMechanics | 14/14 | 0 | 0 | 0 | 0 | animations, docx, figures, h5p, pdf, pwa |
-| thermodynamics | 26/26 | 0 | 0 | 0 | 0 | pwa |
-| understandingMusicTheory | 49/49 | 0 | 0 | 0 | 0 | notation, pwa |
-| universityPhysicsIClassicalMechanics | 16/16 | 0 | 0 | 0 | 0 | pwa |
-| variationalPrinciples | 26/26 | 0 | 0 | 0 | 0 | pwa |
+| physicsOfMusic | 22/22 | 0 | 0 | 0 | 0 | animations, audio, docx, figures, h5p, keyboard, notation, pdf, pwa |
+| physicsOfWaves | 18/18 | 0 | 0 | 0 | 0 | keyboard, pwa |
+| principlesOfMechanics | 13/13 | 0 | 0 | 0 | 0 | keyboard, pwa |
+| quantumComputingForTheQuantumCurious | 12/12 | 0 | 0 | 0 | 0 | keyboard, pdf, pwa |
+| quantumMechanics | 14/14 | 0 | 0 | 0 | 0 | animations, docx, figures, h5p, keyboard, pdf, pwa |
+| thermodynamics | 26/26 | 0 | 0 | 0 | 0 | keyboard, pwa |
+| understandingMusicTheory | 49/49 | 0 | 0 | 0 | 0 | keyboard, notation, pwa |
+| universityPhysicsIClassicalMechanics | 16/16 | 0 | 0 | 0 | 0 | keyboard, pwa |
+| variationalPrinciples | 26/26 | 0 | 0 | 0 | 0 | keyboard, pwa |
 
 ## Editorial coverage
 
@@ -208,7 +208,9 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 ## quantumComputingForTheQuantumCurious
 
+- Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Stylesheet `css/custom.css`
+- deploy inputs `[{"build-command": "npm run deploy", "install-command": "npm ci && sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-xetex texlive-latex-extra lmodern latexmk poppler-utils", "output-dir": "_build/html"}]`
 - Presentation gap recorded by the book
 > The converted edition keeps the source's numbered questions and immediate
 > answers in the narrative. Converting them wholesale to `{exercise}` and

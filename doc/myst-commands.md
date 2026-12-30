@@ -58,25 +58,25 @@ Figure suites can also use individual Python scripts under scripts/figures.
 
 | Repository | Features |
 |---|---|
-| opiniatedMystmdBookTemplate | pwa |
-| atomicPhysicsForEveryone | pwa |
-| beginningStatistics | pwa, rendered |
-| dynamicsTextbook | pwa |
-| energyAndHumanAmbitions | pwa |
-| generalChemistry | pwa, rendered |
-| generalOrganicBiologicalChemistry | pwa, rendered |
-| introductoryChemistry | pwa |
-| modernClassicalMechanics | pwa, pdf, docx, execution |
-| modernPhysics | pwa, animations, h5p, pdf, docx, figures |
-| modernPhysicsLab | pwa, figures |
-| musicTheory | pwa, audio |
+| opiniatedMystmdBookTemplate | pwa, keyboard |
+| atomicPhysicsForEveryone | pwa, keyboard |
+| beginningStatistics | pwa, rendered, keyboard |
+| dynamicsTextbook | pwa, keyboard |
+| energyAndHumanAmbitions | pwa, keyboard |
+| generalChemistry | pwa, rendered, keyboard |
+| generalOrganicBiologicalChemistry | pwa, rendered, keyboard |
+| introductoryChemistry | pwa, keyboard |
+| modernClassicalMechanics | pwa, pdf, docx, execution, keyboard |
+| modernPhysics | pwa, animations, h5p, pdf, docx, figures, keyboard |
+| modernPhysicsLab | pwa, figures, keyboard |
+| musicTheory | pwa, audio, keyboard |
 | opticsTextbook | pwa, pdf, docx, keyboard |
-| physicsOfMusic | pwa, audio, notation, animations, h5p, pdf, docx, figures |
-| physicsOfWaves | pwa |
-| principlesOfMechanics | pwa |
-| quantumComputingForTheQuantumCurious | pwa, pdf |
-| quantumMechanics | pwa, animations, h5p, pdf, docx, figures |
-| thermodynamics | pwa |
-| understandingMusicTheory | pwa, notation |
-| universityPhysicsIClassicalMechanics | pwa |
-| variationalPrinciples | pwa |
+| physicsOfMusic | pwa, audio, notation, animations, h5p, pdf, docx, figures, keyboard |
+| physicsOfWaves | pwa, keyboard |
+| principlesOfMechanics | pwa, keyboard |
+| quantumComputingForTheQuantumCurious | pwa, pdf, keyboard |
+| quantumMechanics | pwa, animations, h5p, pdf, docx, figures, keyboard |
+| thermodynamics | pwa, keyboard |
+| understandingMusicTheory | pwa, notation, keyboard |
+| universityPhysicsIClassicalMechanics | pwa, keyboard |
+| variationalPrinciples | pwa, keyboard |

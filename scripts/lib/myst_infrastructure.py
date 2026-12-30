@@ -58,6 +58,13 @@ def derive(profile):
         if not {"pdf", "docx"} <= set(caps):
             raise ValueError("Typst requires PDF and Word output")
         deploy.update({"setup-typst": True, "timeout-minutes": 45})
+    if profile.get("printBackend") == "xelatex":
+        if "pdf" not in caps:
+            raise ValueError("XeLaTeX requires PDF output")
+        deploy["install-command"] = (
+            "npm ci && sudo apt-get update && sudo apt-get install -y --no-install-recommends "
+            "texlive-xetex texlive-latex-extra lmodern latexmk poppler-utils"
+        )
     if size := profile.get("memory"):
         deploy["node-options"] = f"--max-old-space-size={size * 1024}"
     if common or deploy:

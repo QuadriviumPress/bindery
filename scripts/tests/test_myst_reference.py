@@ -36,6 +36,12 @@ class ReferenceTest(unittest.TestCase):
                     for path, text in result["blocks"].items():
                         self.assertEqual(text, render_block(path, text, profile))
                     for key in ("build", "check", "deploy"):
-                        self.assertTrue(result["scripts"][key].endswith(" && myst-tools check-site"))
+                        self.assertTrue(result["scripts"][key].endswith(
+                            " && node scripts/keyboard.mjs && myst-tools check-site"))
+                    self.assertIn("scripts/keyboard.mjs", result["files"])
+                    if profile.get("printBackend") == "xelatex":
+                        self.assertIn("texlive-xetex", result["files"][".github/workflows/deploy.yml"])
+                        deploy = result["scripts"]["deploy"]
+                        self.assertLess(deploy.index("npm run build:pdf"), deploy.index("myst build --html"))
                     if name == base["template"]:
-                        self.assertEqual(set(result["files"]), {DEPENDABOT, *WORKFLOWS, WORKER, OFFLINE})
+                        self.assertEqual(set(result["files"]), {DEPENDABOT, *WORKFLOWS, WORKER, OFFLINE, "scripts/keyboard.mjs"})

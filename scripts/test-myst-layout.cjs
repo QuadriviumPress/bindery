@@ -300,6 +300,16 @@ async function readerAccessibility(page, full = false) {
   return results;
 }
 
+async function keyboardNavigation(page, url) {
+  await open(page, url);
+  const next = await page.locator('a.myst-footer-link-next').first().evaluate(a => a.href);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForURL(next);
+  await page.locator('a.myst-footer-link-prev').first().waitFor();
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForURL(u => u.pathname.replace(/\/$/, '') === new URL(url).pathname.replace(/\/$/, ''));
+}
+
 async function navigationAndSearch(page, dir, url) {
   const link = page.locator('a.myst-footer-link:visible, a.myst-toc-item:visible');
   const index = await link.evaluateAll((links, url) => links.findIndex(a =>
@@ -448,6 +458,7 @@ async function check(browser, name) {
     await focusRing(page, server.url, sample.pages[0]);
     await readerHeader(page, server.url, sample.pages[0]);
     await navigationAndSearch(page, dir, server.url);
+    await keyboardNavigation(page, server.url);
     if (opts.accessibility) await readerAccessibility(page);
     await interactions(page, server.url, sample, profiles[name] || {capabilities: []});
     if (name === 'beginningStatistics' && read(path.join(dir, 'index.html')).includes('contain-intrinsic-block-size')) {
@@ -496,4 +507,4 @@ if (require.main === module) (async () => {
   } finally { await browser.close(); }
   if (failures.length) throw Error(failures.join('\n'));
 })().catch(error => { console.error(error); process.exitCode = 1; });
-module.exports = { typography, samples, COMPONENTS };
+module.exports = { typography, samples, COMPONENTS, keyboardNavigation };

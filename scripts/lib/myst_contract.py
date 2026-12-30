@@ -25,6 +25,8 @@ def commands(base, profile):
     if profile.get("workflows", {}).get("deploy", {}).get("setup-typst"):
         result["deploy"] = "npm run verify && bash scripts/deploy-site.sh"
         result["build"] = result["build"].replace(" && myst-tools pwa", " && npm run copy-exports && myst-tools pwa")
+    if profile.get("printBackend") == "xelatex":
+        result["deploy"] = "npm run build:pdf && myst clean --site --html --yes && " + result["deploy"]
     if "keyboard" in profile["capabilities"]:
         for key in ("build", "check", "deploy"):
             result[key] += " && node scripts/keyboard.mjs"

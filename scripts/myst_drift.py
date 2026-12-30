@@ -88,7 +88,7 @@ def contract():
 
 
 def targets(base, profiles):
-    template = {"capabilities": ["pwa"], "siteCheck": True, "hiddenPages": ["sources"]}
+    template = {"capabilities": ["pwa", "keyboard"], "siteCheck": True, "hiddenPages": ["sources"]}
     return {base["template"]: template, **profiles}
 
 
