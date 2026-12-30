@@ -182,7 +182,7 @@ jobs:
           mkdir -p qp-screens
           git rev-parse HEAD > qp-screens/source.txt
           node qp-browser/scripts/tests/test-myst-typography.cjs
-          node qp-browser/scripts/test-myst-layout.cjs --book "$BOOK" --pages \
+          node qp-browser/scripts/test-myst-layout.cjs --book "$BOOK" --pages --accessibility \
             --dir _build/html --output qp-screens "${args[@]}"
 
       - uses: actions/upload-artifact@v7

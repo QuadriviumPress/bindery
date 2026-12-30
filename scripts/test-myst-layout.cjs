@@ -262,6 +262,21 @@ async function readerHeader(page, url, slug) {
   }
 }
 
+// Exercise the hydrated reader, including components replaced by in-app navigation.
+async function readerAccessibility(page, full = false) {
+  await page.locator('.myst-skip-to-article[role=navigation]').first().waitFor({ state: 'attached' });
+  await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+  const rules = ['label-content-name-mismatch', 'region'];
+  const results = await page.evaluate(async ({ full, rules }) => {
+    const options = full ? {} : { runOnly: rules, iframes: false };
+    return (await window.axe.run(document, options)).violations
+      .map(({ id, impact, nodes }) => ({ id, impact, count: nodes.length, example: nodes[0].target }));
+  }, { full, rules });
+  const regressions = results.filter(result => rules.includes(result.id));
+  assert.deepEqual(regressions, [], 'Reader accessibility regression at ' + page.url() + ': ' + JSON.stringify(regressions));
+  return results;
+}
+
 async function navigationAndSearch(page, dir, url) {
   const link = page.locator('a.myst-footer-link:visible, a.myst-toc-item:visible');
   const index = await link.evaluateAll((links, url) => links.findIndex(a =>
@@ -356,9 +371,7 @@ async function check(browser, name) {
       await open(page, server.url + slug);
       await layout(page, name, slug);
       if (opts.accessibility && slug === sample.pages[0]) {
-        await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
-        const results = await page.evaluate(async () => (await window.axe.run()).violations
-          .map(({ id, impact, nodes }) => ({ id, impact, count: nodes.length, example: nodes[0].target })));
+        const results = await readerAccessibility(page, true);
         console.log('Accessibility review', name, slug, JSON.stringify(results));
         if (process.env.QUIRE_AXE_REPORT) fs.writeFileSync(process.env.QUIRE_AXE_REPORT, JSON.stringify(results));
       }
@@ -367,6 +380,7 @@ async function check(browser, name) {
     await focusRing(page, server.url, sample.pages[0]);
     await readerHeader(page, server.url, sample.pages[0]);
     await navigationAndSearch(page, dir, server.url);
+    if (opts.accessibility) await readerAccessibility(page);
     await interactions(page, server.url, sample, profiles[name] || {capabilities: []});
     await offline(page, server, sample.pages[0]);
     console.log('Completed', name);

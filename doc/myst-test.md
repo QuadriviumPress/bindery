@@ -19,6 +19,7 @@ or media changes (extended), or print and export changes (comprehensive).
 Use standard before submitting a prose edit. Install Chromium with
 `npx playwright install chromium` from Bindery. Install the edition's figure and print
 dependencies before requesting those checks. The browser suite checks keyboard focus,
-navigation, search, interactions and offline use. Axe findings from the first sampled
-chapter are advisory and need human review. [Site checks](myst-site-checks.md)
+navigation, search, interactions and offline use. The weekly fleet job and extended checks fail on visible label mismatches or
+content outside landmarks in the sampled chapter and after navigation. Other axe
+findings from the sampled chapter are advisory and need human review. [Site checks](myst-site-checks.md)
 describe the output budgets. Use [live verification](myst-publish.md) after publication.
