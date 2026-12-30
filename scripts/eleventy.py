@@ -1,5 +1,8 @@
 """Inspect Eleventy books in the active Bindery catalog."""
 import argparse
+import base64
+import functools
+import tempfile
 import hashlib
 import json
 from pathlib import Path
@@ -67,7 +70,9 @@ def inspect(book, rules):
         return {'book': book.name, 'errors': ['missing checkout']}
     files = ['eleventy.config.js', 'package.json', 'package-lock.json',
              '.github/workflows/ci.yml', '.github/workflows/deploy.yml',
-             'scripts/build-index.js', 'sw.njk', *READER]
+             'scripts/build-index.js', 'sw.njk']
+    if 'addReader(' not in (book / 'eleventy.config.js').read_text():
+        files.extend(READER)
     hashes = {}
     for name in files:
         path = book / name
@@ -107,6 +112,34 @@ def commands(profile):
     }
 
 
+@functools.cache
+def packed(name):
+    source = HOME / 'packages' / name
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run(['npm', 'pack', '--ignore-scripts', '--silent', '--pack-destination', folder],
+                       cwd=source, check=True, stdout=subprocess.DEVNULL)
+        return read(source / 'package.json'), next(Path(folder).glob('*.tgz')).read_bytes()
+
+
+def dependencies(book, pkg, files):
+    lock = read(book / 'package-lock.json')
+    entries = lock['packages']
+    for name in ['eleventy-reader']:
+        meta, data = packed(name)
+        path = f'.bindery/{name}.tgz'
+        files[path] = data
+        key = meta['name']
+        spec = 'file:' + path
+        pkg['devDependencies'][key] = spec
+        entries['']['devDependencies'][key] = spec
+        integrity = base64.b64encode(hashlib.sha512(data).digest()).decode()
+        entries['node_modules/' + key] = dict(version=meta['version'], resolved=spec,
+                                             integrity='sha512-' + integrity, dev=True,
+                                             license=meta['license'])
+    if lock != read(book / 'package-lock.json'):
+        files['package-lock.json'] = (json.dumps(lock, indent=2, ensure_ascii=False) + '\n').encode()
+
+
 def managed(book, profile):
     files = {}
     if profile['family'] == 'markdown':
@@ -121,7 +154,8 @@ def sync(book, profile, apply=False):
     old = read(manifest) if manifest.exists() else {'files': {}, 'scripts': {}}
     scripts = commands(profile)
     files = managed(book, profile)
-    state = dict(files={k: digest(v) for k, v in files.items()}, scripts=scripts)
+    dependencies(book, pkg, files)
+    state = dict(files={k: digest(v) for k, v in files.items() if k != 'package-lock.json'}, scripts=scripts)
     changes, conflicts = [], []
     for key, value in scripts.items():
         current = pkg['scripts'].get(key)
@@ -130,7 +164,7 @@ def sync(book, profile, apply=False):
             if current is not None and current != old['scripts'].get(key):
                 conflicts.append(key)
             pkg['scripts'][key] = value
-    if changes:
+    if pkg != read(book / 'package.json'):
         files['package.json'] = (json.dumps(pkg, indent=2, ensure_ascii=False) + '\n').encode()
     files[MANIFEST] = (json.dumps(state, indent=2, sort_keys=True) + '\n').encode()
     pending = {}
@@ -142,7 +176,7 @@ def sync(book, profile, apply=False):
             current = target.read_bytes()
             if current == data:
                 continue
-            if name not in (MANIFEST, 'package.json') and digest(current) != old['files'].get(name):
+            if name not in (MANIFEST, 'package.json', 'package-lock.json') and digest(current) != old['files'].get(name):
                 conflicts.append(name)
         pending[name] = data
     if apply and not conflicts:

@@ -34,10 +34,11 @@ class ContractTest(unittest.TestCase):
 
     def test_sync_preview_repeat_and_conflict(self):
         package = self.book / 'package.json'
-        package.write_text('{"scripts":{}}')
+        package.write_text('{"scripts":{},"devDependencies":{}}')
+        (self.book / 'package-lock.json').write_text('{"packages":{"":{"devDependencies":{}}}}')
         profile = {'family': 'markdown'}
         self.assertTrue(fleet.sync(self.book, profile)[0])
-        self.assertEqual(package.read_text(), '{"scripts":{}}')
+        self.assertEqual(fleet.read(package)['scripts'], {})
         fleet.sync(self.book, profile, True)
         self.assertEqual(fleet.sync(self.book, profile), ([], []))
         target = self.book / 'scripts/verify-site.mjs'
