@@ -72,7 +72,8 @@ When a page's React Router flight payload is at least 50 KB, the PWA pass
 stores it as text in `qp-react-stream.txt` beside the page and fetches it, so
 the browser never compiles it as a script. The stream closes only after the
 payload is enqueued. The URL carries a content hash so a new page never loads
-an older payload. An unknown payload format stays inline.
+an older payload. An unknown payload format stays inline. A failed download is
+retried for about 30 seconds. After that the static page stays readable.
 Module preloads get `fetchpriority="low"` so CSS, fonts and the first figure
 download before the theme's JavaScript.
 
