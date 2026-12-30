@@ -1,0 +1,9 @@
+{
+  "eleventy": "4.0.0-alpha.13",
+  "packageManager": "npm@11.20.0",
+  "families": {
+    "cnxml": {"pdf": false, "volumes": true, "math": "mml", "vendor": true},
+    "latex": {"pdf": true, "volumes": false, "math": "tex", "vendor": true},
+    "markdown": {"pdf": true, "volumes": false, "math": "tex", "vendor": false}
+  }
+}

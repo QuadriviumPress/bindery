@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["eleventy", "packageManager", "families"],
+  "properties": {
+    "eleventy": {"type": "string", "minLength": 1},
+    "packageManager": {"type": "string", "pattern": "^npm@[0-9]+[.][0-9]+[.][0-9]+$"},
+    "families": {
+      "type": "object", "required": ["latex", "markdown", "cnxml"],
+      "propertyNames": {"enum": ["latex", "markdown", "cnxml"]},
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "required": ["pdf", "volumes", "math", "vendor"],
+        "properties": {
+          "pdf": {"type": "boolean"}, "volumes": {"type": "boolean"},
+          "vendor": {"type": "boolean"}, "math": {"enum": ["tex", "mml"]}
+        }
+      }
+    }
+  }
+}
