@@ -160,9 +160,10 @@ test('reader performance pass externalizes a large React Router stream', t => {
   for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
   const html = fs.readFileSync(page, 'utf8');
   const extracted = fs.readFileSync(join(dir, 'qp-react-stream.txt'), 'utf8');
-  assert.equal(html.match(/fetch\("\/chapter\/qp-react-stream\.txt\?v=[0-9a-f]{12}"\)/g)?.length, 1);
+  assert.equal(html.match(/fetch\("\/chapter\/qp-react-stream\.txt\?v=[0-9a-f]{12}",/g)?.length, 1);
   assert.ok(!html.includes('streamController.enqueue('));
   assert.ok(html.includes('streamController.close()'));
+  assert.ok(!html.includes('stream.error('), 'A failed payload must leave the static page');
   assert.equal(extracted, 'x'.repeat(50000) + '<\n');
   const home = join(cwd, '_build/html/index.html');
   fs.writeFileSync(home, '<html><head><meta name="generator" content="mystmd"></head><body>' +

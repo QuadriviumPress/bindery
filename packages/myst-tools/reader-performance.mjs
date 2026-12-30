@@ -87,7 +87,10 @@ function chromeImage(tag, src = imageSrc(tag)) {
 // article HTML. Moving it beside the page lets the document and
 // render-blocking CSS finish sooner. It is stored as text and fetched, because
 // compiling it as a script blocks the main thread. The inline close() that
-// follows is held back until the payload has been enqueued.
+// follows is held back until the payload has been enqueued. A deployment can
+// publish the page moments before its payload, so retry for about 30 seconds.
+// Never pass a failure to the stream: React would replace the readable static
+// page with a blank one.
 const streamScript = /<script>window\.__reactRouterContext\.streamController\.enqueue\(([\s\S]*?)\);?\s*<\/script>/g;
 const streamFile = 'qp-react-stream.txt';
 const streamMinBytes = 50000;
@@ -112,8 +115,9 @@ function extractReactStream(html, file, output, basePath) {
     '?v=' + createHash('sha256').update(source).digest('hex').slice(0, 12);
   const loader = '<script id="qp-react-stream">{const context=window.__reactRouterContext,stream=context.streamController;' +
     'context.streamController={enqueue(){},close(){}};' +
-    `fetch(${JSON.stringify(url)}).then(response=>{if(!response.ok)throw Error("Chapter data "+response.status);return response.text()})` +
-    '.then(text=>{stream.enqueue(text);stream.close()}).catch(error=>stream.error(error))}</script>';
+    `const load=tries=>fetch(${JSON.stringify(url)},tries?{cache:"reload"}:{}).then(response=>{if(!response.ok)throw Error("Chapter data "+response.status);return response.text()})` +
+    '.catch(error=>{if(tries>5)throw error;return new Promise(done=>setTimeout(done,500*2**tries)).then(()=>load(tries+1))});' +
+    'load(0).then(text=>{stream.enqueue(text);stream.close()}).catch(error=>console.warn(error))}</script>';
   let first = true;
   return html.replace(streamScript, () => {
     if (!first) return '';

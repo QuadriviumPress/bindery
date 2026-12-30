@@ -382,6 +382,15 @@ async function offline(page, server, slug) {
 async function longChapter(page, url) {
   const slug = require('../config/myst/lighthouse.json').beginningStatistics[0];
   await page.setViewportSize({ width: 412, height: 823 });
+  // A missing payload must leave readable text, and a late one must still hydrate.
+  let missing = true;
+  await page.route('**/qp-react-stream.*', route => missing ? route.fulfill({ status: 404 }) : route.continue());
+  await open(page, url + slug);
+  await page.waitForTimeout(800);
+  assert((await page.locator('article.content').first().innerText()).length > 1000, 'Missing chapter data blanked the page');
+  missing = false;
+  await hydrated(page);
+  await page.unroute('**/qp-react-stream.*');
   // Check both URL forms, because hydration depends on a separate script.
   await open(page, url + slug);
   await hydrated(page);
