@@ -1,12 +1,23 @@
 {
   "atomicPhysicsForEveryone": {
     "capabilities": [
+      "pdf",
+      "docx",
       "keyboard"
-    ]
+    ],
+    "themeColor": "#0961a6",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "atomic-physics-for-everyone"
+    }
   },
   "beginningStatistics": {
     "capabilities": [
       "rendered",
+      "pdf",
+      "docx",
       "keyboard"
     ],
     "hiddenPages": [
@@ -16,10 +27,19 @@
       "figure-audit"
     ],
     "canary": true,
-    "sourceFormat": "html-index"
+    "sourceFormat": "html-index",
+    "themeColor": "#255386",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "beginning-statistics"
+    }
   },
   "dynamicsTextbook": {
     "capabilities": [
+      "pdf",
+      "docx",
       "keyboard"
     ],
     "hiddenPages": [
@@ -27,21 +47,39 @@
       "provenance"
     ],
     "pythonSources": true,
-    "sourceFormat": "pdf-glyphs"
+    "sourceFormat": "pdf-glyphs",
+    "themeColor": "#e95102",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "dynamics-textbook"
+    }
   },
   "energyAndHumanAmbitions": {
     "capabilities": [
+      "pdf",
+      "docx",
       "keyboard"
     ],
     "hiddenPages": [
       "image-attributions",
       "app-c-selected-answers"
     ],
-    "sourceFormat": "pdf-blocks"
+    "sourceFormat": "pdf-blocks",
+    "themeColor": "#8d6e18",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "energy-and-human-ambitions"
+    }
   },
   "generalChemistry": {
     "capabilities": [
       "rendered",
+      "pdf",
+      "docx",
       "keyboard"
     ],
     "hiddenPages": [
@@ -51,11 +89,20 @@
     ],
     "pythonSources": true,
     "sourceFormat": "html-archive",
-    "memory": 6
+    "memory": 6,
+    "themeColor": "#336092",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "general-chemistry"
+    }
   },
   "generalOrganicBiologicalChemistry": {
     "capabilities": [
       "rendered",
+      "pdf",
+      "docx",
       "keyboard"
     ],
     "hiddenPages": [
@@ -64,16 +111,31 @@
       "image-credits",
       "figure-audit"
     ],
-    "sourceFormat": "html-index"
+    "sourceFormat": "html-index",
+    "themeColor": "#336092",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "general-organic-biological-chemistry"
+    }
   },
   "introductoryChemistry": {
     "capabilities": [
+      "pdf",
+      "docx",
       "keyboard"
     ],
     "themeColor": "#1d6a4f",
     "hiddenPages": [
       "license"
-    ]
+    ],
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "introductory-chemistry"
+    }
   },
   "modernClassicalMechanics": {
     "capabilities": [
@@ -85,7 +147,8 @@
     "exports": {
       "name": "modernClassicalMechanics"
     },
-    "canary": true
+    "canary": true,
+    "themeColor": "#866912"
   },
   "modernPhysics": {
     "capabilities": [
@@ -118,23 +181,41 @@
     "figureExtras": [
       "scipy"
     ],
-    "quizGenerator": true
+    "quizGenerator": true,
+    "themeColor": "#136aac"
   },
   "modernPhysicsLab": {
     "capabilities": [
       "figures",
+      "pdf",
+      "docx",
       "keyboard"
     ],
     "figureExtras": [
       "scipy"
-    ]
+    ],
+    "themeColor": "#b13130",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "modern-physics-lab"
+    }
   },
   "musicTheory": {
     "capabilities": [
       "audio",
+      "pdf",
+      "docx",
       "keyboard"
     ],
-    "themeColor": "#7a3553"
+    "themeColor": "#7a3553",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "music-theory"
+    }
   },
   "opticsTextbook": {
     "capabilities": [
@@ -187,25 +268,52 @@
       "brotli"
     ],
     "quizGenerator": true,
-    "canary": true
+    "canary": true,
+    "themeColor": "#1164aa"
   },
   "physicsOfWaves": {
     "capabilities": [
+      "pdf",
+      "docx",
       "keyboard"
     ],
-    "sourceFormat": "libretexts"
+    "sourceFormat": "libretexts",
+    "themeColor": "#8d6f18",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "physics-of-waves"
+    }
   },
   "principlesOfMechanics": {
     "capabilities": [
+      "pdf",
+      "docx",
       "keyboard"
-    ]
+    ],
+    "themeColor": "#0960a5",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "principles-of-mechanics"
+    }
   },
   "quantumComputingForTheQuantumCurious": {
     "capabilities": [
       "pdf",
+      "docx",
       "keyboard"
     ],
-    "printBackend": "xelatex"
+    "printBackend": "xelatex",
+    "themeColor": "#8d5c00",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "quantum-computing-for-the-quantum-curious"
+    }
   },
   "quantumMechanics": {
     "capabilities": [
@@ -230,33 +338,69 @@
     "exports": {
       "name": "quantum-mechanics"
     },
-    "smokeChapter": "chapters/ch-01-stern-gerlach.md"
+    "smokeChapter": "chapters/ch-01-stern-gerlach.md",
+    "themeColor": "#8d5a00"
   },
   "thermodynamics": {
     "capabilities": [
+      "pdf",
+      "docx",
       "keyboard"
     ],
     "spelling": true,
     "sourceFormat": "pdf-blocks",
-    "canary": true
+    "canary": true,
+    "themeColor": "#a46700",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "thermodynamics"
+    }
   },
   "understandingMusicTheory": {
     "capabilities": [
       "notation",
+      "pdf",
+      "docx",
       "keyboard"
     ],
     "themeColor": "#7b3f52",
-    "canary": true
+    "canary": true,
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "understanding-music-theory"
+    }
   },
   "universityPhysicsIClassicalMechanics": {
     "capabilities": [
+      "pdf",
+      "docx",
       "keyboard"
-    ]
+    ],
+    "themeColor": "#866a13",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "university-physics-i-classical-mechanics"
+    }
   },
   "variationalPrinciples": {
     "capabilities": [
+      "pdf",
+      "docx",
       "keyboard"
     ],
-    "sourceFormat": "libretexts"
+    "sourceFormat": "libretexts",
+    "themeColor": "#896c0d",
+    "media": [
+      "export"
+    ],
+    "exports": {
+      "name": "variational-principles"
+    }
   }
 }

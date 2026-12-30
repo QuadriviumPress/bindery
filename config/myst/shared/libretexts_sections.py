@@ -137,6 +137,40 @@ def write_front(sections: list, image_map: dict) -> list:
     return pending
 
 
+def as_glossary(text: str) -> str:
+    """Turn a converted glossary table or definition list into a MyST glossary."""
+    if "{glossary}" in text:
+        return text
+    entries = []
+    for line in text.splitlines():
+        if line.startswith("| ") and not line.startswith("| ---") and "Word" not in line:
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if len(cells) >= 2 and cells[0]:
+                entries.append((cells[0], cells[1]))
+    if not entries:
+        current, body = None, []
+        for line in text.splitlines():
+            match = re.match(r"\*\*(.+?)\*\*", line)
+            if match:
+                if current:
+                    entries.append((current, " ".join(body).strip()))
+                current, body = match.group(1).strip(), []
+            elif current and line.startswith(": "):
+                body.append(line[2:].strip())
+            elif current and line.strip():
+                body.append(line.strip())
+        if current:
+            entries.append((current, " ".join(body).strip()))
+    if not entries:
+        return text
+    lines = [":::{glossary}"]
+    for term, definition in entries:
+        key = re.sub(r"\s+\$.*$", "", term).strip().lower()
+        lines += [key, f": {definition}", ""]
+    lines.append(":::")
+    return "\n".join(lines) + "\n"
+
+
 def write_back(sections: list, image_map: dict) -> list:
     pending: list = []
     Path(ROOT, "back").mkdir(exist_ok=True)
@@ -155,6 +189,8 @@ def write_back(sections: list, image_map: dict) -> list:
         pending.extend(pend)
         body = front_matter(sec["title"], sec["title"], slug) + f"# {sec['title']}\n\n"
         text = re.sub(rf"^##\s+{re.escape(sec['title'])}\s*\n+", "", text)
+        if slug == "glossary":
+            text = as_glossary(text)
         out = Path(ROOT) / "back" / f"{slug}.md"
         out.write_text(body + text, encoding="utf-8")
         print(f"wrote {out.relative_to(ROOT)}")
