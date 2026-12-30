@@ -8,7 +8,10 @@ from lib.myst_contract import commands
 
 from lib.myst_editor import editorial
 
+from lib.myst_generate import generate, KINDS
+
 ACTIONS = [
+    "generate",
     "lint",
     "fix",
     "workspace",
@@ -167,6 +170,8 @@ def operate(book, profile, a):
     row = dict(
         book=book.name, capabilities=profile["capabilities"], scripts=sorted(scripts)
     )
+    if a.action == "generate":
+        return generate(book, scripts, a, run)
     if a.action in ("lint", "fix"):
         return editorial(
             book, a, a.files or git(book, "ls-files", "-z", "--", "*.md").split("\0")
@@ -292,6 +297,9 @@ def main():
         ],
         default="auto",
     )
+    p.add_argument("--kind", choices=KINDS, default="site")
+    p.add_argument("--check", action="store_true")
+    p.add_argument("--force", action="store_true")
     p.add_argument("--spell", action="store_true")
     p.add_argument("--title")
     p.add_argument("--dry-run", action="store_true")
