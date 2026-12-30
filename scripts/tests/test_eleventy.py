@@ -31,3 +31,16 @@ class ContractTest(unittest.TestCase):
         self.rules['families']['latex']['ignore'] = True
         with self.assertRaises(jsonschema.ValidationError):
             jsonschema.validate(self.rules, fleet.read(fleet.CONFIG / 'schema.json'))
+
+    def test_sync_preview_repeat_and_conflict(self):
+        package = self.book / 'package.json'
+        package.write_text('{"scripts":{}}')
+        profile = {'family': 'markdown'}
+        self.assertTrue(fleet.sync(self.book, profile)[0])
+        self.assertEqual(package.read_text(), '{"scripts":{}}')
+        fleet.sync(self.book, profile, True)
+        self.assertEqual(fleet.sync(self.book, profile), ([], []))
+        target = self.book / 'scripts/verify-site.mjs'
+        target.write_text('custom')
+        self.assertTrue(fleet.sync(self.book, profile, True)[1])
+        self.assertEqual(target.read_text(), 'custom')

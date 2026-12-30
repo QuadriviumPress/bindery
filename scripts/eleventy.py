@@ -93,19 +93,89 @@ def inspect(book, rules):
                 submodules=(book / '.gitmodules').exists())
 
 
+MANIFEST = '.bindery/eleventy.json'
+
+
+def commands(profile):
+    return {
+        'book:assets': 'npm run update:vendor --if-present',
+        'book:build': 'npm run book:assets && npm run build' + (
+            ' && npm run generate:search-index' if profile['family'] == 'markdown' else ''),
+        'book:check': 'npm run book:build && npm run verify',
+        'book:serve': 'npm run book:assets && npm run serve',
+        **({'verify': 'node scripts/verify-site.mjs'} if profile['family'] == 'markdown' else {}),
+    }
+
+
+def managed(book, profile):
+    files = {}
+    if profile['family'] == 'markdown':
+        files['scripts/verify-site.mjs'] = (CONFIG / 'verify-site.mjs').read_bytes()
+    return files
+
+
+def sync(book, profile, apply=False):
+    """Compare only owned fields. Refuse changed or unrecognized local files."""
+    pkg = read(book / 'package.json')
+    manifest = book / MANIFEST
+    old = read(manifest) if manifest.exists() else {'files': {}, 'scripts': {}}
+    scripts = commands(profile)
+    files = managed(book, profile)
+    state = dict(files={k: digest(v) for k, v in files.items()}, scripts=scripts)
+    changes, conflicts = [], []
+    for key, value in scripts.items():
+        current = pkg['scripts'].get(key)
+        if current != value:
+            changes.append('package.json scripts.' + key)
+            if current is not None and current != old['scripts'].get(key):
+                conflicts.append(key)
+            pkg['scripts'][key] = value
+    if changes:
+        files['package.json'] = (json.dumps(pkg, indent=2, ensure_ascii=False) + '\n').encode()
+    files[MANIFEST] = (json.dumps(state, indent=2, sort_keys=True) + '\n').encode()
+    pending = {}
+    for name, data in files.items():
+        target = book / name
+        if not target.resolve().is_relative_to(book.resolve()) or target.is_symlink():
+            raise ValueError('unsafe sync target ' + name)
+        if target.exists():
+            current = target.read_bytes()
+            if current == data:
+                continue
+            if name not in (MANIFEST, 'package.json') and digest(current) != old['files'].get(name):
+                conflicts.append(name)
+        pending[name] = data
+    if apply and not conflicts:
+        for name, data in pending.items():
+            target = book / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+    return changes + list(pending), conflicts
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['audit'])
+    parser.add_argument('command', choices=['audit', 'sync'])
     parser.add_argument('--book', choices=catalog(), action='append')
     parser.add_argument('--root', type=Path, default=HOME.parent)
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--ci', action='store_true', help='fail on drift')
+    parser.add_argument('--apply', action='store_true', help='write planned sync changes')
     args = parser.parse_args()
+    if args.apply and args.command != 'sync':
+        parser.error('--apply requires sync')
     rules = contract()
     rows = []
     for name in args.book or catalog():
         try:
             row = inspect(args.root / name, rules)
+            if 'profile' in row and (args.command == 'sync' or (args.root / name / MANIFEST).exists()):
+                changes, conflicts = sync(args.root / name, row['profile'], args.apply)
+                row.update(changes=changes, conflicts=conflicts)
+                if conflicts:
+                    row['errors'].append('local changes: ' + ', '.join(conflicts))
+                if changes and not args.apply:
+                    row['errors'].append('pending: ' + ', '.join(changes))
         except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
             row = dict(book=name, errors=[str(exc)])
         rows.append(row)
@@ -115,7 +185,7 @@ def main():
         for row in rows:
             print(row['book'], ', '.join(row['errors']) or 'OK')
         print(sum(not r['errors'] for r in rows), 'of', len(rows), 'conform')
-    return int(args.ci and any(row['errors'] for row in rows))
+    return int((args.ci or args.apply) and any(row['errors'] for row in rows))
 
 
 if __name__ == '__main__':
