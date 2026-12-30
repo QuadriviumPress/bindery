@@ -210,7 +210,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 
 - Recognized variation in `.github/workflows/deploy.yml matches book profile`
 - Stylesheet `css/custom.css`
-- deploy inputs `[{"build-command": "npm run deploy", "install-command": "npm ci && sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-xetex texlive-latex-extra lmodern latexmk poppler-utils", "output-dir": "_build/html"}]`
+- deploy inputs `[{"build-command": "npm run deploy", "install-command": "npm ci && sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-xetex texlive-latex-extra texlive-plain-generic texlive-fonts-recommended lmodern latexmk poppler-utils", "output-dir": "_build/html"}]`
 - Presentation gap recorded by the book
 > The converted edition keeps the source's numbered questions and immediate
 > answers in the narrative. Converting them wholesale to `{exercise}` and

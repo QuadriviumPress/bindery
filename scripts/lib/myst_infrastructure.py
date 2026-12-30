@@ -63,7 +63,7 @@ def derive(profile):
             raise ValueError("XeLaTeX requires PDF output")
         deploy["install-command"] = (
             "npm ci && sudo apt-get update && sudo apt-get install -y --no-install-recommends "
-            "texlive-xetex texlive-latex-extra lmodern latexmk poppler-utils"
+            "texlive-xetex texlive-latex-extra texlive-plain-generic texlive-fonts-recommended lmodern latexmk poppler-utils"
         )
     if size := profile.get("memory"):
         deploy["node-options"] = f"--max-old-space-size={size * 1024}"

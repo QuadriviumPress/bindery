@@ -40,7 +40,8 @@ class ReferenceTest(unittest.TestCase):
                             " && node scripts/keyboard.mjs && myst-tools check-site"))
                     self.assertIn("scripts/keyboard.mjs", result["files"])
                     if profile.get("printBackend") == "xelatex":
-                        self.assertIn("texlive-xetex", result["files"][".github/workflows/deploy.yml"])
+                        for package in ("texlive-xetex", "texlive-plain-generic", "texlive-fonts-recommended"):
+                            self.assertIn(package, result["files"][".github/workflows/deploy.yml"])
                         deploy = result["scripts"]["deploy"]
                         self.assertLess(deploy.index("npm run build:pdf"), deploy.index("myst build --html"))
                     if name == base["template"]:
