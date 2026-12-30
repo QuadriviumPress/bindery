@@ -84,30 +84,41 @@ function chromeImage(tag, src = imageSrc(tag)) {
 }
 
 // Long chapters inline a multi-megabyte React Router flight payload after the
-// article HTML. Moving that payload to a sibling script lets the document and
-// render-blocking CSS finish sooner; hydration still waits for the same enqueue.
-const streamScript = /<script>window\.__reactRouterContext\.streamController\.enqueue\([\s\S]*?<\/script>/g;
-const streamFile = 'qp-react-stream.js';
+// article HTML. Moving it beside the page lets the document and
+// render-blocking CSS finish sooner. It is stored as text and fetched, because
+// compiling it as a script blocks the main thread. The inline close() that
+// follows is held back until the payload has been enqueued.
+const streamScript = /<script>window\.__reactRouterContext\.streamController\.enqueue\(([\s\S]*?)\);?\s*<\/script>/g;
+const streamFile = 'qp-react-stream.txt';
 const streamMinBytes = 50000;
 
 function extractReactStream(html, file, output, basePath) {
   if (!file) return html;
   const scripts = [...html.matchAll(streamScript)];
-  if (!scripts.length) return html;
-  const bodies = scripts.map(match => match[0].slice('<script>'.length, -'</script>'.length));
-  if (bodies.reduce((sum, body) => sum + body.length, 0) < streamMinBytes) return html;
-  const source = bodies.join('\n') + '\n';
+  if (scripts.reduce((sum, [tag]) => sum + tag.length, 0) < streamMinBytes) return html;
+  let source;
+  try {
+    const chunks = scripts.map(match => JSON.parse(match[1]));
+    if (!chunks.every(chunk => typeof chunk === 'string')) return html;
+    source = chunks.join('');
+  } catch {
+    return html; // Keep the working inline payload if its format changes.
+  }
   const target = path.join(path.dirname(file), streamFile);
   fs.writeFileSync(target, source);
   // Resolve from the site root, because a page URL may lack its trailing slash.
   // The content hash keeps new HTML from hydrating with a cached older stream.
-  const src = basePath + encodeURI(path.relative(output, target).split(path.sep).join('/')) +
+  const url = basePath + encodeURI(path.relative(output, target).split(path.sep).join('/')) +
     '?v=' + createHash('sha256').update(source).digest('hex').slice(0, 12);
+  const loader = '<script id="qp-react-stream">{const context=window.__reactRouterContext,stream=context.streamController;' +
+    'context.streamController={enqueue(){},close(){}};' +
+    `fetch(${JSON.stringify(url)}).then(response=>{if(!response.ok)throw Error("Chapter data "+response.status);return response.text()})` +
+    '.then(text=>{stream.enqueue(text);stream.close()}).catch(error=>stream.error(error))}</script>';
   let first = true;
   return html.replace(streamScript, () => {
     if (!first) return '';
     first = false;
-    return `<script src="${src}"></script>`;
+    return loader;
   });
 }
 
@@ -160,16 +171,19 @@ export function readerOptimizer(output, config, basePath = '/') {
     if (hostedKatex) {
       html = html.replace(/<link rel="stylesheet" href="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/katex@0\.15\.2\/dist\/katex\.min\.css|[^"]*\/katex\/katex\.min\.css)"[^>]*>/g,
         `<link rel="stylesheet" href="${katexHref}"/>`);
-      if (katexPreload) html = html.replace(/<style id="qp-reader-performance">[\s\S]*?<\/style>/, block => block + katexPreload);
+      // Serialized page state escapes its quotes, so this matches rendered math only.
+      if (/<span class="katex[ "-]/.test(html)) html = html.replace(/<style id="qp-reader-performance">[\s\S]*?<\/style>/, block => block + katexPreload);
     }
     const marker = '<meta id="qp-static-reader" name="qp-static-reader" content="true">';
-    const deferred = '<link media="print" onload="this.media=\'all\'" ';
-    if (!staticBook && html.includes(marker)) {
-      html = html.replace(marker, '').replaceAll(deferred, '<link ');
-    }
-    if (staticBook && !html.includes(marker)) {
+    // Only notebook widgets use these CDN styles. React matches the links while
+    // hydrating, so keep them and stop the download with `disabled`. Releases
+    // before 2.12 loaded them late instead, so undo either form first.
+    const unused = '<link disabled="" ';
+    html = html.replace(marker, '').replaceAll(unused, '<link ')
+      .replaceAll('<link media="print" onload="this.media=\'all\'" ', '<link ');
+    if (staticBook) {
       html = html.replace('</head>', marker + '</head>');
-      html = html.replace(/<link rel="stylesheet" href="https:\/\/(?:cdn\.jsdelivr\.net\/npm\/jupyter-matplotlib@[^"]+\/mpl_widget|cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome\/[^"]+\/font-awesome)\.css"\s*\/>/g, tag => tag.replace('<link ', deferred));
+      html = html.replace(/<link rel="stylesheet" href="https:\/\/(?:cdn\.jsdelivr\.net\/npm\/jupyter-matplotlib@[^"]+\/mpl_widget|cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome\/[^"]+\/font-awesome)\.css"\s*\/>/g, tag => tag.replace('<link ', unused));
     }
     // The theme preloads every chapter figure even when LCP is text. Keep the
     // logos and the first content image, and lazy-load later figures so they
@@ -186,6 +200,9 @@ export function readerOptimizer(output, config, basePath = '/') {
     }
     html = html.replace(/<link rel="preload" as="image" href="([^"]+)"\s*\/?>/g, (tag, href) =>
       chromeImage('', href) || href === firstContentSrc ? tag : '');
+    // Pages are readable before hydration. Let CSS, fonts and the first figure
+    // download ahead of the theme's JavaScript.
+    html = html.replace(/<link rel="modulepreload" (?![^>]*\bfetchpriority=)/g, '<link rel="modulepreload" fetchpriority="low" ');
     html = html.includes('<script id="qp-print-images">')
       ? html.replace(/<script id="qp-print-images">[\s\S]*?<\/script>/, () => printImages)
       : html.replace('</body>', printImages + '</body>');

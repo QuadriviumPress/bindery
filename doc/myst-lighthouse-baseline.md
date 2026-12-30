@@ -54,6 +54,9 @@ Three mobile Lighthouse runs per page and reader version, using the same fresh M
 | Modern Physics · Home | After external chapter streams | 100 | 100 | 100 | 100 | 100 | 0 | 1353 | 3 | 758 |
 | Modern Physics · Diffraction | After external chapter streams | 99 | 99 | 98 | 100 | 100 | 0 | 1503 | 77 | 1158 |
 | Beginning Statistics · Descriptive statistics | After external chapter streams | 92 | 92 | 100 | 100 | 91 | 0 | 1654 | 324 | 1102 |
+| Modern Physics · Home | After fetched chapter streams | 100, 100, 100 | 100 | 100 | 100 | 100 | 0 | 1353 | 0 | 758 |
+| Modern Physics · Diffraction | After fetched chapter streams | 99, 99, 99 | 99 | 98 | 100 | 100 | 0 | 1653 | 54 | 1144 |
+| Beginning Statistics · Descriptive statistics | After fetched chapter streams | 92, 93, 93 | 93 | 100 | 100 | 91 | 0 | 1803 | 284 | 1085 |
 
 Long-chapter deferral applies `content-visibility: auto` to late, math-heavy
 exercise lists and display equations in chapters with at least 100 top-level
@@ -74,3 +77,12 @@ External chapter streams move React Router flight payloads of at least 50 KB
 into a sibling `qp-react-stream.js`. Total transfer stays about the same, but
 the HTML document shrinks enough for first paint to land sooner. Home pages
 keep their smaller inline streams.
+
+Fetched chapter streams store that payload as text in `qp-react-stream.txt`
+instead of a script, which avoids compiling it. Three runs of 2.11.0 just before
+the change gave Descriptive statistics a median score of 91 and 338 ms blocking.
+
+Low-priority module preloads do not change Lighthouse's simulated scores. With
+the network actually throttled in Chromium (1.6 Mbps, 150 ms, local HTTP/2, five
+alternating loads), median first paint fell from 1916 to 960 ms on Descriptive
+statistics and from 2112 to 1180 ms on Diffraction. Hydration time was unchanged.

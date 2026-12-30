@@ -133,12 +133,25 @@ test('reader performance pass lazy-loads later figures and drops their preloads'
   assert.match(html, /<img loading="lazy" data-qp-size width="9" height="9" src="\/book\/_public\/fig-two.svg" alt="Later figure">/);
 });
 
+test('reader performance pass lowers module preload priority once', t => {
+  const { cwd } = book(t);
+  const dir = join(cwd, '_build/html');
+  fs.mkdirSync(dir, { recursive: true });
+  const page = join(dir, 'index.html');
+  fs.writeFileSync(page, '<html><head><meta name="generator" content="mystmd">' +
+    '<link rel="modulepreload" href="/a.js"/><link rel="modulepreload" href="/b.js" fetchpriority="high"/></head><body></body></html>');
+  for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
+  const html = fs.readFileSync(page, 'utf8');
+  assert.ok(html.includes('<link rel="modulepreload" fetchpriority="low" href="/a.js"/>'));
+  assert.ok(html.includes('<link rel="modulepreload" href="/b.js" fetchpriority="high"/>'));
+});
+
 test('reader performance pass externalizes a large React Router stream', t => {
   const { cwd } = book(t);
   const dir = join(cwd, '_build/html/chapter');
   fs.mkdirSync(dir, { recursive: true });
   const page = join(dir, 'index.html');
-  const payload = 'x'.repeat(50000);
+  const payload = 'x'.repeat(50000) + '\\u003c\\n';
   const stream = '<script>window.__reactRouterContext.streamController.enqueue("' + payload + '");</script>';
   fs.writeFileSync(page, '<html><head><meta name="generator" content="mystmd"></head><body>' +
     '<div hidden id="S:0">' + stream + '</div>' +
@@ -146,18 +159,18 @@ test('reader performance pass externalizes a large React Router stream', t => {
     '</body></html>');
   for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
   const html = fs.readFileSync(page, 'utf8');
-  const extracted = fs.readFileSync(join(dir, 'qp-react-stream.js'), 'utf8');
-  assert.equal(html.match(/src="\/chapter\/qp-react-stream\.js\?v=[0-9a-f]{12}"/g)?.length, 1);
-  assert.ok(!html.includes('streamController.enqueue'));
+  const extracted = fs.readFileSync(join(dir, 'qp-react-stream.txt'), 'utf8');
+  assert.equal(html.match(/fetch\("\/chapter\/qp-react-stream\.txt\?v=[0-9a-f]{12}"\)/g)?.length, 1);
+  assert.ok(!html.includes('streamController.enqueue('));
   assert.ok(html.includes('streamController.close()'));
-  assert.ok(extracted.includes('streamController.enqueue("' + payload + '")'));
+  assert.equal(extracted, 'x'.repeat(50000) + '<\n');
   const home = join(cwd, '_build/html/index.html');
   fs.writeFileSync(home, '<html><head><meta name="generator" content="mystmd"></head><body>' +
     '<script>window.__reactRouterContext.streamController.enqueue("short");</script>' +
     '</body></html>');
   assert.equal(run(cwd, 'pwa').status, 0);
   assert.ok(fs.readFileSync(home, 'utf8').includes('enqueue("short")'));
-  assert.ok(!fs.existsSync(join(cwd, '_build/html/qp-react-stream.js')));
+  assert.ok(!fs.existsSync(join(cwd, '_build/html/qp-react-stream.txt')));
 });
 
 test('reader performance pass self-hosts KaTeX and rewrites the theme loader', t => {
@@ -170,13 +183,18 @@ test('reader performance pass self-hosts KaTeX and rewrites the theme loader', t
   fs.writeFileSync(bundle, 'var st={rel:`stylesheet`,href:`' + cdn + '`,integrity:`sha384-MlJdn/WNKDGXveldHDdyRP1R4CTHr3FeuDNfhsLPYrq2t0UBkUdK2jyTnXPEK1NQ`,crossOrigin:`anonymous`};');
   fs.writeFileSync(page, '<html><head><meta name="generator" content="mystmd">' +
     '<link rel="stylesheet" href="' + cdn + '" integrity="sha384-MlJdn/WNKDGXveldHDdyRP1R4CTHr3FeuDNfhsLPYrq2t0UBkUdK2jyTnXPEK1NQ" crossorigin="anonymous"/>' +
-    '</head><body></body></html>');
+    '</head><body><span class="katex">x</span></body></html>');
+  const prose = join(dir, 'prose.html');
+  fs.writeFileSync(prose, fs.readFileSync(page, 'utf8').replace(/<span.*<\/span>/, '<p>No math</p>'));
   for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
   const html = fs.readFileSync(page, 'utf8');
   const script = fs.readFileSync(bundle, 'utf8');
   assert.equal(html.match(/href="\/katex\/katex\.min\.css"/g)?.length, 1);
   assert.ok(html.includes('<link rel="stylesheet" href="/katex/katex.min.css"/>'));
-  assert.ok(html.includes('KaTeX_Main-Regular.woff2'));
+  assert.equal(html.match(/KaTeX_Main-Regular\.woff2/g)?.length, 1);
+  const plain = fs.readFileSync(prose, 'utf8');
+  assert.ok(!plain.includes('KaTeX_Main-Regular.woff2'));
+  assert.ok(plain.includes('/katex/katex.min.css'));
   assert.ok(!html.includes(cdn));
   assert.ok(script.includes('href:`/katex/katex.min.css`'));
   assert.ok(!script.includes(cdn));
@@ -204,10 +222,10 @@ test('static reader optimization backs off for notebook outputs and unrecognized
   fs.writeFileSync(bundle, 'function ServerMonitor({state:e,dispatch:t}){let{core:n,load:r,loading:c}=(0,import_dist.useThebeLoader)(),{ready:f,error:p}=(0,import_dist.useThebeServer)();return(0,import_react$10.useEffect)(()=>{n||c||r()},[n,r,c])}');
   const optimized = build();
   assert.match(optimized, /id="qp-static-reader"/);
-  assert.match(optimized, /media="print"/);
+  assert.match(optimized, /<link disabled="" rel="stylesheet" href="[^"]*mpl_widget.css"/);
   assert.equal(build(), optimized);
   fs.writeFileSync(join(dir, 'chapter.json'), '{"type":"codeCell"}');
   const notebook = build();
-  assert.doesNotMatch(notebook, /qp-static-reader|media="print"/);
+  assert.doesNotMatch(notebook, /qp-static-reader|disabled/);
   assert.match(notebook, /mpl_widget.css/);
 });

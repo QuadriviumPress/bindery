@@ -1,6 +1,7 @@
 """One bounded migration lets listed repositories keep a reviewed older state."""
 from datetime import date, timedelta
 import json
+import re
 
 from .myst_package import MEDIA, MEDIA_VERSION, PACKAGE
 
@@ -17,6 +18,12 @@ def allowances(base):
 
 def release(version):
     return tuple(map(int, version.split(".")))
+
+
+def within(step, version):
+    """Accept any exact release from the oldest allowed one up to the target."""
+    return bool(re.fullmatch(r"\d+\.\d+\.\d+", version or "")) and \
+        release(step["from"]) <= release(version) < release(step["to"])
 
 
 def validate(base, names):
@@ -58,7 +65,7 @@ def package_errors(base, book, dev, notes, errors, review, today=None):
     migration = covering(base, book)
     for name, note in notes.items():
         step = (migration or {}).get("packages", {}).get(name)
-        if not step or dev.get(name) != step["from"]:
+        if not step or not within(step, dev.get(name)):
             errors.append(f"{note}. Shared packages must match the baseline release")
         elif overdue(migration, today):
             errors.append(f"{note}. Migration deadline {migration['deadline']} passed ({migration['owner']})")

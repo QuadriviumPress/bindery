@@ -42,6 +42,9 @@ class MigrationTest(unittest.TestCase):
         self.assertEqual(self.outcome(), (False, True))
         self.assertEqual(self.outcome(book="other"), (True, False))
         self.assertEqual(self.outcome(version="2.8.0"), (True, False))
+        self.assertEqual(self.outcome(version="2.9.3"), (False, True))
+        for version in ("2.11.0", "^2.9.0", None):
+            self.assertEqual(self.outcome(version=version), (True, False))
         self.assertEqual(self.outcome(today=LATE), (True, False))
         self.assertTrue(migration.accepts_earlier_styles(self.base, "book", TODAY))
         self.assertFalse(migration.accepts_earlier_styles(self.base, "other", TODAY))

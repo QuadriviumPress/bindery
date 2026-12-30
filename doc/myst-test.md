@@ -60,16 +60,21 @@ includes offscreen figures. The shared theme adapter also updates
 the pinned client renderer so in-app navigation keeps lazy loading. It matches
 the known MyST loader before suppressing automatic Thebe startup on static
 books. Unknown loaders retain the default behavior. Notebook configuration or
-outputs keep the normal runtime and blocking widget styles. Static books still
-load the widget styles asynchronously to preserve icon and widget styling.
+outputs keep the normal runtime and blocking widget styles. Static books never
+render those widgets, so their two CDN stylesheets are marked `disabled`. The
+links stay in the page because React matches them while hydrating.
 KaTeX 0.15.2 CSS and woff2 fonts are copied into the site and the matching
 theme loader is pointed at those local files, with `font-display: swap`.
+Only pages with rendered math preload the main KaTeX font.
 Long chapters also defer late, math-heavy exercise lists and display equations
 with `content-visibility: auto`; print media and browser find reveal them.
 When a page's React Router flight payload is at least 50 KB, the PWA pass
-moves that inline stream into `qp-react-stream.js` beside the page so the
-document and CSS can finish before hydration consumes the same enqueue. The
-script URL carries a content hash so a new page never loads an older payload.
+stores it as text in `qp-react-stream.txt` beside the page and fetches it, so
+the browser never compiles it as a script. The stream closes only after the
+payload is enqueued. The URL carries a content hash so a new page never loads
+an older payload. An unknown payload format stays inline.
+Module preloads get `fetchpriority="low"` so CSS, fonts and the first figure
+download before the theme's JavaScript.
 
 After changing the pinned theme, test a fresh build with `npm run myst:browser`
 and inspect Lighthouse network requests for Thebe. Check that the outline
