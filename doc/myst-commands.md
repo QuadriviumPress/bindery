@@ -58,25 +58,25 @@ Figure suites can also use individual Python scripts under scripts/figures.
 
 | Repository | Features |
 |---|---|
-| opiniatedMystmdBookTemplate | pwa, keyboard |
-| atomicPhysicsForEveryone | pwa, pdf, docx, keyboard |
-| beginningStatistics | pwa, rendered, pdf, docx, keyboard |
-| dynamicsTextbook | pwa, pdf, docx, keyboard |
-| energyAndHumanAmbitions | pwa, pdf, docx, keyboard |
-| generalChemistry | pwa, rendered, pdf, docx, keyboard |
-| generalOrganicBiologicalChemistry | pwa, rendered, pdf, docx, keyboard |
-| introductoryChemistry | pwa, pdf, docx, keyboard |
-| modernClassicalMechanics | pwa, pdf, docx, execution, keyboard |
-| modernPhysics | pwa, animations, h5p, pdf, docx, figures, keyboard |
-| modernPhysicsLab | pwa, figures, pdf, docx, keyboard |
-| musicTheory | pwa, audio, pdf, docx, keyboard |
-| opticsTextbook | pwa, pdf, docx, keyboard |
-| physicsOfMusic | pwa, audio, notation, animations, h5p, pdf, docx, figures, keyboard |
-| physicsOfWaves | pwa, pdf, docx, keyboard |
-| principlesOfMechanics | pwa, pdf, docx, keyboard |
-| quantumComputingForTheQuantumCurious | pwa, pdf, docx, keyboard |
-| quantumMechanics | pwa, animations, h5p, pdf, docx, figures, keyboard |
-| thermodynamics | pwa, pdf, docx, keyboard |
-| understandingMusicTheory | pwa, notation, pdf, docx, keyboard |
-| universityPhysicsIClassicalMechanics | pwa, pdf, docx, keyboard |
-| variationalPrinciples | pwa, pdf, docx, keyboard |
+| opiniatedMystmdBookTemplate | pwa |
+| atomicPhysicsForEveryone | pwa, pdf, docx |
+| beginningStatistics | pwa, rendered, pdf, docx |
+| dynamicsTextbook | pwa, pdf, docx |
+| energyAndHumanAmbitions | pwa, pdf, docx |
+| generalChemistry | pwa, rendered, pdf, docx |
+| generalOrganicBiologicalChemistry | pwa, rendered, pdf, docx |
+| introductoryChemistry | pwa, pdf, docx |
+| modernClassicalMechanics | pwa, pdf, docx, execution |
+| modernPhysics | pwa, animations, h5p, pdf, docx, figures |
+| modernPhysicsLab | pwa, figures, pdf, docx |
+| musicTheory | pwa, audio, pdf, docx |
+| opticsTextbook | pwa, pdf, docx |
+| physicsOfMusic | pwa, audio, notation, animations, h5p, pdf, docx, figures |
+| physicsOfWaves | pwa, pdf, docx |
+| principlesOfMechanics | pwa, pdf, docx |
+| quantumComputingForTheQuantumCurious | pwa, pdf, docx |
+| quantumMechanics | pwa, animations, h5p, pdf, docx, figures |
+| thermodynamics | pwa, pdf, docx |
+| understandingMusicTheory | pwa, notation, pdf, docx |
+| universityPhysicsIClassicalMechanics | pwa, pdf, docx |
+| variationalPrinciples | pwa, pdf, docx |
