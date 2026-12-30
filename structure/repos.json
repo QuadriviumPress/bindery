@@ -174,7 +174,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -466,7 +466,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -496,7 +496,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -526,7 +526,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -646,7 +646,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -676,7 +676,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -706,7 +706,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -736,7 +736,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -766,7 +766,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -796,7 +796,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -826,7 +826,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"
@@ -856,7 +856,7 @@
       ],
       "build": {
         "installCommand": "npm ci",
-        "buildCommand": "npm run build",
+        "buildCommand": "npm run book:check",
         "outputDir": "_site"
       },
       "status": "active"

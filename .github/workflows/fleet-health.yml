@@ -103,16 +103,6 @@ jobs:
       - name: Install
         run: ${{ matrix.book.installCommand }}
 
-      # Corral Eleventy books gitignore MathJax and MiniSearch and copy them
-      # from node_modules before a real deploy.
-      - name: Refresh vendored front-end assets
-        run: |
-          if [ -f package.json ] && node -e "process.exit(require('./package.json').scripts?.['update:vendor'] ? 0 : 1)"; then
-            npm run update:vendor
-          else
-            echo "No update:vendor script."
-          fi
-
       - name: Set MyST Pages path
         if: matrix.book.format == 'myst'
         run: echo "BASE_URL=/${{ matrix.book.name }}" >> "$GITHUB_ENV"
