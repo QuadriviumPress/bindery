@@ -1,0 +1,32 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: Build & Verify (Eleventy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/eleventy-setup
+      - run: npm run lint --if-present
+      - run: npm run test --if-present
+      - run: npm run book:check
+      - name: Verify root hosting
+        if: hashFiles('.gitmodules') != ''
+        env:
+          VERCEL: "1"
+        run: |
+          npm run clean
+          npm run build
+          npm run verify -- --base-url /
+          node scripts/verify-site.mjs

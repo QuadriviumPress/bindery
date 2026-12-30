@@ -101,8 +101,13 @@ def inspect(book, rules):
 MANIFEST = '.bindery/eleventy.json'
 
 
-def commands(profile):
+def commands(profile, name):
+    pdf = 'node node_modules/@quadriviumpress/eleventy-tools/pdf.js ' + name
     return {
+        **({'book:pdf': pdf} if profile.get('pdf') else {}),
+        'book:release': 'npm run book:check' + (
+            ' && npm run book:pdf && npm run book:check && ' + pdf + ' --verify'
+            if profile.get('pdf') else ''),
         'book:assets': 'npm run update:vendor --if-present',
         'book:build': 'npm run book:assets && npm run build' + (
             ' && npm run generate:search-index' if profile['family'] == 'markdown' else ''),
@@ -147,6 +152,10 @@ def dependencies(book, pkg, files):
 
 def managed(book, profile):
     files = {}
+    files['.github/actions/eleventy-setup/action.yml'] = (CONFIG / 'setup.yml').read_bytes()
+    files['.github/workflows/deploy.yml'] = (CONFIG / 'deploy.yml').read_bytes()
+    if profile['family'] != 'markdown':
+        files['.github/workflows/ci.yml'] = (CONFIG / 'ci.yml').read_bytes()
     files['scripts/verify-site.mjs'] = (CONFIG / 'verify-site.mjs').read_text().replace(
         '@BOOK@', book.name).encode()
     return files
@@ -157,7 +166,7 @@ def sync(book, profile, apply=False):
     pkg = read(book / 'package.json')
     manifest = book / MANIFEST
     old = read(manifest) if manifest.exists() else {'files': {}, 'scripts': {}}
-    scripts = commands(profile)
+    scripts = commands(profile, book.name)
     files = managed(book, profile)
     dependencies(book, pkg, files)
     state = dict(files={k: digest(v) for k, v in files.items() if k != 'package-lock.json'}, scripts=scripts)
@@ -210,6 +219,8 @@ def main():
             row = inspect(args.root / name, rules)
             if 'profile' in row and (args.command == 'sync' or (args.root / name / MANIFEST).exists()):
                 changes, conflicts = sync(args.root / name, row['profile'], args.apply)
+                if args.apply and changes and not conflicts:
+                    row = inspect(args.root / name, rules)
                 row.update(changes=changes, conflicts=conflicts)
                 if conflicts:
                     row['errors'].append('local changes: ' + ', '.join(conflicts))
