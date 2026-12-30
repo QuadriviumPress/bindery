@@ -20,7 +20,7 @@ SCRIPT_DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
 if [[ ${1:-} == myst ]]; then
   shift
   case "${1:-}" in
-    doctor|new|edit|preview|build|check|deploy|lint|fix|generate|live|report|help) exec python3 "$SCRIPT_DIR/myst_ops.py" "$@" ;;
+    doctor|workspace|new|edit|preview|build|check|deploy|lint|fix|generate|live|report|help) exec python3 "$SCRIPT_DIR/myst_ops.py" "$@" ;;
   esac
   if [[ ${1:-} == cruft ]]; then
     shift

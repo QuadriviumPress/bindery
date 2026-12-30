@@ -23,3 +23,11 @@ class Operations(unittest.TestCase):
                 ["npm", "run", "check:figures"] in row["steps"],
                 level in ("extended", "comprehensive"),
             )
+
+    def test_editor(self):
+        from lib.myst_editor import review
+
+        text = "## Title\r\n#### The the\r\n  \r\nhard  \n~~~\n  \n~~~\n"
+        clean, issues, _ = review(text, {})
+        self.assertEqual(clean, text.replace("  \r\n", "\r\n"))
+        self.assertEqual(len(issues), 3)

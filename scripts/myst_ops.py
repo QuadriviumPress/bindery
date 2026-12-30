@@ -6,7 +6,20 @@ from myst_drift import HOME, contract, targets, load
 
 from lib.myst_contract import commands
 
-ACTIONS = ["build", "check", "deploy", "doctor", "new", "edit", "preview"]
+from lib.myst_editor import editorial
+
+ACTIONS = [
+    "lint",
+    "fix",
+    "workspace",
+    "build",
+    "check",
+    "deploy",
+    "doctor",
+    "new",
+    "edit",
+    "preview",
+]
 
 
 def git(book, *args):
@@ -154,6 +167,37 @@ def operate(book, profile, a):
     row = dict(
         book=book.name, capabilities=profile["capabilities"], scripts=sorted(scripts)
     )
+    if a.action in ("lint", "fix"):
+        return editorial(
+            book, a, a.files or git(book, "ls-files", "-z", "--", "*.md").split("\0")
+        )
+    if a.action == "workspace":
+        config = book / ".vscode"
+        files = {
+            "settings.json": {
+                "[markdown]": {
+                    "editor.wordWrap": "on",
+                    "files.trimTrailingWhitespace": False,
+                },
+                "cSpell.words": load(HOME / "config/myst/editor.json")["words"],
+            },
+            "extensions.json": {
+                "recommendations": [
+                    "streetsidesoftware.code-spell-checker",
+                    "yzhang.markdown-all-in-one",
+                ]
+            },
+            "book.code-snippets": load(HOME / "config/myst/editor/book.code-snippets"),
+        }
+        if not a.dry_run:
+            if config.is_symlink():
+                raise ValueError("Symlinked editor directory")
+            config.mkdir(exist_ok=True)
+            for name, value in files.items():
+                if not (config / name).exists():
+                    with (config / name).open("x") as f:
+                        json.dump(value, f, indent=2)
+        return dict(book=book.name, workspace=str(config))
     if a.action == "check":
         return checks(book, profile, scripts, a)
     if a.action == "doctor":
@@ -248,6 +292,7 @@ def main():
         ],
         default="auto",
     )
+    p.add_argument("--spell", action="store_true")
     p.add_argument("--title")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--json", action="store_true")

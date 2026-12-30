@@ -1,0 +1,4 @@
+{
+  "MyST figure": {"scope":"markdown","prefix":"mfigure","body":[":::{figure} ${1:path}",":name: fig-${2:label}",":alt: ${3:Description}","","${4:Caption}",":::"]},
+  "MyST equation": {"scope":"markdown","prefix":"meq","body":[":::{math}",":label: eq-${1:label}","","${2:expression}",":::"]}
+}
