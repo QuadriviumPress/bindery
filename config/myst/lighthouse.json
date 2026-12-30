@@ -1,0 +1,66 @@
+{
+  "atomicPhysicsForEveryone": [
+    "ch-09-hyperfine-structure"
+  ],
+  "beginningStatistics": [
+    "ch-02-descriptive-statistics"
+  ],
+  "dynamicsTextbook": [
+    "ch-01-calculus-and-vectors"
+  ],
+  "energyAndHumanAmbitions": [
+    "ch-09-climate-change"
+  ],
+  "generalChemistry": [
+    "ch-15-chemical-equilibrium"
+  ],
+  "generalOrganicBiologicalChemistry": [
+    "ch-15-organic-acids-and-bases-and-so"
+  ],
+  "introductoryChemistry": [
+    "ch-13-s05-some-special-types-of-equilibr"
+  ],
+  "modernClassicalMechanics": [
+    "notes-10"
+  ],
+  "modernPhysics": [
+    "ch-05-diffraction-of-light",
+    ""
+  ],
+  "modernPhysicsLab": [
+    "exp-11-alkali-spectra-quantum-defect"
+  ],
+  "musicTheory": [
+    "ch-074-schemata-summary"
+  ],
+  "opticsTextbook": [
+    "diffraction"
+  ],
+  "physicsOfMusic": [
+    "ch-04-resonance-and-normal-modes"
+  ],
+  "physicsOfWaves": [
+    "ch-11-two-and-three-dimensions"
+  ],
+  "principlesOfMechanics": [
+    "ch-09-central-force-motion"
+  ],
+  "quantumComputingForTheQuantumCurious": [
+    "ch-07-entanglement"
+  ],
+  "quantumMechanics": [
+    "ch-05-composite-entanglement"
+  ],
+  "thermodynamics": [
+    "ch-04-the-ideal-gas"
+  ],
+  "understandingMusicTheory": [
+    "ch-32-interval"
+  ],
+  "universityPhysicsIClassicalMechanics": [
+    "ch-09-rotational-dynamics"
+  ],
+  "variationalPrinciples": [
+    "ch-19-mathematical-methods-for-classical-mechanics"
+  ]
+}

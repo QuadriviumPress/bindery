@@ -241,6 +241,20 @@ async function readerHeader(page, url, slug) {
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 820 });
     await open(page, url + slug);
+    if (await page.locator('#qp-reader-performance').count()) {
+      await page.getByRole('button', { name: /search/i }).first().waitFor();
+      if (await page.locator('#qp-static-reader').count()) {
+        assert.equal(await page.locator('script[src$="/thebe-core.min.js"]').count(), 0, 'Unneeded Thebe startup');
+      }
+      const toggle = page.locator('.myst-outline-collapsible').first();
+      if (width === 320 && await toggle.isVisible()) {
+        const initial = await toggle.getAttribute('aria-expanded');
+        await toggle.press('Enter');
+        assert.notEqual(await toggle.getAttribute('aria-expanded'), initial);
+        await toggle.press('Enter');
+        assert.equal(await toggle.getAttribute('aria-expanded'), initial);
+      }
+    }
     const home = page.locator('.myst-home-link:visible').first();
     assert.equal(await home.evaluate(a => a.href), url);
     await home.press('Enter');
@@ -354,6 +368,37 @@ async function offline(page, server, slug) {
   assert.match(await page.locator('body').innerText(), /offline/i);
 }
 
+// Exercise a real long chapter including its offscreen lists and display math.
+async function longChapter(page, url) {
+  const slug = require('../config/myst/lighthouse.json').beginningStatistics[0];
+  await page.setViewportSize({ width: 412, height: 823 });
+  await open(page, url + slug + '/');
+  await settle(page);
+  const deferred = await page.evaluate(() => {
+    const blocks = [...document.querySelectorAll('article.content > *')];
+    return blocks.filter(el => getComputedStyle(el).contentVisibility === 'auto')
+      .map(el => blocks.indexOf(el) + 1);
+  });
+  assert(deferred.length, 'Expected deferred chapter content');
+  const equation = page.locator('article.content > div.flex.my-5.group .katex-display').last();
+  const list = page.locator('article.content > ol').filter({ has: page.locator('.katex') }).last();
+  for (const target of [list, equation, page.locator('article.content > h2').last()]) {
+    await target.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await settle(page);
+    const box = await target.boundingBox();
+    assert(box && box.width > 0 && box.height > 0 && box.y >= 0 && box.y < 823, 'Offscreen chapter target');
+  }
+  try {
+    await page.emulateMedia({ media: 'print' });
+    assert(await page.evaluate(indices => {
+      const blocks = document.querySelectorAll('article.content > *');
+      return indices.every(i => getComputedStyle(blocks[i - 1]).contentVisibility === 'visible');
+    }, deferred), 'Deferred content in print');
+  } finally {
+    await page.emulateMedia({ media: 'screen' });
+  }
+}
+
 async function check(browser, name) {
   const dir = opts.dir || path.join(root, name, '_build/html');
   const sample = samples(dir, name);
@@ -382,6 +427,9 @@ async function check(browser, name) {
     await navigationAndSearch(page, dir, server.url);
     if (opts.accessibility) await readerAccessibility(page);
     await interactions(page, server.url, sample, profiles[name] || {capabilities: []});
+    if (name === 'beginningStatistics' && read(path.join(dir, 'index.html')).includes('contain-intrinsic-block-size')) {
+      await longChapter(page, server.url);
+    }
     await offline(page, server, sample.pages[0]);
     console.log('Completed', name);
   } catch (error) {

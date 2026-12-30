@@ -1,11 +1,18 @@
 // The book theme replaces article content on client-side navigation.
 (() => {
   const controls = [
+    'button.myst-search-bar',
     '.myst-fm-author-popover', 'a.myst-footer-link',
     'article a[href^="#"][title^="Link to "]',
     '.myst-skip-to-article', '.myst-primary-sidebar-footer'
   ].join(',');
   function repair(element) {
+    if (element.matches('button.myst-search-bar')) {
+      if (!element.hasAttribute('aria-labelledby') && !element.getAttribute('aria-label')?.trim()) {
+        element.setAttribute('aria-label', 'Search this book');
+      }
+      return;
+    }
     if (element.matches('.myst-skip-to-article, .myst-primary-sidebar-footer')) {
       if (!element.hasAttribute('role')) {
         const skip = element.matches('.myst-skip-to-article');
@@ -43,7 +50,7 @@
     new MutationObserver(records => {
       for (const record of records) {
         const target = record.target.nodeType === 3 ? record.target.parentElement : record.target;
-        const control = target?.closest(controls);
+        const control = target?.closest?.(controls);
         if (control) repair(control);
         for (const node of record.addedNodes) if (node.nodeType === 1) scan(node);
       }

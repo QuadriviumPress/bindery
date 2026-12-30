@@ -7,7 +7,7 @@ const types = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript'
   css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webmanifest: 'application/manifest+json',
   png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', wasm: 'application/wasm' };
 
-async function serve(dir, prefix) {
+async function serve(dir, prefix, { gzip = false } = {}) {
   const root = fs.realpathSync(dir);
   let revision = 0;
   const server = http.createServer((req, res) => {
@@ -22,7 +22,11 @@ async function serve(dir, prefix) {
       if (url === prefix + 'service-worker.js' && revision) {
         return res.end(fs.readFileSync(file, 'utf8') + '\n// test revision ' + revision);
       }
-      fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+      const stream = fs.createReadStream(file).on('error', () => res.destroy());
+      if (gzip && /\bgzip\b/.test(req.headers['accept-encoding']) && /\.(html|css|js|json|svg)$/.test(file)) {
+        res.setHeader('Content-Encoding', 'gzip');
+        stream.pipe(require('node:zlib').createGzip()).on('error', () => res.destroy()).pipe(res);
+      } else stream.pipe(res);
     } catch {
       res.writeHead(404).end();
     }

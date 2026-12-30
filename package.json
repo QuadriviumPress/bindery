@@ -13,12 +13,15 @@
     "pages": "bash scripts/generate-pages-index.sh",
     "catalog:check": "bash scripts/check-repos-catalog.sh",
     "repos": "bash scripts/list-repos.sh",
-    "myst:browser": "node scripts/test-myst-layout.cjs"
+    "myst:browser": "node scripts/test-myst-layout.cjs",
+    "myst:lighthouse": "node scripts/myst-lighthouse.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
     "katex": "0.18.2",
+    "lighthouse": "13.9.1",
     "playwright": "1.66.1",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "puppeteer-core": "26.3.0"
   }
 }

@@ -81,3 +81,52 @@ test('accessibility support is installed once on MyST pages and leaves embeds al
   assert.equal(fs.readFileSync(page, 'utf8').match(/id="qp-reader-accessibility"/g)?.length, 1);
   assert.ok(!fs.readFileSync(embed, 'utf8').includes('qp-reader-accessibility'));
 });
+
+test('reader performance pass preserves explicit loading, author sizing and serialized HTML', t => {
+  const { cwd } = book(t);
+  const page = join(cwd, '_build/html/index.html');
+  fs.mkdirSync(join(cwd, '_build/html/_public'));
+  fs.copyFileSync(join(cwd, 'images/logo.svg'), join(cwd, '_build/html/_public/icon.svg'));
+  const script = '<script>const example = \'<iframe src="example"></iframe>\';</script>';
+  fs.writeFileSync(page, '<html><head><meta name="generator" content="mystmd"></head><body>' +
+    '<iframe src="video"></iframe><iframe loading="eager" src="demo"></iframe>' +
+    '<img src="/book/_public/icon.svg"><img width="55" src="/book/_public/icon.svg">' +
+    script + '</body></html>');
+  for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
+  const html = fs.readFileSync(page, 'utf8');
+  assert.equal(html.match(/id="qp-reader-performance"/g)?.length, 1);
+  assert.ok(html.includes(script));
+  assert.ok(html.includes('<iframe loading="lazy" src="video">'));
+  assert.ok(html.includes('<iframe loading="eager" src="demo">'));
+  assert.ok(html.includes('width="9" height="9"'));
+  assert.ok(html.includes('<img width="55" src="/book/_public/icon.svg">'));
+  assert.ok(!html.includes('id="qp-static-reader"'));
+});
+
+test('static reader optimization backs off for notebook outputs and unrecognized themes', t => {
+  const { cwd } = book(t);
+  const dir = join(cwd, '_build/html');
+  fs.mkdirSync(join(dir, '_assets'));
+  const bundle = join(dir, '_assets/dist-fixture.js');
+  const page = join(dir, 'index.html');
+  const html = '<html><head><meta name="generator" content="mystmd">' +
+    '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jupyter-matplotlib@0.11.3/css/mpl_widget.css"/>' +
+    '</head><body></body></html>';
+  fs.writeFileSync(page, html);
+  const build = () => {
+    const result = run(cwd, 'pwa');
+    assert.equal(result.status, 0, result.stderr);
+    return fs.readFileSync(page, 'utf8');
+  };
+  fs.writeFileSync(bundle, 'function ServerMonitor() {}');
+  assert.ok(!build().includes('qp-static-reader'));
+  fs.writeFileSync(bundle, 'function ServerMonitor({state:e,dispatch:t}){let{core:n,load:r,loading:c}=(0,import_dist.useThebeLoader)(),{ready:f,error:p}=(0,import_dist.useThebeServer)();return(0,import_react$10.useEffect)(()=>{n||c||r()},[n,r,c])}');
+  const optimized = build();
+  assert.match(optimized, /id="qp-static-reader"/);
+  assert.match(optimized, /media="print"/);
+  assert.equal(build(), optimized);
+  fs.writeFileSync(join(dir, 'chapter.json'), '{"type":"codeCell"}');
+  const notebook = build();
+  assert.doesNotMatch(notebook, /qp-static-reader|media="print"/);
+  assert.match(notebook, /mpl_widget.css/);
+});
