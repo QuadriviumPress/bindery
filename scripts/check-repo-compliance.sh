@@ -90,7 +90,9 @@ fi
 # CI / deploy wiring to bindery's reusable workflows (migration, not a hard
 # requirement -- a repo can have its own CI and still work).
 if [[ -f "$REPO_PATH/.github/workflows/ci.yml" ]]; then
-  if grep -q 'QuadriviumPress/bindery/.github/workflows/ci.yml' "$REPO_PATH/.github/workflows/ci.yml" 2>/dev/null; then
+  if [[ "$FORMAT" == eleventy ]] && grep -q 'npm run book:check' "$REPO_PATH/.github/workflows/ci.yml"; then
+    pass "ci.yml checks the Eleventy contract"
+  elif grep -q 'QuadriviumPress/bindery/.github/workflows/ci.yml' "$REPO_PATH/.github/workflows/ci.yml" 2>/dev/null; then
     pass "ci.yml calls bindery's reusable CI workflow"
   else
     warn "ci.yml does not call QuadriviumPress/bindery/.github/workflows/ci.yml -- not yet migrated"
@@ -101,7 +103,9 @@ fi
 
 if [[ "$STATUS" == "active" && -n "$DEPLOYED_URL" ]]; then
   if [[ -f "$REPO_PATH/.github/workflows/deploy.yml" ]]; then
-    if grep -q 'QuadriviumPress/bindery/.github/workflows/deploy.yml' "$REPO_PATH/.github/workflows/deploy.yml" 2>/dev/null; then
+    if [[ "$FORMAT" == eleventy ]] && grep -q 'npm run book:release' "$REPO_PATH/.github/workflows/deploy.yml"; then
+      pass "deploy.yml uses the verified Eleventy release"
+    elif grep -q 'QuadriviumPress/bindery/.github/workflows/deploy.yml' "$REPO_PATH/.github/workflows/deploy.yml" 2>/dev/null; then
       pass "deploy.yml calls bindery's reusable deploy workflow"
       if grep -q 'actions:[[:space:]]*read' "$REPO_PATH/.github/workflows/deploy.yml" 2>/dev/null; then
         pass "deploy.yml grants actions:read for bindery reusable deploy"

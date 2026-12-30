@@ -2,7 +2,8 @@
 export function addReader(config, family) {
   if (!['cnxml', 'latex', 'markdown'].includes(family)) throw new Error('Unknown reader family');
   const root = 'node_modules/@quadriviumpress/eleventy-reader';
-  const files = { [`${root}/${family}.js`]: 'assets/js/book-viewer.js' };
+  const viewer = family === 'cnxml' ? 'cnxml' : 'viewer';
+  const files = { [`${root}/${viewer}.js`]: 'assets/js/book-viewer.js' };
   for (const name of ['search', 'search-ui', 'icons']) {
     files[`${root}/${name}.js`] = `assets/js/${name}.js`;
   }

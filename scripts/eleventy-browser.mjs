@@ -10,20 +10,29 @@ try {
     const root = resolve(book, '_site');
     const prefix = '/' + book.split('/').at(-1) + '/';
     const page = await browser.newPage({ serviceWorkers: 'block' });
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(15000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     try {
       await page.route('**/*', async route => {
         const url = new URL(route.request().url());
-        if (url.origin !== 'https://reader.test' || !url.pathname.startsWith(prefix)) { if (route.request().resourceType() === 'script') console.error(url.href); return route.abort(); }
-        const file = resolve(root, decodeURIComponent(url.pathname.slice(prefix.length)) +
-          (url.pathname.endsWith('/') ? 'index.html' : ''));
-        if (!file.startsWith(root + sep) || !existsSync(file)) return route.fulfill({ status: 404 });
+        if (url.origin !== 'https://reader.test' || !url.pathname.startsWith(prefix)) {
+          if (route.request().resourceType() === 'script') errors.push(url.href);
+          return route.abort();
+        }
+        const file = resolve(
+          root,
+          decodeURIComponent(url.pathname.slice(prefix.length)) +
+            (url.pathname.endsWith('/') ? 'index.html' : '')
+        );
+        if (!file.startsWith(root + sep) || !existsSync(file))
+          return route.fulfill({ status: 404 });
         if (file.endsWith('book-viewer.js')) await new Promise(done => setTimeout(done, 150));
         await route.fulfill({ path: file });
       });
-      const records = Object.values(JSON.parse(readFileSync(root + '/search_index.json')).index.storedFields);
+      const records = Object.values(
+        JSON.parse(readFileSync(root + '/search_index.json')).index.storedFields
+      );
       const record = records.find(r => r.url.split('/').length >= 4 && /[a-z]{5}/i.test(r.title));
       const query = record.title.match(/[a-z]{5,}/i)[0];
       await page.goto('https://reader.test' + record.url.replace(/index\.html$/, ''));
@@ -40,14 +49,37 @@ try {
       assert(await page.evaluate(async url => (await fetch(url)).ok, href), href);
       await page.keyboard.press('Escape');
       const toggle = page.locator('.dark-mode-toggle').first();
+      const dark = () =>
+        page.evaluate(() => !!document.querySelector('html.dark-mode, body.dark-mode'));
+      const initial = await dark();
       await toggle.evaluate(el => el.click());
-      const dark = () => page.evaluate(() => !!document.querySelector('html.dark-mode, body.dark-mode'));
       const state = await dark();
+      assert.notEqual(state, initial);
       await page.reload();
       await toggle.waitFor({ state: 'attached' });
       assert.equal(await dark(), state);
       await page.setViewportSize({ width: 375, height: 740 });
-      await page.locator('.navigation-next, .navigation-prev').first().waitFor({ state: 'attached' });
+      const nav = page.locator('.navigation-next, .navigation-prev').first();
+      const start = page.url();
+      await nav.evaluate(el => el.click());
+      await page.waitForURL(url => url.href !== start);
+      assert(new URL(page.url()).pathname.startsWith(prefix));
+      // A Markdown release creates download links in the viewer at runtime.
+      if (
+        existsSync(root + '/summary.json') &&
+        existsSync(root + '/assets/pdf/chapter-01-complete.pdf')
+      ) {
+        const chapter = JSON.parse(readFileSync(root + '/summary.json'))[0];
+        for (const [source, pdf] of [
+          [chapter.chapterFile, 'chapter-01-complete.pdf'],
+          [chapter.sections[0].sectionFile, 'chapter-01-section-01.pdf'],
+        ]) {
+          await page.goto('https://reader.test' + prefix + source.replace(/\.md$/, '.html'));
+          const url = await page.locator('.pdf-download-btn').getAttribute('href');
+          assert.equal(url, prefix + 'assets/pdf/' + pdf);
+          assert(await page.evaluate(async path => (await fetch(path)).ok, url));
+        }
+      }
       assert.deepEqual(errors, []);
       console.log(book, 'OK', query, href);
     } catch (error) {

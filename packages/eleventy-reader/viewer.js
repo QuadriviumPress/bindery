@@ -132,7 +132,8 @@ function parser() {
 
     // Volumes and chapters are collapsible; only the chain containing the
     // current page starts expanded (see expandTocChain).
-    summary.querySelectorAll('li.volume, li.chapter').forEach(li => {
+    const groups = BookConfig.flatToc ? [] : summary.querySelectorAll('li.volume, li.chapter');
+    groups.forEach(li => {
       const sublist = li.querySelector(':scope > ul, :scope > ol');
       if (!sublist) return;
       li.classList.add('collapsible');
@@ -235,6 +236,7 @@ function parser() {
       bookBody.appendChild(nextPage);
     }
 
+    if (BookConfig.chapterPdfs) renderPdfDownload();
     renderDarkModeToggle();
   };
 
@@ -275,6 +277,89 @@ function parser() {
     });
 
     bookBody.appendChild(toggleBtn);
+  };
+
+  const renderPdfDownload = async () => {
+    // Remove existing PDF download button
+    const existingPdfBtn = bookBody.querySelector('.pdf-download-btn');
+    if (existingPdfBtn) {
+      existingPdfBtn.remove();
+    }
+
+    const currentPath = new URL(window.location.href).pathname;
+    let pdfUrl = null;
+    let pdfTitle = '';
+
+    // Check if it's the preface or summary/intro page - link to complete book
+    if (
+      currentPath.includes('/preface.html') ||
+      currentPath.includes('/SUMMARY.html') ||
+      currentPath.includes('/index.html') ||
+      currentPath === BookConfig.baseHref ||
+      currentPath === `${BookConfig.baseHref}/`
+    ) {
+      if (!BookConfig.completePdf) return;
+      pdfUrl = `${BookConfig.baseHref}/assets/pdf/complete-book.pdf`;
+      pdfTitle = 'Download Complete Book PDF';
+    } else {
+      // Try to extract chapter number from the path
+      const chapterMatch = currentPath.match(/\/ch(\d+)/);
+      if (chapterMatch) {
+        const chapterNum = chapterMatch[1].padStart(2, '0');
+
+        // Load summary.json to determine if this is a chapter intro or section
+        try {
+          const response = await fetch(`${BookConfig.baseHref}/summary.json`);
+          const chapters = await response.json();
+
+          // Find the matching chapter
+          const chapter = chapters.find(c => c.chapterNumber === parseInt(chapterMatch[1]));
+          if (chapter) {
+            // Extract filename from path (remove .html, add .md)
+            const pathParts = currentPath.split('/');
+            const filename = pathParts[pathParts.length - 1].replace('.html', '.md');
+            const fullPath = `contents/${filename}`;
+
+            // Check if this is the chapter intro file
+            if (chapter.chapterFile === fullPath) {
+              // This is a chapter intro - link to complete chapter PDF
+              pdfUrl = `${BookConfig.baseHref}/assets/pdf/chapter-${chapterNum}-complete.pdf`;
+              pdfTitle = `Download Chapter ${parseInt(chapterMatch[1])} PDF`;
+            } else {
+              // Check if it's a section
+              const section = chapter.sections.find(s => s.sectionFile === fullPath);
+              if (section) {
+                const sectionNum = String(section.sectionNumber).padStart(2, '0');
+                pdfUrl = `${
+                  BookConfig.baseHref
+                }/assets/pdf/chapter-${chapterNum}-section-${sectionNum}.pdf`;
+                pdfTitle = `Download Section ${section.sectionNumber}: ${section.sectionTitle}`;
+              } else {
+                // Fallback to complete chapter PDF
+                pdfUrl = `${BookConfig.baseHref}/assets/pdf/chapter-${chapterNum}-complete.pdf`;
+                pdfTitle = `Download Chapter ${parseInt(chapterMatch[1])} PDF`;
+              }
+            }
+          }
+        } catch (_e) {
+          // Fallback to complete chapter PDF if summary.json fails to load
+          pdfUrl = `${BookConfig.baseHref}/assets/pdf/chapter-${chapterNum}-complete.pdf`;
+          pdfTitle = `Download Chapter ${parseInt(chapterMatch[1])} PDF`;
+        }
+      }
+    }
+
+    // Only add button if we have a PDF URL
+    if (pdfUrl && currentPath === window.location.pathname) {
+      const pdfBtn = document.createElement('a');
+      pdfBtn.className = 'pdf-download-btn';
+      pdfBtn.href = pdfUrl;
+      pdfBtn.title = pdfTitle;
+      pdfBtn.setAttribute('aria-label', pdfTitle);
+      pdfBtn.setAttribute('download', '');
+      pdfBtn.innerHTML = getIcon('filePdf', '1.2em');
+      bookBody.appendChild(pdfBtn);
+    }
   };
 
   /**

@@ -1,3 +1,5 @@
+import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,14 +36,36 @@ class ContractTest(unittest.TestCase):
 
     def test_sync_preview_repeat_and_conflict(self):
         package = self.book / 'package.json'
-        package.write_text('{"scripts":{},"devDependencies":{}}')
-        (self.book / 'package-lock.json').write_text('{"packages":{"":{"devDependencies":{}}}}')
+        version = self.rules['eleventy']
+        dependencies = {'@11ty/eleventy': version}
+        package.write_text(json.dumps({
+            'scripts': {'build': 'eleventy'}, 'devDependencies': dependencies,
+            'packageManager': self.rules['packageManager'],
+        }))
+        lock = self.book / 'package-lock.json'
+        lock.write_text(json.dumps({'packages': {
+            '': {'devDependencies': dependencies},
+            'node_modules/@11ty/eleventy': {'version': version},
+        }}))
         profile = {'family': 'markdown'}
         self.assertTrue(fleet.sync(self.book, profile)[0])
-        self.assertEqual(fleet.read(package)['scripts'], {})
+        self.assertNotIn('book:check', fleet.read(package)['scripts'])
         fleet.sync(self.book, profile, True)
         self.assertEqual(fleet.sync(self.book, profile), ([], []))
+        checker = ['node', '.bindery/check.mjs']
+        subprocess.run(checker, cwd=self.book, check=True)
+        original = lock.read_bytes()
+        changed = fleet.read(lock)
+        changed['packages']['node_modules/@quadriviumpress/eleventy-reader']['integrity'] = 'bad'
+        lock.write_text(json.dumps(changed))
+        result = subprocess.run(checker, cwd=self.book, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('@quadriviumpress/eleventy-reader', result.stderr)
+        lock.write_bytes(original)
         target = self.book / 'scripts/verify-site.mjs'
         target.write_text('custom')
         self.assertTrue(fleet.sync(self.book, profile, True)[1])
         self.assertEqual(target.read_text(), 'custom')
+        result = subprocess.run(checker, cwd=self.book, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('scripts/verify-site.mjs', result.stderr)

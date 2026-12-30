@@ -2,11 +2,11 @@
 import argparse
 import base64
 import functools
-import tempfile
 import hashlib
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 
 HOME = Path(__file__).resolve().parents[1]
 CONFIG = HOME / 'config/eleventy'
@@ -51,7 +51,7 @@ def resolve(book, scripts, rules):
             raise ValueError(f'{family} capability mismatch: {capability}')
     if 'VERCEL' not in (book / 'eleventy.config.js').read_text():
         raise ValueError('missing root hosting support')
-    steps = ['npm ci']
+    steps = ['npm ci', 'npm run book:audit']
     if profile['vendor']:
         steps.append('npm run update:vendor')
     steps.append('npm run build')
@@ -61,6 +61,7 @@ def resolve(book, scripts, rules):
         if 'verify' not in scripts or 'build-index.js' not in scripts.get('postbuild', ''):
             raise ValueError('missing verification or search preparation')
         steps.append('npm run verify')
+    steps.append('node scripts/verify-site.mjs')
     return dict(family=family, **profile, figures=figures, root=True, build=steps)
 
 
@@ -70,9 +71,10 @@ def inspect(book, rules):
         return {'book': book.name, 'errors': ['missing checkout']}
     files = ['eleventy.config.js', 'package.json', 'package-lock.json',
              '.github/workflows/ci.yml', '.github/workflows/deploy.yml',
-             'scripts/build-index.js', 'sw.njk']
-    if 'addReader(' not in (book / 'eleventy.config.js').read_text():
-        files.extend(READER)
+             'scripts/build-index.js', 'sw.njk', '.eleventyignore']
+    for path in READER:
+        if (book / path).exists():
+            errors.append('reader shadowed by ' + path)
     hashes = {}
     for name in files:
         path = book / name
@@ -88,6 +90,18 @@ def inspect(book, rules):
     if version != rules['eleventy'] or pkg['packageManager'] != rules['packageManager']:
         errors.append('toolchain drift in package.json')
     profile = resolve(book, pkg['scripts'], rules)
+    family = profile['family']
+    for name, marker in [
+        ('eleventy.config.js', f"addReader(eleventyConfig, '{family}')"),
+        ('scripts/build-index.js', 'writeIndex(MiniSearch,'),
+        ('.eleventyignore', '.bindery'),
+        ('.github/workflows/ci.yml', 'npm run book:check'),
+        ('sw.njk', 'name.startsWith(SCOPE)' if family == 'markdown' else 'key.startsWith(SCOPE)'),
+    ]:
+        if (book / name).exists() and marker not in (book / name).read_text():
+            errors.append(f'{name} missing {marker}')
+    if pkg['scripts']['build'] != 'eleventy':
+        errors.append('unexpected build command')
     tracked = subprocess.check_output(
         ['git', 'ls-files', '--', '_site', 'node_modules', 'generated', 'pdf-output'],
         cwd=book, text=True).splitlines()
@@ -111,7 +125,8 @@ def commands(profile, name):
         'book:assets': 'npm run update:vendor --if-present',
         'book:build': 'npm run book:assets && npm run build' + (
             ' && npm run generate:search-index' if profile['family'] == 'markdown' else ''),
-        'book:check': 'npm run book:build && npm run book:verify',
+        'book:audit': 'node .bindery/check.mjs',
+        'book:check': 'npm run book:audit && npm run book:build && npm run book:verify',
         'book:verify': ('npm run verify && ' if profile['family'] != 'markdown' else '') + 'node scripts/verify-site.mjs',
         **({
             'update:mathjax': 'node node_modules/@quadriviumpress/eleventy-tools/vendor.js ' + profile['math'],
@@ -159,8 +174,8 @@ def guide(book, profile):
         '',
         'Use Node 26 and npm 11. Run these commands from the book root.',
         '',
-        '1. ' + ('Run `git submodule update --init --recursive` for CNXML sources, then '
-                 if profile['family'] == 'cnxml' else '') + 'Install dependencies with `npm ci`.',
+        ('1. Run `git submodule update --init --recursive` for CNXML sources, then install dependencies with `npm ci`.'
+         if profile['family'] == 'cnxml' else '1. Install dependencies with `npm ci`.'),
     ]
     if profile.get('figures'):
         lines.append('2. Install the figure tools listed in `.github/actions/eleventy-setup/action.yml`.')
@@ -170,12 +185,14 @@ def guide(book, profile):
         '- `npm run book:check` prepares assets, builds HTML and search, and verifies the site.',
         '- `npm run book:release` prepares the final Pages artifact in `_site`.',
     ]
+    if profile['family'] == 'markdown':
+        lines += ['', 'Install qpdf to assemble chapters from the introduction and section PDFs.']
     if profile.get('pdf'):
         lines += ['', 'Run `npx playwright install chromium` before a release. The release',
                   'generates PDFs from the first build and checks them after the final build.']
     lines += ['', 'Keep the package archives and lockfile together. They allow installation',
               'without a Bindery checkout. Review changes to local renderers separately.']
-    return ('\n'.join(lines) + '\n').replace('then Install', 'then install').encode()
+    return ('\n'.join(lines) + '\n').encode()
 
 
 def matrix(rows):
@@ -192,6 +209,7 @@ def matrix(rows):
 
 def managed(book, profile):
     files = {}
+    files['.bindery/check.mjs'] = (CONFIG / 'check.mjs').read_bytes()
     files['.bindery/README.md'] = guide(book, profile)
     files['.github/actions/eleventy-setup/action.yml'] = (CONFIG / 'setup.yml').read_bytes()
     files['.github/workflows/deploy.yml'] = (CONFIG / 'deploy.yml').read_bytes()
@@ -210,8 +228,17 @@ def sync(book, profile, apply=False):
     scripts = commands(profile, book.name)
     files = managed(book, profile)
     dependencies(book, pkg, files)
-    state = dict(files={k: digest(v) for k, v in files.items() if k != 'package-lock.json'}, scripts=scripts)
+    rules = contract()
+    versions = {'@11ty/eleventy': rules['eleventy']}
+    for name in ('eleventy-reader', 'eleventy-tools'):
+        meta, _ = packed(name)
+        versions[meta['name']] = meta['version']
+    state = dict(files={k: digest(v) for k, v in files.items() if k != 'package-lock.json'},
+                 scripts=scripts, packages=versions, packageManager=rules['packageManager'])
     changes, conflicts = [], []
+    for key, current in read(book / 'package.json')['devDependencies'].items():
+        if key in versions and current != pkg['devDependencies'][key]:
+            conflicts.append('devDependencies.' + key)
     for key, value in scripts.items():
         current = pkg['scripts'].get(key)
         if current != value:
@@ -258,11 +285,17 @@ def main():
     for name in args.book or catalog():
         try:
             row = inspect(args.root / name, rules)
-            if 'profile' in row and (args.command == 'sync' or (args.root / name / MANIFEST).exists()):
+            if 'profile' in row:
                 changes, conflicts = sync(args.root / name, row['profile'], args.apply)
                 if args.apply and changes and not conflicts:
                     row = inspect(args.root / name, rules)
-                row.update(changes=changes, conflicts=conflicts)
+                packages = {}
+                for package in ('eleventy-reader', 'eleventy-tools'):
+                    meta, _ = packed(package)
+                    entry = read(args.root / name / 'package-lock.json')['packages'].get(
+                        'node_modules/' + meta['name'], {})
+                    packages[package] = dict(installed=entry.get('version'), target=meta['version'])
+                row.update(changes=changes, conflicts=conflicts, packages=packages)
                 if conflicts:
                     row['errors'].append('local changes: ' + ', '.join(conflicts))
                 if changes and not args.apply:

@@ -127,17 +127,32 @@ jobs:
           fi
 
       - uses: actions/checkout@v7
-        if: matrix.book.format == 'myst'
+        if: matrix.book.format == 'myst' || matrix.book.format == 'eleventy'
         with:
           path: qp-browser
           persist-credentials: false
 
       - name: Install pinned browser tools
-        if: matrix.book.format == 'myst'
+        if: matrix.book.format == 'myst' || matrix.book.format == 'eleventy'
         working-directory: qp-browser
         run: |
           npm ci --ignore-scripts
           ./node_modules/.bin/playwright install --with-deps chromium --only-shell
+
+      - name: Compare Eleventy sources and test the built reader
+        if: matrix.book.format == 'eleventy'
+        env:
+          BOOK: ${{ matrix.book.name }}
+        run: |
+          npm install -g npm@11.20.0
+          python3 -m venv "$RUNNER_TEMP/eleventy-env"
+          source "$RUNNER_TEMP/eleventy-env/bin/activate"
+          python3 -m pip install jsonschema
+          mkdir -p "$RUNNER_TEMP/books"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/books/$BOOK"
+          qp-browser/scripts/quire eleventy audit --root "$RUNNER_TEMP/books" --book "$BOOK" --ci
+          node qp-browser/scripts/eleventy-worker-test.mjs "$RUNNER_TEMP/books/$BOOK"
+          node qp-browser/scripts/eleventy-browser.mjs "$RUNNER_TEMP/books/$BOOK"
 
       # Only a person approves a reference. A book without one still runs every
       # other check and uploads its images as an unreviewed candidate.
