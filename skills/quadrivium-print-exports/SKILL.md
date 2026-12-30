@@ -130,7 +130,7 @@ match the PDF's and the website's.
 - **`exports.yml`** is the *only* place PDFs/DOCX get built — monthly cron, on a `v*` tag, or
   manual dispatch, uploading artifacts (90-day retention) and, on a tag push, a durable GitHub
   Release. `deploy.yml` **does not** rebuild exports on every push to `main`: it downloads the
-  most recent successful `exports.yml` artifact instead (see `scripts/fetch-exports.sh` in
+  most recent successful `exports.yml` artifact instead (see `myst-tools fetch-exports` in
   [`quadrivium-build-scripts`](../quadrivium-build-scripts/SKILL.md)), because installing TeX
   Live and running XeLaTeX on every one-word prose fix would make ordinary pushes slow. This
   means the site's download menu tracks the last monthly/tagged/manual export, not the current
@@ -159,10 +159,9 @@ appears:
 1. Install `@quadriviumpress/myst-media` and list its `export.mjs` last under `project.plugins`.
    Copy `templates/book/{template.tex,template.yml}` -- nothing in either is book-specific except the title-page/copyright text inside `template.tex`'s
    `\frontmatter` block and the `title/authors/license` in `template.yml`.
-2. `scripts/build-exports.sh`, `scripts/tex-to-docx.py`, and `scripts/export-metadata.mjs` --
-   copy as-is; `build-exports.sh`'s `BOOK` path and `tex-to-docx.py`'s `--tex-dir`/`--output`
-   defaults derive from the `output:` path set in step 3, so update the constants there rather
-   than passing flags at every call site.
+2. Configure `scripts/build-exports.sh` and `scripts/tex-to-docx.py` with the book slug.
+   The shared CLI provides `myst-tools export-metadata write SLUG` and
+   `myst-tools export-metadata prepare SLUG`.
 3. `myst.yml`: add an `exports:` entry (`format: pdf+tex`, `output: exports/<slug>.pdf`, and the
    book's own `articles:` list with `level: 0`/`level: -1` matching its actual front/back
    matter), plus the three `downloads:` entries (`static: true`, per the note above) once exports
@@ -174,7 +173,7 @@ appears:
    representative chapter path and `paths:` trigger list (which should name
    this book's own `plugins/`, `templates/`, `chapters/` -- copying another book's exact paths
    silently makes the smoke test never trigger).
-6. Confirm `scripts/fetch-exports.sh` (see
+6. Confirm `myst-tools fetch-exports` (see
    [`quadrivium-build-scripts`](../quadrivium-build-scripts/SKILL.md)) and `deploy.yml` download
    from *this* repo's `exports.yml` run, not the peer's.
 

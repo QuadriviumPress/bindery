@@ -1,7 +1,3 @@
-// Managed by Bindery. Run after HTML generation, including on export builds.
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 export function navigate(event) {
   if (event.defaultPrevented || event.repeat || event.isComposing ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
@@ -18,18 +14,10 @@ export function navigate(event) {
   }
 }
 
-export function install(directory) {
+export function install(html) {
+  if (!html.includes('name="generator" content="mystmd"')) return html;
   const tag = `<script id="myst-keyboard">document.addEventListener('keydown', ${navigate});</script>`;
-  for (const name of readdirSync(directory, { recursive: true })) {
-    if (!name.endsWith('.html')) continue;
-    const path = join(directory, name);
-    const html = readFileSync(path, 'utf8');
-    if (!html.includes('name="generator" content="mystmd"')) continue;
-    const clean = html.replace(/<script id="myst-keyboard">[\s\S]*?<\/script>/g, '');
-    const output = clean.replace('</body>', () => tag + '</body>');
-    if (!output.includes(tag)) throw new Error(`Missing closing body in ${path}`);
-    if (output !== html) writeFileSync(path, output);
-  }
+  const clean = html.replace(/<script id="myst-keyboard">[\s\S]*?<\/script>/g, '');
+  if (!clean.includes('</body>')) throw new Error('Missing closing body on MyST page');
+  return clean.replace('</body>', () => tag + '</body>');
 }
-
-if (import.meta.main) install('_build/html');

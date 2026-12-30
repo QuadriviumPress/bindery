@@ -73,10 +73,7 @@ def adapter_errors(book, profile, scripts):
         require("scripts/build-exports.sh", f'{backend} --notebook "$@"')
     if export := profile.get("exports"):
         slug = export["name"]
-        suffix = "" if export.get("docx-artifact", True) else " --single"
-        require("scripts/fetch-exports.sh", f"exec node_modules/.bin/myst-tools fetch-exports {slug}{suffix}\n")
         require("scripts/tex-to-docx.py", "from tex_to_docx import main")
         if profile.get("smokeChapter"):
             require("scripts/build-exports.sh", f"exec bash node_modules/@quadriviumpress/myst-tools/build-exports.sh {slug} {book.name} ")
-            require("scripts/export-metadata.mjs", "@quadriviumpress/myst-tools/export-metadata")
     return errors

@@ -122,7 +122,7 @@ class ExceptionTest(unittest.TestCase):
         (self.root / "scripts/pwa.mjs").unlink()
         (self.root / "scripts/keyboard.mjs").write_text("edited")
         self.assertTrue(policy.copy_errors(self.root, {"capabilities": []}))
-        self.assertFalse(policy.copy_errors(self.root, {"capabilities": ["keyboard"]}))
+        self.assertTrue(policy.copy_errors(self.root, {"capabilities": ["keyboard"]}))
         (self.root / "scripts/keyboard.mjs").unlink()
         (self.root / "requirements-figures.txt").write_text(
             "# Bindery renderer pins\nnumpy==1\n# End Bindery renderer pins\nNumpy==2\n")

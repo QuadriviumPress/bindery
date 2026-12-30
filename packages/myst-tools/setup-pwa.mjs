@@ -1,3 +1,4 @@
+import { install as installKeyboard } from './keyboard.mjs';
 import { readerOptimizer } from './reader-performance.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,9 +42,11 @@ export async function setupPwa({ themeColor, h5p }) {
 
   fs.mkdirSync(path.join(output, 'icons'), { recursive: true });
   fs.writeFileSync(path.join(output, 'manifest.webmanifest'), `${JSON.stringify(manifest, null, 2)}\n`);
-  for (const file of ['offline.html', 'service-worker.js']) {
-    fs.copyFileSync(path.join(root, 'pwa', file), path.join(output, file));
-  }
+  const worker = new URL('./pwa/service-worker.js', import.meta.url);
+  fs.copyFileSync(worker, path.join(output, 'service-worker.js'));
+  if (!/^#[0-9a-f]{6}$/i.test(themeColor)) throw new Error('Invalid theme color');
+  const offline = fs.readFileSync(new URL('./pwa/offline.html', import.meta.url), 'utf8');
+  fs.writeFileSync(path.join(output, 'offline.html'), offline.replaceAll('#315c8c', themeColor));
 
   const logoCandidates = [
     path.join(root, 'images', 'logo.svg'),
@@ -98,7 +101,7 @@ export async function setupPwa({ themeColor, h5p }) {
     );
     if (!html.includes('manifest.webmanifest')) html = html.replace('</head>', `${tags}\n</head>`);
     if (!html.includes('serviceWorker.register')) html = html.replace('</body>', `${registration}\n</body>`);
-    fs.writeFileSync(file, html);
+    fs.writeFileSync(file, installKeyboard(html));
   }
 
   console.log(`PWA assets installed in _build/html for scope ${basePath}`);

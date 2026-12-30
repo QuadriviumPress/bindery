@@ -65,7 +65,7 @@ case "${3:-all}" in
     edition student
     word
     chapters
-    node scripts/export-metadata.mjs write
+    node_modules/.bin/myst-tools export-metadata write "$slug"
     ;;
   *) echo "Expected book|student|chapters|docx|pdf|all" >&2; exit 2 ;;
 esac

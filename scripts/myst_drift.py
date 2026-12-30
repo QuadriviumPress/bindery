@@ -15,7 +15,6 @@ from lib.myst_shared import BLOCKS, adapter_errors, render_block
 from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors, transition_review
 from lib.myst_package import MEDIA, MEDIA_VERSION, PACKAGE, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
-from lib.myst_tools import TOOLS, render_tool
 from lib import myst_exceptions, myst_migration
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, derive, render
 
@@ -44,10 +43,6 @@ def contract():
         if release["from"] == base["version"] or set(release["previous"]) - targets(base, profiles).keys():
             raise ValueError("Invalid transition version or book")
     verify_package(base)
-    for path in ("pwa/offline.html", "pwa/service-worker.js"):
-        source = CONFIG / "shared/service-worker.js" if path.endswith(".js") else SOURCE / path
-        if sha(source.read_bytes()) != base["files"][path]["sha256"]:
-            raise ValueError(f"Update the shared {path} fingerprint")
     for name, profile in profiles.items():
         derive(profile)
         if ("figures" in profile["capabilities"]) != ("figures" in profile):
@@ -66,7 +61,7 @@ def contract():
         if profiles[name].get("printBackend") == "typst":
             # The weekly build reproduces the deployed site, print downloads included.
             steps = commands(base, profiles[name])["deploy"].removeprefix("npm run verify && ")
-            allowed = {steps + " && npx myst-tools check-site"}
+            allowed = {steps}
         if recipe.get("installCommand") != "npm ci" or recipe.get("buildCommand") not in allowed:
             raise ValueError(f"{name} catalog build recipe must use npm ci and {sorted(allowed)}")
     for key, versions in base.get("previousPins", {}).items():
@@ -88,7 +83,7 @@ def contract():
 
 
 def targets(base, profiles):
-    template = {"capabilities": ["pwa", "keyboard"], "siteCheck": True, "hiddenPages": ["sources"]}
+    template = {"capabilities": ["pwa"], "siteCheck": True, "hiddenPages": ["sources"]}
     return {base["template"]: template, **profiles}
 
 
@@ -177,8 +172,6 @@ def audit(book, base, profile, reference):
         if scripts.get("verify", "").split(" && ").count("npm test") != 1:
             errors.append("package.json verify must run tests exactly once")
     for key, expected in commands(base, profile).items():
-        if profile.get("siteCheck") and key in ("build", "check", "deploy"):
-            expected += " && myst-tools check-site"
         compare("package.json", key, scripts.get(key), expected)
     search = {}
     if profile.get("siteCheck"):
@@ -232,9 +225,12 @@ def audit(book, base, profile, reference):
         errors.append(f"myst.yml incomplete TOC {editorial['missing_toc_files']}")
     caps = editorial["capabilities"]
     caps["figures"] = (book / "requirements-figures.txt").is_file()
-    caps["keyboard"] = (book / "scripts/keyboard.mjs").is_file()
-    caps.update(pwa="pwa" in scripts.get("build", "") and (book / "pwa/service-worker.js").is_file(),
-                rendered="myst-tools rendered" in scripts.get("build", ""))
+    caps.update(pwa="myst-tools site" in scripts.get("build", ""),
+                rendered="--rendered" in scripts.get("build", "").split())
+    for retired in ("scripts/keyboard.mjs", "scripts/export-metadata.mjs", "scripts/fetch-exports.sh",
+                    "pwa/service-worker.js", "pwa/offline.html"):
+        if (book / retired).exists():
+            errors.append(f"Remove obsolete {retired}")
     for field in ("animations", "audio", "notation"):
         caps[field] = any((root / field).is_dir() for root in (book, book / "assets")) or caps.get(field, False)
     observed = sorted(k for k, v in caps.items() if v)
@@ -294,18 +290,13 @@ def audit(book, base, profile, reference):
                 status = "profile"
                 if actual == expected:
                     accepted.append(f"{path} matches book profile")
-        if path in TOOLS and book != reference:
-            source = (reference / path).read_text()
-            expected = sha(render_tool(path, source, base, profile).encode())
-            if expected != spec["sha256"]:
-                status = "profile"
         if actual != expected:
             if (book != reference
-                    and (path in TOOLS or path in WORKFLOWS or path == DEPENDABOT or spec["ownership"] == "managed")
+                    and (path in WORKFLOWS or path == DEPENDABOT or spec["ownership"] == "managed")
                     and actual in spec.get("previous", [])):
                 status = "migration"
                 changes.append(path)
-            elif book == reference or path in TOOLS or (actual == "absent" and path != "css/custom.css"):
+            elif book == reference or (actual == "absent" and path != "css/custom.css"):
                 status = "error"
                 errors.append(f"{path} expected {expected[:12]}, found {actual[:12]}")
             elif path in WORKFLOWS or path == DEPENDABOT:
@@ -338,7 +329,7 @@ def audit(book, base, profile, reference):
             errors.append(str(exc))
         for key, cmd in preparation(profile).items():
             compare("package.json", key, scripts.get(key), cmd)
-        for name in ["fflate"] + (["h5p-standalone"] if "h5p" in media else []):
+        for name in (["fflate", "h5p-standalone"] if "h5p" in media else []):
             if name not in dev:
                 errors.append(f"Missing media dependency {name}")
     compare("package.json", MEDIA, MEDIA in pkg["devDependencies"], bool(profile.get("media")))

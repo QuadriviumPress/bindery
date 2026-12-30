@@ -10,8 +10,6 @@ def assets(profile):
     shared = ROOT.parents[1] / "config/myst/shared"
     caps = profile.get("capabilities", [])
     modules = []
-    if "keyboard" in caps:
-        modules.append("keyboard.mjs")
     if "notation" in caps:
         modules.append("notation-engine.mjs")
     if profile.get("quizGenerator"):
@@ -128,7 +126,9 @@ def media_plan(book, profile, base):
     package = json.loads(old["package.json"])
     dev = package["devDependencies"]
     version = dev.get(MEDIA, MEDIA_VERSION)
-    pins = {MEDIA: version, "fflate": base["pins"]["fflate"]}
+    pins = {MEDIA: version}
+    if "h5p" in profile["media"] or profile.get("printBackend") == "typst":
+        pins["fflate"] = base["pins"]["fflate"]
     if "h5p" in profile["media"]:
         pins["h5p-standalone"] = base["pins"]["h5p-standalone"]
     scripts = package["scripts"]

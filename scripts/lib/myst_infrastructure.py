@@ -20,7 +20,10 @@ def render(path, template, profile):
     options = profile.get("workflows", {}).get(kind, {})
     # Only the pre-build step has access to the Actions artifact token.
     if kind == "deploy" and "exports" in profile:
-        options = {**options, "pre-build-command": "bash scripts/fetch-exports.sh"}
+        export = profile["exports"]
+        suffix = "" if export.get("docx-artifact", True) else " --single"
+        command = f"node_modules/.bin/myst-tools fetch-exports {export['name']}{suffix}"
+        options = {**options, "pre-build-command": command}
     if not options:
         return template
     # These two template callers end with a flat, single-job input mapping.

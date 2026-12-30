@@ -69,14 +69,11 @@ also need pdflatex and TeX packages. The weekly
 those distinctions. Executable notebooks may need a registered `python3`
 ipykernel. A successful dependency install alone does not supply these tools.
 
-## `fetch-exports.sh`: credentials and complete artifacts
+## Fetching complete export sets
 
-For books with separate print builds, copy this script from a current peer
-such as `modernPhysics` or `physicsOfMusic`. Match `GITHUB_REPOSITORY`,
-workflow name, artifact names, release patterns, and expected filenames to
-the target book. The script fetches the latest successful `exports.yml`
-artifacts, then falls back to a release; it should accept only a complete
-export set. See [print exports](../quadrivium-print-exports/SKILL.md).
+The generated deploy pre-build command runs `node_modules/.bin/myst-tools fetch-exports SLUG`.
+The export profile supplies the slug and selects `--single` for bundled artifacts.
+See [print exports](../quadrivium-print-exports/SKILL.md).
 
 Bindery maps `GH_TOKEN` in the deploy pre-build hook. A script used elsewhere
 still needs credentials supplied by its caller or this compatibility mapping:

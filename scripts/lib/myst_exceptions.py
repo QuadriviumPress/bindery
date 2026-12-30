@@ -22,10 +22,10 @@ RELAXED = {"--allow-unused-footnotes"}
 # Shell syntax that can hide a failure in a verification step.
 BYPASS = re.compile(r"[|;&`#<>\n]|\$\(|^\s*(!|:|(true|exit)\b)|--allow-")
 # Book wrappers that the adapter checks require to call these shared tools.
-ADAPTERS = {"build-exports.sh", "check-figures.sh", "fetch-exports.sh", "export-metadata.mjs"}
+ADAPTERS = {"build-exports.sh", "check-figures.sh"}
 EXTERNAL = "{http,https}://**"
 MODULES = (".mjs", ".js", ".cjs", ".py", ".sh")
-MANAGED_STEP = re.compile(r"(?<![\w.-])(myst-tools\s+(pwa|check-site|check-toolchain|verify|structure|rendered)"
+MANAGED_STEP = re.compile(r"(?<![\w.-])(myst-tools\s+(site|pwa|check-site|check-toolchain|verify|structure|rendered)"
                           r"|myst-prepare-h5p|myst\s+(start|build\s+--html)|scripts/(keyboard|media-reader)\.mjs)\b")
 
 

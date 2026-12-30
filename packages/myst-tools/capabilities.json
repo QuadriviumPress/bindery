@@ -3,9 +3,9 @@
     "dependencies": ["mystmd", "sharp", "yaml"],
     "scripts": ["start", "build", "check", "verify"],
     "files": ["scripts/site-check.json"],
-    "steps": {"check": ["npm run verify", "myst-tools check-site"], "build": ["myst-tools check-site"]}
+    "steps": {"check": ["npm run verify"]}
   },
-  "pwa": {"files": ["pwa/service-worker.js", "pwa/offline.html"], "steps": {"build": ["myst-tools pwa"]}},
+  "pwa": {},
   "animations": {"files": ["animations/lib/animlib.js"]},
   "h5p": {
     "dependencies": ["fflate"],
@@ -19,5 +19,5 @@
   "execution": {"workflow": {"ci": {"install-ipykernel": true}, "deploy": {"install-ipykernel": true}}, "flags": {"build": "--execute", "check": "--execute"}},
   "audio": {"directories": ["audio|assets/audio"]},
   "notation": {"dependencies": ["vexflow"], "scripts": ["notation:check", "notation:render"]},
-  "rendered": {"files": ["source/manifest.json"], "steps": {"build": ["myst-tools rendered"], "check": ["myst-tools rendered"]}}
+  "rendered": {"files": ["source/manifest.json"], "flags": {"build": "--rendered", "check": "--rendered", "deploy": "--rendered"}}
 }

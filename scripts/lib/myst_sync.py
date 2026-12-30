@@ -10,7 +10,6 @@ import tempfile
 from .myst_infrastructure import DEPENDABOT, WORKFLOWS, render
 from .myst_media import assets, styles
 from .myst_shared import BLOCKS, render_block
-from .myst_tools import TOOLS, render_tool
 
 
 STYLE = "css/custom.css"
@@ -70,8 +69,6 @@ def plan(book, reference, result, base, profile):
             data = render_block(name, old[name].decode(), profile or {}).encode()
         elif name in WORKFLOWS or name == DEPENDABOT:
             data = render(name, (reference / name).read_text(), profile or {}).encode()
-        elif name in TOOLS:
-            data = render_tool(name, (reference / name).read_text(), base, profile).encode()
         elif base["files"][name]["ownership"] == "managed":
             data = (reference / name).read_bytes()
         else:

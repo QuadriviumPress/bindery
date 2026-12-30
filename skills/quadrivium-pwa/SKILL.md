@@ -5,8 +5,7 @@ description: Add or repair offline support, install manifests, and service worke
 
 # Offline book support
 
-Run `myst-tools pwa` from the shared `@quadriviumpress/myst-tools` package and
-copy `pwa/` from `opiniatedMystmdBookTemplate`. The command also handles H5P
+Run `myst-tools site` to build the site and install the packaged offline template and service worker. The command also handles H5P
 when the book has `h5p/embed.html`, and reads `themeColor` from
 `scripts/site-check.json`. Record a custom theme color in the book's `AGENTS.md`.
 
@@ -33,7 +32,7 @@ registration scope:
 
 ```js
 const base = new URL(self.registration.scope);
-const VERSION = 'v2'; // Follow the target book's versioning.
+const VERSION = 'v3'; // Shared across installations.
 const CACHE_PREFIX = `book-slug:${encodeURIComponent(base.href)}:`;
 const STATIC_CACHE = `${CACHE_PREFIX}static-${VERSION}`;
 const PAGE_CACHE = `${CACHE_PREFIX}pages-${VERSION}`;

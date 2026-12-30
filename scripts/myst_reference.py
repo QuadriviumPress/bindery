@@ -7,7 +7,6 @@ from lib.myst_contract import commands
 from lib.myst_infrastructure import DEPENDABOT, WORKFLOWS, render
 from lib.myst_media import assets, preparation
 from lib.myst_shared import BLOCKS, render_block
-from lib.myst_tools import TOOLS, render_tool
 from myst_drift import HOME, collect, contract, targets
 
 
@@ -15,8 +14,6 @@ def reference(template, base, profile):
     files = {}
     for name in [DEPENDABOT, *WORKFLOWS]:
         files[name] = render(name, (template / name).read_text(), profile)
-    for name in TOOLS:
-        files[name] = render_tool(name, (template / name).read_text(), base, profile)
     for name, source in assets(profile).items():
         files[name] = source.read_text()
     blocks = {}
@@ -25,8 +22,6 @@ def reference(template, base, profile):
             continue
         blocks[name] = render_block(name, start + "\n" + end + "\n", profile)
     scripts = commands(base, profile)
-    for key in ("build", "check", "deploy"):
-        scripts[key] += " && myst-tools check-site"
     scripts.update(preparation(profile))
     return {"files": files, "blocks": blocks, "scripts": scripts}
 

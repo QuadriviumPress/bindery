@@ -139,14 +139,6 @@ jobs:
           sleep 30
           bash -eo pipefail -c "$BUILD"
 
-      - name: Finish offline assets for check-only recipes
-        if: matrix.book.format == 'myst' && matrix.book.buildCommand == 'npm run check'
-        run: |
-          if [[ ! -f _build/html/offline.html ]]; then
-            ./node_modules/.bin/myst-tools pwa
-            ./node_modules/.bin/myst-tools check-site
-          fi
-
       - uses: actions/checkout@v7
         if: matrix.book.format == 'myst' || matrix.book.format == 'eleventy'
         with:

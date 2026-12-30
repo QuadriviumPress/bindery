@@ -91,7 +91,7 @@
         "properties": {
           "capabilities": {
             "type": "array", "uniqueItems": true,
-            "items": {"enum": ["pdf", "docx", "execution", "h5p", "notation", "audio", "animations", "rendered", "figures", "keyboard"]}
+            "items": {"enum": ["pdf", "docx", "execution", "h5p", "notation", "audio", "animations", "rendered", "figures"]}
           },
           "figureExtras": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["scipy", "brotli"]}},
           "visualSamples": {

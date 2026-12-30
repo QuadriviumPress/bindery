@@ -5,31 +5,22 @@ import hashlib
 
 def commands(base, profile):
     result = base["commands"].copy()
-    if "rendered" in profile["capabilities"]:
-        verify = " && myst-tools rendered"
-        pwa = " && myst-tools pwa"
-        for key in ("build", "check", "deploy"):
-            if not result[key].endswith(pwa):
-                raise ValueError(f"Expected the standard PWA installer after {key}")
-            result[key] = result[key].removesuffix(pwa) + verify + pwa
-    if "execution" in profile["capabilities"]:
-        flags = " --execute --execute-parallel 4"
-        result["build"] = result["build"].replace("--html", "--html" + flags + " --strict")
-        for key in ("check", "deploy"):
-            result[key] = result[key].replace("--html", "--html" + flags)
+    caps = profile["capabilities"]
     if "export" in profile.get("media", []):
-        result["deploy"] = (
-            "node scripts/export-metadata.mjs prepare && "
-            "npm run verify && myst build --html --check-links && myst-tools pwa"
-        )
-    if profile.get("workflows", {}).get("deploy", {}).get("setup-typst"):
-        result["deploy"] = "npm run verify && bash scripts/deploy-site.sh"
-        result["build"] = result["build"].replace(" && myst-tools pwa", " && npm run copy-exports && myst-tools pwa")
+        slug = profile["exports"]["name"]
+        result["deploy"] = f"myst-tools export-metadata prepare {slug} && npm run verify && myst-tools site --check-links"
+    if profile.get("printBackend") == "typst":
+        result["deploy"] = "npm run verify && bash scripts/deploy-site.sh && npx myst-tools check-site"
+        result["build"] += " --copy-exports"
     if profile.get("printBackend") == "xelatex":
         result["deploy"] = "npm run build:pdf && myst clean --site --html --yes && " + result["deploy"]
-    if "keyboard" in profile["capabilities"]:
-        for key in ("build", "check", "deploy"):
-            result[key] += " && node scripts/keyboard.mjs"
+    if "execution" in caps:
+        result["build"] += " --strict"
+    for key in ("build", "check", "deploy"):
+        if "execution" in caps:
+            result[key] += " --execute"
+        if "rendered" in caps:
+            result[key] += " --rendered"
     return result
 
 

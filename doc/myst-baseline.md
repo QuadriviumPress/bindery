@@ -51,11 +51,12 @@ These five names exist in every book. Bindery generates the command bodies and t
 [cannot override or duplicate them](myst-drift.md#zero-exceptions).
 
 - `start` — `myst start`
-- `build` — `myst build --html && myst-tools pwa` when the book has the PWA step
+- `build` — `myst-tools site`
 - `verify` — `myst-tools verify && myst-tools structure`, then the [book's own checks](myst-drift.md#shared-verifier-and-offline-tools). Put checks that only one book needs in `check:project`, and leave links, labels, images and fences to the shared command.
-- `check` — `npm run verify && myst build --html --strict --check-links && myst-tools pwa`
-- `deploy` — `npm run verify && myst build --html --strict && myst-tools pwa`, except for [export books](myst-drift.md#site-coverage)
-Every book appends ` && myst-tools check-site` to build, check and deploy. See [site checks and web photographs](myst-site-checks.md) for adoption and configuration.
+- `check` — `npm run verify && myst-tools site --strict --check-links`
+- `deploy` — `npm run verify && myst-tools site --strict`, except for [export books](myst-drift.md#site-coverage)
+
+The shared site command builds HTML, installs offline and keyboard support, then runs `myst-tools check-site`. See [site checks and web photographs](myst-site-checks.md) for adoption and configuration.
 
 The [shared configuration](myst-drift.md#shared-configuration) keeps that check, and stops remote fetches from failing it. CI hosts
 often answer 403, 404, or 5xx to the checker when the page is fine in a

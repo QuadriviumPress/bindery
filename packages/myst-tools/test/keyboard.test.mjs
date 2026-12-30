@@ -1,22 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { install } from '../../../config/myst/shared/keyboard.mjs';
+import { install } from '../keyboard.mjs';
 import vm from 'node:vm';
 
-test('only MyST pages get one listener, respecting controls and browser shortcuts', t => {
-  const root = mkdtempSync(join(tmpdir(), 'keyboard-'));
-  t.after(() => rmSync(root, {recursive:true, force:true}));
-  mkdirSync(join(root, 'book'));
-  const page = join(root, 'book/index.html');
-  writeFileSync(page, '<meta name="generator" content="mystmd"><body></body>');
-  writeFileSync(join(root, 'simulation.html'), '<body></body>');
-  install(root);
-  install(root);
-  assert.equal(readFileSync(join(root, 'simulation.html'), 'utf8'), '<body></body>');
-  const html = readFileSync(page, 'utf8');
+test('only MyST pages get one listener, respecting controls and browser shortcuts', () => {
+  const simulation = '<body></body>';
+  assert.equal(install(simulation), simulation);
+  const html = install(install('<meta name="generator" content="mystmd"><body></body>'));
   assert.equal(html.split('myst-keyboard').length, 2);
   const clicks = [];
   let listener;

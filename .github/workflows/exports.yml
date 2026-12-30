@@ -1,7 +1,7 @@
 # Reusable print build for MyST books. Builds the PDF and Word editions with
 # the book's scripts/build-exports.sh and keeps them as workflow artifacts.
 #
-# deploy.yml does not rebuild these. Each book's scripts/fetch-exports.sh
+# deploy.yml does not rebuild these. The shared myst-tools fetch-exports command
 # downloads the latest successful run of its own exports.yml, so the calling
 # workflow must keep that file name and the artifact names below must not change.
 name: Exports (reusable)

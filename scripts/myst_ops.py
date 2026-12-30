@@ -119,8 +119,6 @@ def scaffold(a, template):
 
 def pipeline(profile, task):
     spec = commands(contract()[0], profile)[task]
-    if task != "start":
-        spec += " && myst-tools check-site"
     return ["node", str(HOME / "packages/myst-tools/cli.mjs"), "pipeline", task, spec]
 
 

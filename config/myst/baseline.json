@@ -1,6 +1,6 @@
 {
   "version": "2.7.0",
-  "toolsVersion": "2.13.0",
+  "toolsVersion": "2.14.0",
   "template": "opiniatedMystmdBookTemplate",
   "packageManager": "npm@11.20.0",
   "engines": {
@@ -25,9 +25,9 @@
   ],
   "commands": {
     "start": "myst start",
-    "build": "myst build --html && myst-tools pwa",
-    "check": "npm run verify && myst build --html --strict --check-links && myst-tools pwa",
-    "deploy": "npm run verify && myst build --html --strict && myst-tools pwa"
+    "build": "myst-tools site",
+    "check": "npm run verify && myst-tools site --strict --check-links",
+    "deploy": "npm run verify && myst-tools site --strict"
   },
   "themeColor": "#315c8c",
   "files": {
@@ -42,14 +42,6 @@
     ".github/dependabot.yml": {
       "sha256": "199ad2e60d87aca753988f211b52486d165486ef8f75eb95a79dac2ef7088d9c",
       "ownership": "parameterized"
-    },
-    "pwa/offline.html": {
-      "sha256": "e732e7b506ba2e9d0be9580b599dbb8714f010bab2ce7af1544b1bedc8859b60",
-      "ownership": "parameterized"
-    },
-    "pwa/service-worker.js": {
-      "sha256": "b39011dd5e8940fc5ebc3ea974bd544149733fd3e5595e40f5711df74bf9073c",
-      "ownership": "managed"
     },
     "css/custom.css": {
       "ownership": "prefix",

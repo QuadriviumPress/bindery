@@ -1,9 +1,12 @@
 const base = new URL(self.registration.scope);
-const VERSION = 'v1';
+const VERSION = 'v3';
 // CacheStorage is shared by every application on this origin, including books
 // installed under other paths. Never read or remove another scope's caches.
 const bookSlug = decodeURIComponent(base.pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() || 'book');
 const CACHE_PREFIX = `${bookSlug}:${encodeURIComponent(base.href)}:`;
+// Earlier releases used a fixed kebab-case slug for some installations.
+const oldSlug = bookSlug.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
+const oldPrefix = `${oldSlug}:${encodeURIComponent(base.href)}:`;
 const STATIC_CACHE = `${CACHE_PREFIX}static-${VERSION}`;
 const PAGE_CACHE = `${CACHE_PREFIX}pages-${VERSION}`;
 const scoped = (path = '') => new URL(path, base).toString();
@@ -20,7 +23,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys
-        .filter((key) => key.startsWith(CACHE_PREFIX) && ![STATIC_CACHE, PAGE_CACHE].includes(key))
+        .filter((key) => (key.startsWith(CACHE_PREFIX) || key.startsWith(oldPrefix)) && ![STATIC_CACHE, PAGE_CACHE].includes(key))
         .map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );

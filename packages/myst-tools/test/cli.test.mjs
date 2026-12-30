@@ -13,7 +13,6 @@ function book(t, settings = {}) {
   const cwd = fs.mkdtempSync(join(tmpdir(), 'myst-cli-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   for (const dir of ['scripts', 'images', '_build/html/build/h5p']) fs.mkdirSync(join(cwd, dir), { recursive: true });
-  fs.cpSync(join(source, 'pwa'), join(cwd, 'pwa'), { recursive: true });
   fs.writeFileSync(join(cwd, 'scripts/site-check.json'), JSON.stringify(settings));
   fs.writeFileSync(join(cwd, 'myst.yml'), 'project: {title: Book}\n');
   fs.writeFileSync(join(cwd, 'images/logo.svg'),
@@ -38,6 +37,11 @@ test('pwa reads the book color and removes duplicate H5P files', t => {
   const result = run(cwd, 'pwa');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(color(), '#7a3553');
+  const offline = fs.readFileSync(join(cwd, '_build/html/offline.html'), 'utf8');
+  assert.match(offline, /#7a3553/);
+  assert.doesNotMatch(offline, /#315c8c/);
+  assert.deepEqual(fs.readFileSync(join(cwd, '_build/html/service-worker.js')),
+    fs.readFileSync(join(source, 'pwa/service-worker.js')));
   assert.ok(!fs.existsSync(join(cwd, '_build/html/build/h5p')));
 });
 
@@ -80,6 +84,8 @@ test('accessibility support is installed once on MyST pages and leaves embeds al
   for (let i = 0; i < 2; i++) assert.equal(run(cwd, 'pwa').status, 0);
   assert.equal(fs.readFileSync(page, 'utf8').match(/id="qp-reader-accessibility"/g)?.length, 1);
   assert.ok(!fs.readFileSync(embed, 'utf8').includes('qp-reader-accessibility'));
+  assert.equal(fs.readFileSync(page, 'utf8').match(/id="myst-keyboard"/g)?.length, 1);
+  assert.ok(!fs.readFileSync(embed, 'utf8').includes('myst-keyboard'));
 });
 
 test('reader performance pass preserves explicit loading, author sizing and serialized HTML', t => {

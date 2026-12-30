@@ -12,8 +12,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import myst_drift as drift
 from lib import myst_sync
 
-OFFLINE = "pwa/offline.html"
-
 
 class DriftTest(unittest.TestCase):
     def test_tracked_artifacts(self):
@@ -37,7 +35,7 @@ class DriftTest(unittest.TestCase):
         self.ref = self.root / "template"
         self.book = self.root / "book"
         for path, spec in self.base["files"].items():
-            data = b"theme #315c8c" if path == OFFLINE else b"sample"
+            data = b"sample"
             if path == drift.STYLE:
                 data = drift.READING.read_bytes()
             if path.startswith(".github/workflows/"):
@@ -155,13 +153,12 @@ site:
         package["scripts"].update(expected)
         path.write_text(json.dumps(package))
         self.assertFalse(self.audit()["errors"])
-        parts = expected["build"].split(" && ")
-        for invalid in (parts[:1] + parts[2:], parts + parts[1:2], parts[::-1]):
-            package["scripts"]["build"] = " && ".join(invalid)
+        for invalid in ("myst-tools site", "myst-tools site --rendered --rendered", "myst build --html"):
+            package["scripts"]["build"] = invalid
             path.write_text(json.dumps(package))
             self.assertIn("package.json build", str(self.audit()["errors"]))
         for key in ("check", "deploy"):
-            self.assertTrue(drift.commands(self.base, self.profile)[key].endswith("myst-tools rendered && myst-tools pwa"))
+            self.assertTrue(drift.commands(self.base, self.profile)[key].endswith("--rendered"))
 
     def test_structure_check_is_required(self):
         self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
@@ -185,7 +182,7 @@ site:
         self.assertFalse(self.audit()["errors"])
         self.profile.update(siteCheck=True)
         errors = "\n".join(self.audit()["errors"])
-        for missing in ("scripts/site-check.json", "package.json build", "package.json check"):
+        for missing in ("scripts/site-check.json",):
             self.assertIn(missing, errors)
         site = self.book / "scripts/site-check.json"
         for invalid in ({}, {"search": {"ch": 1}}, {"required": ["../bad"]},
@@ -193,14 +190,8 @@ site:
             site.write_text(json.dumps(invalid))
             self.assertIn("scripts/site-check.json", "\n".join(self.audit()["errors"]))
         site.write_text('{"search":{"ch":true,"sources":false}}')
-        package = self.book / "package.json"
-        data = json.loads(package.read_text())
-        for key in ("build", "check", "deploy"):
-            data["scripts"][key] += " && myst-tools check-site"
-        package.write_text(json.dumps(data))
         self.assertFalse(self.audit()["errors"])
         self.profile["themeColor"] = "#abcdef"
-        (self.book / OFFLINE).write_text("theme #abcdef")
         self.assertIn("themeColor", "\n".join(self.audit()["errors"]))
         site.write_text('{"search":{"ch":true,"sources":false},"themeColor":"#abcdef"}')
         self.assertFalse(self.audit()["errors"])
@@ -234,13 +225,11 @@ site:
             drift.sync(self.book, self.ref, self.audit(), True)
         self.assertEqual(self.target.read_bytes(), b"legacy")
 
-    def test_branding_is_exact(self):
-        self.profile["themeColor"] = "#abcdef"
-        path = self.book / OFFLINE
-        path.write_text("theme #abcdef")
-        self.assertEqual(self.audit()["errors"], [])
+    def test_retired_reader_files(self):
+        path = self.book / "pwa/offline.html"
+        path.parent.mkdir()
         path.write_text("custom")
-        self.assertTrue(self.audit()["errors"])
+        self.assertIn("Remove obsolete pwa/offline.html", self.audit()["errors"])
 
     def test_capability_loss_and_stale_lock(self):
         self.profile["capabilities"].append("h5p")
@@ -303,26 +292,21 @@ site:
         self.assertTrue(profiles["opticsTextbook"]["workflows"]["deploy"]["setup-typst"])
         self.assertFalse(any("cacheSlug" in p or "cacheVersion" in p for p in profiles.values()))
 
-    def test_tool_migration_renders_branding_and_preflights_every_target(self):
-        path = self.book / OFFLINE
-        self.profile["themeColor"] = "#abcdef"
-        self.base["files"][OFFLINE]["previous"] = [drift.sha(b"original")]
+    def test_migration_preflights_every_target(self):
+        path = self.book / drift.DEPENDABOT
+        self.base["files"][drift.DEPENDABOT]["previous"] = [drift.sha(b"original")]
         path.write_bytes(b"original")
         self.git("init")
         self.git("add", ".")
         self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "fixture")
         row = self.audit()
-        self.assertEqual(set(row["changes"]), {OFFLINE, drift.DEPLOY})
-        preview = drift.sync(self.book, self.ref, row, False, self.base, self.profile)
-        self.assertIn("+theme #abcdef", preview)
-        self.assertEqual(path.read_bytes(), b"original")
+        self.assertEqual(set(row["changes"]), {drift.DEPENDABOT, drift.DEPLOY})
         path.write_bytes(b"local work")
         with self.assertRaises(ValueError):
             drift.sync(self.book, self.ref, row, True, self.base, self.profile)
         self.assertEqual(self.target.read_bytes(), b"legacy")
         path.write_bytes(b"original")
         drift.sync(self.book, self.ref, row, True, self.base, self.profile)
-        self.assertEqual(path.read_bytes(), b"theme #abcdef")
         self.assertFalse(self.audit()["changes"])
         self.assertFalse(self.audit()["errors"])
 
@@ -442,7 +426,7 @@ site:
         self.target.write_text(source)
         # Only the pre-build step receives the Actions token for downloads.
         self.assertIn(drift.DEPLOY, str(self.audit()["errors"]))
-        self.target.write_text(source + "      pre-build-command: bash scripts/fetch-exports.sh\n")
+        self.target.write_text(source + "      pre-build-command: node_modules/.bin/myst-tools fetch-exports book\n")
         self.assertNotIn(drift.DEPLOY, str(self.audit()["errors"]))
         self.assertIn("exports.yml workflow", str(self.audit()["errors"]))
         path.write_text("jobs:\n  exports:\n    uses: QuadriviumPress/bindery/.github/workflows/exports.yml@main\n    with: {name: book}\n")
@@ -515,11 +499,11 @@ site:
         self.git("add", ".")
         self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "fixture")
         updates = {(self.book, name): ((self.book / name).read_bytes(), b"new")
-                   for name in (drift.DEPLOY, OFFLINE)}
+                   for name in (drift.DEPLOY, drift.DEPENDABOT)}
         replace = myst_sync.replace
 
         def fail_second(path, data):
-            if path == self.book / OFFLINE:
+            if path == self.book / drift.DEPENDABOT:
                 raise OSError("write failed")
             replace(path, data)
 

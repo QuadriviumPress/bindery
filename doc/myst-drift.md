@@ -292,7 +292,7 @@ a slow or unavailable website cannot hold up publication. Books with
 an `exports` profile download them in the workflow's pre-build step, the only
 step with the Actions token. Export media books prepare metadata and build
 with link checks. Typst books build their print editions during deployment.
-The [shared worker](../config/myst/shared/service-worker.js) derives cache names
+The [shared worker](../packages/myst-tools/pwa/service-worker.js) derives cache names
 from the registration scope and removes superseded versions within that scope.
 
 The [site schema](../config/myst/site-check.schema.json) validates each
@@ -320,6 +320,7 @@ Books run the package through its `myst-tools` command.
 | `myst-tools verify` | Check metadata, TOC files and the shared reading styles |
 | `myst-tools structure` | Check the TOC, print chapter list, frontmatter, labels, references, local links, images, alt text, footnotes, fences and conversion residue. Unused images and odd dollar signs are warnings. Add `--print` for books with PDF exports or `--no-unused-images` to reject unused images. The audit rejects `--allow-unused-footnotes` |
 | `myst-tools rendered` | Compare the built pages with the counts in `source/manifest.json`, then run `scripts/verify_rendered.py` if the book has one |
+| `myst-tools site` | Build HTML, validate imported content with `--rendered`, install reader assets and check the site |
 | `myst-tools pwa` | Install offline assets in `_build/html` |
 | `myst-tools check-site` | Check published files and search visibility |
 | `myst-tools photos photo.jpg` | Write AVIF copies of selected photographs |
@@ -327,8 +328,7 @@ Books run the package through its `myst-tools` command.
 A book verifier can import `root` and `pages` from
 `@quadriviumpress/myst-tools/verify`. The offline installer reads `themeColor`
 from `scripts/site-check.json` and handles H5P when `h5p/embed.html` exists.
-The package contains the canonical worker, offline page and reading styles. Their book copies support standalone builds
-and book-specific cache identities, colors and local CSS. Optics uses the
+The installer reads the worker and offline template from the pinned package, applies the book color and inserts keyboard navigation on MyST pages. Books keep their local CSS. Optics uses the
 same installer and scoped worker with its blue theme and existing artwork.
 
 ### Shared configuration
@@ -369,7 +369,7 @@ jobs:
       name: quantum-mechanics
 ```
 
-Keep the caller named `exports.yml`, since `scripts/fetch-exports.sh` looks
+Keep the caller named `exports.yml`, since `myst-tools fetch-exports` looks
 for runs of that file. The audit requires the shared plugins and export caller declared in each profile.
 It rejects local copies, missing registrations and incorrect artifact names.
 
@@ -403,8 +403,7 @@ fail CI even if the source inventory still detects that capability.
 The steps are the same for `myst-media`, except that it has no baseline
 entry. Its version comes from its own `package.json`.
 
-Changes to the starter's own files, the service worker or the offline page
-are still copied into each book with `scripts/quire myst sync`.
+Use `scripts/quire myst sync` for managed starter files. Worker and offline template changes ship with the npm package.
 
 Before changing a starter file, save the fleet JSON report. Review the
 old `files[path].sha256` values for that file and add approved ones to
@@ -705,7 +704,6 @@ matches already checked by the drift audit.
 | Selection | Bindery owns | Book owns |
 |---|---|---|
 | figures | Matplotlib SVG output, metadata and figure cleanup | Artwork, palette, DPI, padding and metadata overrides |
-| keyboard | Page navigation and event filtering | Whether to enable it |
 | notation | VexFlow rendering, SVG labels and overlays | Definitions, font metrics, subset and print conversion |
 | quizGenerator | H5P builders, metadata, images and output checking | Questions and whether to update Markdown fallback text |
 | animation and h5p media | Clearing stale animation output and checking that embeds are published | Animation pages and quiz content |

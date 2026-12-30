@@ -104,13 +104,7 @@ jobs:
           case "$BOOK" in
             beginningStatistics|modernClassicalMechanics) npm run check ;;
             understandingMusicTheory|generalChemistry) npm run verify && npm run build ;;
-            modernPhysics)
-              node scripts/export-metadata.mjs prepare
-              npm run verify
-              myst build --html --check-links
-              myst-tools pwa
-              myst-tools check-site
-              ;;
+            modernPhysics) npm run deploy ;;
             *) exit 1 ;;
           esac
       - name: Verify Optics and fingerprint print inputs

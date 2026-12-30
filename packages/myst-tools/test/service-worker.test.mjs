@@ -22,7 +22,7 @@ test('offline install, cache rotation and fallback stay inside the registration 
   };
   const self = {registration:{scope}, addEventListener:(key, fn) => { events[key] = fn; },
                 skipWaiting(){}, clients:{claim(){}}};
-  vm.runInNewContext(readFileSync(new URL('../../../config/myst/shared/service-worker.js', import.meta.url), 'utf8'),
+  vm.runInNewContext(readFileSync(new URL('../pwa/service-worker.js', import.meta.url), 'utf8'),
                      {self, caches, URL, fetch:async () => { throw Error('offline'); }});
   let result;
   const capture = promise => { result = promise; };

@@ -2,8 +2,7 @@
   "atomicPhysicsForEveryone": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "themeColor": "#0961a6",
     "media": [
@@ -17,8 +16,7 @@
     "capabilities": [
       "rendered",
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "hiddenPages": [
       "license",
@@ -39,8 +37,7 @@
   "dynamicsTextbook": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "hiddenPages": [
       "app-c-solutions-to-problems",
@@ -59,8 +56,7 @@
   "energyAndHumanAmbitions": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "hiddenPages": [
       "image-attributions",
@@ -79,8 +75,7 @@
     "capabilities": [
       "rendered",
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "hiddenPages": [
       "license",
@@ -102,8 +97,7 @@
     "capabilities": [
       "rendered",
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "hiddenPages": [
       "license",
@@ -123,8 +117,7 @@
   "introductoryChemistry": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "themeColor": "#1d6a4f",
     "hiddenPages": [
@@ -141,8 +134,7 @@
     "capabilities": [
       "pdf",
       "docx",
-      "execution",
-      "keyboard"
+      "execution"
     ],
     "exports": {
       "name": "modernClassicalMechanics"
@@ -156,8 +148,7 @@
       "h5p",
       "pdf",
       "docx",
-      "figures",
-      "keyboard"
+      "figures"
     ],
     "requiredAssets": [
       "animations/lib/animlib.js",
@@ -188,8 +179,7 @@
     "capabilities": [
       "figures",
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "figureExtras": [
       "scipy"
@@ -206,8 +196,7 @@
     "capabilities": [
       "audio",
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "themeColor": "#7a3553",
     "media": [
@@ -220,8 +209,7 @@
   "opticsTextbook": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "themeColor": "#1e40af",
     "media": [
@@ -240,8 +228,7 @@
       "h5p",
       "pdf",
       "docx",
-      "figures",
-      "keyboard"
+      "figures"
     ],
     "requiredAssets": [
       "animations/lib/animlib.js",
@@ -274,8 +261,7 @@
   "physicsOfWaves": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "sourceFormat": "libretexts",
     "themeColor": "#8d6f18",
@@ -289,8 +275,7 @@
   "principlesOfMechanics": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "themeColor": "#0960a5",
     "media": [
@@ -303,8 +288,7 @@
   "quantumComputingForTheQuantumCurious": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "printBackend": "xelatex",
     "themeColor": "#8d5c00",
@@ -321,8 +305,7 @@
       "h5p",
       "pdf",
       "docx",
-      "figures",
-      "keyboard"
+      "figures"
     ],
     "requiredAssets": [
       "animations/lib/animlib.js",
@@ -344,8 +327,7 @@
   "thermodynamics": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "spelling": true,
     "sourceFormat": "pdf-blocks",
@@ -362,8 +344,7 @@
     "capabilities": [
       "notation",
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "themeColor": "#7b3f52",
     "canary": true,
@@ -377,8 +358,7 @@
   "universityPhysicsIClassicalMechanics": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "themeColor": "#866a13",
     "media": [
@@ -391,8 +371,7 @@
   "variationalPrinciples": {
     "capabilities": [
       "pdf",
-      "docx",
-      "keyboard"
+      "docx"
     ],
     "sourceFormat": "libretexts",
     "themeColor": "#896c0d",
