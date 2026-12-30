@@ -573,8 +573,7 @@ retired since an earlier revision. When you add a profile setting or a
 
 ## Bounded migrations
 
-A migration to `myst-tools` 2.13.0 is open for every book and the template.
-To move books to a new package release, or through
+No migration is open. To move books to a new package release, or through
 `previousPins`, `previousToolchains` or `previous` file hashes, add one
 `migration` to the baseline:
 
