@@ -13,6 +13,9 @@
     "pages": "bash scripts/generate-pages-index.sh",
     "catalog:check": "bash scripts/check-repos-catalog.sh",
     "repos": "bash scripts/list-repos.sh",
+    "eleventy:packages": "scripts/release-package.sh eleventy-tools --check && scripts/release-package.sh eleventy-reader --check",
+    "eleventy:audit": "scripts/quire eleventy audit --ci",
+    "eleventy:sync": "scripts/quire eleventy sync",
     "myst:browser": "node scripts/test-myst-layout.cjs",
     "myst:lighthouse": "node scripts/myst-lighthouse.mjs"
   },

@@ -1,0 +1,36 @@
+# Configure both packages to trust this workflow before enabling push releases.
+name: Publish Eleventy packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["packages/eleventy-tools/**", "packages/eleventy-reader/**"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-eleventy-packages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.PUBLISH_ELEVENTY == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [eleventy-tools, eleventy-reader]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11.20.0
+      - run: scripts/release-package.sh ${{ matrix.package }} --publish

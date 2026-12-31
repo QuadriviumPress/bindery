@@ -3,6 +3,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import jsonschema
 from scripts import eleventy as fleet
@@ -71,7 +72,7 @@ class ContractTest(unittest.TestCase):
         with self.assertRaises(jsonschema.ValidationError):
             jsonschema.validate(self.rules, fleet.read(fleet.CONFIG / 'schema.json'))
 
-    def test_sync_preview_repeat_and_conflict(self):
+    def write_package(self):
         package = self.book / 'package.json'
         version = self.rules['eleventy']
         dependencies = {'@11ty/eleventy': version}
@@ -84,6 +85,10 @@ class ContractTest(unittest.TestCase):
             '': {'devDependencies': dependencies},
             'node_modules/@11ty/eleventy': {'version': version},
         }}))
+        return package, lock
+
+    def test_sync_preview_repeat_and_conflict(self):
+        package, lock = self.write_package()
         profile = {'family': 'markdown'}
         self.assertTrue(fleet.sync(self.book, profile)[0])
         self.assertNotIn('book:check', fleet.read(package)['scripts'])
@@ -106,6 +111,71 @@ class ContractTest(unittest.TestCase):
         result = subprocess.run(checker, cwd=self.book, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('scripts/verify-site.mjs', result.stderr)
+
+    def test_packed_cli_installs_without_bindery(self):
+        # Only install the two packages under test, with no registry access.
+        pkg = {'scripts': {'build': 'eleventy'}, 'devDependencies': {}}
+        lock = {'lockfileVersion': 3, 'packages': {'': {'devDependencies': {}}}}
+        (self.book / 'package.json').write_text(json.dumps(pkg))
+        (self.book / 'package-lock.json').write_text(json.dumps(lock))
+        fleet.sync(self.book, {'family': 'markdown'}, apply=True)
+        subprocess.run(['npm', 'ci', '--ignore-scripts', '--offline', '--no-audit', '--no-fund',
+                        '--cache', str(self.book.parent / 'cache')], cwd=self.book, check=True)
+        binary = self.book / 'node_modules/.bin/eleventy-tools'
+        help_text = subprocess.check_output([binary, '--help'], cwd=self.book, text=True)
+        self.assertIn('release', help_text)
+        subprocess.run(['node', '--input-type=module', '-e',
+                        'import { addReader } from "@quadriviumpress/eleventy-reader"'],
+                       cwd=self.book, check=True)
+
+    def test_registry_migration(self):
+        package, lock = self.write_package()
+        profile = {'family': 'markdown'}
+        fleet.sync(self.book, profile, apply=True)
+        tools = '@quadriviumpress/eleventy-tools'
+        entries = fleet.read(lock)['packages']
+        self.assertEqual(entries['node_modules/' + tools]['bin'], {'eleventy-tools': 'cli.js'})
+        expected = {key.removeprefix('node_modules/') + '@' + value['version']: value['integrity']
+                    for key, value in entries.items() if key.startswith('node_modules/@quadriviumpress/')}
+        before = {p: p.read_bytes() for p in self.book.rglob('*') if p.is_file()}
+        with patch.object(fleet, 'registry_integrity', return_value='wrong') as check:
+            changes, conflicts = fleet.sync(self.book, profile, registry=True)
+            self.assertIn('remove .bindery/eleventy-tools.tgz', changes)
+            self.assertFalse(conflicts)
+            check.assert_not_called()
+            with self.assertRaisesRegex(ValueError, 'npm integrity differs'):
+                fleet.sync(self.book, profile, apply=True, registry=True)
+            self.assertEqual(before, {p: p.read_bytes() for p in self.book.rglob('*') if p.is_file()})
+
+        with patch.object(fleet, 'registry_integrity', side_effect=expected.__getitem__) as check:
+            fleet.sync(self.book, profile, apply=True, registry=True)
+            self.assertEqual(check.call_count, len(expected))
+        self.assertEqual(fleet.sync(self.book, profile), ([], []))
+        self.assertFalse(list((self.book / '.bindery').glob('*.tgz')))
+        self.assertEqual(fleet.read(package)['devDependencies'][tools], entries['node_modules/' + tools]['version'])
+        checker = ['node', '.bindery/check.mjs']
+        subprocess.run(checker, cwd=self.book, check=True)
+        changed = fleet.read(lock)
+        changed['packages']['node_modules/' + tools]['integrity'] = 'bad'
+        lock.write_text(json.dumps(changed))
+        result = subprocess.run(checker, cwd=self.book, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(tools, result.stderr)
+
+    def test_registry_migration_preserves_local_changes(self):
+        package, _ = self.write_package()
+        profile = {'family': 'markdown'}
+        fleet.sync(self.book, profile, apply=True)
+        archive = self.book / '.bindery/eleventy-reader.tgz'
+        archive.write_bytes(b'custom')
+        pkg = fleet.read(package)
+        pkg['devDependencies']['@quadriviumpress/eleventy-tools'] = 'file:local.tgz'
+        package.write_text(json.dumps(pkg))
+        _, conflicts = fleet.sync(self.book, profile, apply=True, registry=True)
+        self.assertIn('.bindery/eleventy-reader.tgz', conflicts)
+        self.assertIn('devDependencies.@quadriviumpress/eleventy-tools', conflicts)
+        self.assertEqual(archive.read_bytes(), b'custom')
+        self.assertEqual(fleet.read(package), pkg)
 
     def test_clean_only_ignored_outputs(self):
         def run(*args):

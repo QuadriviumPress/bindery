@@ -14,6 +14,8 @@ npm run book:check
 npm run book:serve
 ```
 
+The books use the same `eleventy-tools` CLI. Run `npm exec -- eleventy-tools --help` after installation to list its commands. The CLI calls the book's `build`, `serve` and `verify` scripts, so keep those as local entry points. Pointing them back to the corresponding CLI commands would recurse. The standalone `book:audit` and `book:clean` scripts also work before installation.
+
 The check verifies the local snapshot, prepares vendor files, builds HTML and search, runs local assertions and checks every search destination. The server uses port 4000. Run the check again after editing content to refresh search. For a quick inspection use `npm run book:audit` for managed inputs or `npm run book:verify` for existing output.
 
 Run `npm run book:release` to prepare `_site` locally. For PDF books install Chromium first with `npx playwright install chromium`. College Physics also requires qpdf. A temporary loopback server serves the first build to the local printer. The release checks that all expected downloads are fresh, copies them to the asset directory, rebuilds the site and verifies the published files. College Physics assembles each chapter in summary order and preserves section pagination. After removing or renaming a chapter, run `npm run book:clean` before rebuilding to avoid publishing stale files.
@@ -40,6 +42,37 @@ An audit of several books fails when an unmanaged source file is identical in tw
 
 To share a file that already exists in several books, compare the versions first. Put the chosen version in a layer, copy it over the local versions and run `sync --apply`. Sync stops rather than overwrite an unrecognized version. Compare the built pages and search index before and after.
 
+## Release the npm packages
+
+The shared packages are `@quadriviumpress/eleventy-tools` and `@quadriviumpress/eleventy-reader`. Run these commands in Bindery using Node 26 and npm 11.20.0.
+
+```sh
+npm run eleventy:packages
+npm run eleventy:audit
+npm run eleventy:sync -- --book astronomy --json
+```
+
+The first command tests both packages and compares the current versions with npm. It fails if a published version differs. For a new version it previews the archive. The other commands run Quire's fleet audit and sync preview. None publishes a package or writes to a book.
+
+For the first public release, a maintainer with access to the npm scope can run the following from the tested Bindery revision. These commands publish to npm.
+
+```sh
+scripts/release-package.sh eleventy-tools --publish
+scripts/release-package.sh eleventy-reader --publish
+```
+
+Configure each package's trusted publisher for `QuadriviumPress/bindery` and [`publish-eleventy.yml`](../.github/workflows/publish-eleventy.yml). Set the repository variable `PUBLISH_ELEVENTY` to `true` to release package changes on pushes to `main`. The workflow also supports manual dispatch from `main`. It skips identical versions. Bump only the package that changed.
+
+Books initially use local archives. After both versions are public, preview and apply the move to exact registry versions, starting with one book per family.
+
+```sh
+npm run eleventy:sync -- --registry --book astronomy --json
+npm run eleventy:sync -- --registry --book astronomy --apply
+npm run eleventy:audit -- --book astronomy
+```
+
+The preview works offline. Apply checks both published SHA-512 integrity values against the local archives before changing a book. It updates the lockfile and snapshot and removes only the two unmodified managed archives. Modified archives block migration. Subsequent syncs keep the book on npm without requiring `--registry`. Omit `--book` to select the full catalog. Reinstall with `npm ci` and test before committing each book.
+
 ## Review and roll out an update
 
 From Bindery, install Python's jsonschema package and use the same npm version as the books. By default Quire looks beside Bindery. Supply `--root /path/to/books` to choose another parent. Repeat `--book` to select several repositories.
@@ -54,10 +87,10 @@ scripts/quire eleventy sync --book astronomy --ci
 The preview reports installed and target versions, proposed files and conflicts. Only `sync --apply` writes changes. A changed managed file blocks the update for that book. Compare it with the last committed snapshot and move any intentional customization into a local adapter or the Bindery template before retrying.
 
 - Edit [reader sources](../packages/eleventy-reader) for shared navigation, search and icons. It also holds the theme and print styles. Edit `theme.css` only. The OpenStax version is derived from it. Keep the existing public asset URLs. Edit [build tools](../packages/eleventy-tools) for Eleventy settings, vendor copying, search, site verification and PDF output.
-- Bump the affected package version. Quire runs `npm pack` with lifecycle scripts disabled and records the archives as file dependencies with SHA-512 integrity in each lockfile. The two shared packages use the book's installed tools. Keep them free of additional install-time dependencies unless the lockfile generator also changes.
+- Bump the affected package version. Quire runs `npm pack` with lifecycle scripts disabled and records SHA-512 integrity in each lockfile. For registry books, publish the package before applying version updates. The two shared packages use the book's installed tools. Keep them free of additional install-time dependencies unless the lockfile generator also changes.
 - Edit [templates and profiles](../config/eleventy) for setup and workflows. Edit [shared files](../config/eleventy/files) for templates and the OpenStax, Electromagnetics and MecMath converters. Keep macros, content checks and branding in the book. The Markdown CI workflow also stays local.
 - Test one book per affected family. Reinstall with `npm ci`, run `npm run book:check`, compare routes, anchor IDs and search records, then test the release for PDF consumers. Run the browser checks below before updating the rest.
-- Commit package archives, manifests, lockfiles and generated files together in each book. To roll back, revert the corresponding book commit and reinstall. Revert the Bindery change as well if the rollout is being withdrawn across the fleet.
+- Commit manifests, lockfiles, generated files and any local package archives together in each book. To roll back, revert the corresponding book commit and reinstall. Revert the Bindery change as well if the rollout is being withdrawn across the fleet.
 
 ## Check the reader
 
@@ -66,7 +99,8 @@ In Bindery run `npm ci --ignore-scripts` and `npx playwright install chromium`. 
 ```sh
 node scripts/eleventy-browser.mjs ../astronomy ../classicalMechanics ../college-physics-textbook
 node scripts/eleventy-worker-test.mjs ../astronomy ../classicalMechanics ../college-physics-textbook
-node --test scripts/tests/eleventy-tools.test.mjs
+npm test --prefix packages/eleventy-tools
+npm test --prefix packages/eleventy-reader
 python3 -m unittest scripts.tests.test_eleventy
 ```
 

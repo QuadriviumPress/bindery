@@ -130,7 +130,7 @@ def inspect(book, rules):
 
 
 MANIFEST = '.bindery/eleventy.json'
-TOOL = 'node node_modules/@quadriviumpress/eleventy-tools/'
+REGISTRY = 'https://registry.npmjs.org/'
 
 
 def layers(name, family, rules):
@@ -163,28 +163,23 @@ def facts(name, family):
 
 
 def commands(profile):
-    pdf = TOOL + 'pdf.js'
-    return {
-        **({'book:pdf': pdf} if profile.get('pdf') else {}),
-        **({'postbuild': TOOL + 'search.js'} if profile['family'] != 'markdown' else {}),
-        **({'generate:pdf': TOOL + 'print.js'} if profile['family'] == 'latex' else {}),
-        'book:release': 'npm run book:check' + (
-            ' && npm run book:pdf && npm run book:check && ' + pdf + ' --verify'
-            if profile.get('pdf') else ''),
-        'book:assets': 'npm run update:vendor --if-present',
-        'book:build': 'npm run book:assets && npm run build' + (
-            ' && npm run generate:search-index' if profile['family'] == 'markdown' else ''),
-        'book:clean': 'node .bindery/clean.mjs',
-        'book:audit': 'node .bindery/check.mjs',
-        'book:check': 'npm run book:audit && npm run book:build && npm run book:verify',
-        'book:verify': ('npm run verify && ' if profile['family'] != 'markdown' else '') + 'node scripts/verify-site.mjs',
-        **({
-            'update:mathjax': TOOL + 'vendor.js ' + profile['math'],
-            'update:minisearch': TOOL + 'vendor.js minisearch',
-        } if profile.get('vendor') else {}),
-        'book:serve': 'npm run book:assets && npm run serve',
-        **({'verify': 'node scripts/verify-site.mjs'} if profile['family'] == 'markdown' else {}),
-    }
+    scripts = {f'book:{cmd}': f'eleventy-tools {cmd}'
+               for cmd in ('assets', 'build', 'check', 'release', 'serve', 'verify')}
+    # Audit and cleanup work even before npm ci.
+    scripts['book:clean'] = 'node .bindery/clean.mjs'
+    scripts['book:audit'] = 'node .bindery/check.mjs'
+    if profile.get('pdf'):
+        scripts['book:pdf'] = 'eleventy-tools pdf'
+    if profile['family'] == 'markdown':
+        scripts['verify'] = 'node scripts/verify-site.mjs'
+    else:
+        scripts['postbuild'] = 'eleventy-tools search'
+    if profile['family'] == 'latex':
+        scripts['generate:pdf'] = 'eleventy-tools print'
+    if profile.get('vendor'):
+        scripts['update:mathjax'] = 'eleventy-tools vendor ' + profile['math']
+        scripts['update:minisearch'] = 'eleventy-tools vendor minisearch'
+    return scripts
 
 
 @functools.cache
@@ -196,26 +191,42 @@ def packed(name):
         return read(source / 'package.json'), next(Path(folder).glob('*.tgz')).read_bytes()
 
 
-def dependencies(book, pkg, files):
+@functools.cache
+def registry_integrity(spec):
+    return json.loads(subprocess.check_output(
+        ['npm', 'view', spec, 'dist.integrity', '--json', '--registry=' + REGISTRY], text=True))
+
+
+def dependencies(book, pkg, files, registry):
     lock = read(book / 'package-lock.json')
     entries = lock['packages']
+    shared = {}
     for name in PACKAGES:
         meta, data = packed(name)
         path = f'.bindery/{name}.tgz'
-        files[path] = data
         key = meta['name']
-        spec = 'file:' + path
+        version = meta['version']
+        integrity = 'sha512-' + base64.b64encode(hashlib.sha512(data).digest()).decode()
+        if registry:
+            spec = version
+            resolved = f'{REGISTRY}{key}/-/{name}-{version}.tgz'
+        else:
+            files[path] = data
+            spec = resolved = 'file:' + path
         pkg['devDependencies'][key] = spec
         entries['']['devDependencies'][key] = spec
-        integrity = base64.b64encode(hashlib.sha512(data).digest()).decode()
-        entries['node_modules/' + key] = dict(version=meta['version'], resolved=spec,
-                                             integrity='sha512-' + integrity, dev=True,
-                                             license=meta['license'])
+        entry = dict(version=version, resolved=resolved, integrity=integrity,
+                     dev=True, license=meta['license'])
+        for field in ('bin', 'engines'):
+            if field in meta:
+                entry[field] = meta[field]
+        entries['node_modules/' + key] = shared[key] = entry
     if lock != read(book / 'package-lock.json'):
         files['package-lock.json'] = (json.dumps(lock, indent=2, ensure_ascii=False) + '\n').encode()
+    return shared
 
 
-def guide(book, profile):
+def guide(book, profile, registry):
     lines = [
         f'# Maintaining {book.name}',
         '',
@@ -241,8 +252,9 @@ def guide(book, profile):
     if profile.get('pdf'):
         lines += ['', 'Run `npx playwright install chromium` before a release. The release',
                   'generates PDFs from the first build and checks them after the final build.']
-    lines += ['', 'Keep the package archives and lockfile together. They allow installation',
-              'without a Bindery checkout. Review changes to local renderers separately.']
+    lines += ['', 'Run `npm exec -- eleventy-tools --help` to list shared commands.',
+              'Commit exact npm pins and lockfile together.' if registry else
+              'Keep the package archives and lockfile together until the npm release is available.']
     return ('\n'.join(lines) + '\n').encode()
 
 
@@ -258,13 +270,13 @@ def matrix(rows):
     return '\n'.join(lines)
 
 
-def managed(book, profile):
+def managed(book, profile, registry=False):
     files = owned(book.name, profile['family'], contract())
     files['.bindery/book.json'] = (
         json.dumps(facts(book.name, profile['family']), indent=2, ensure_ascii=False) + '\n').encode()
     files['.bindery/clean.mjs'] = (CONFIG / 'clean.mjs').read_bytes()
     files['.bindery/check.mjs'] = (CONFIG / 'check.mjs').read_bytes()
-    files['.bindery/README.md'] = guide(book, profile)
+    files['.bindery/README.md'] = guide(book, profile, registry)
     files['.github/actions/eleventy-setup/action.yml'] = (CONFIG / 'setup.yml').read_bytes()
     files['.github/workflows/deploy.yml'] = (CONFIG / 'deploy.yml').read_bytes()
     if profile['family'] != 'markdown':
@@ -273,25 +285,40 @@ def managed(book, profile):
     return files
 
 
-def sync(book, profile, apply=False):
+def sync(book, profile, apply=False, registry=False):
     """Compare only owned fields. Refuse changed or unrecognized local files."""
     pkg = read(book / 'package.json')
     manifest = book / MANIFEST
     old = read(manifest) if manifest.exists() else {'files': {}, 'scripts': {}}
     scripts = commands(profile)
-    files = managed(book, profile)
-    dependencies(book, pkg, files)
+    # After a book adopts npm, ordinary audits and syncs keep its exact pins.
+    registry = registry or bool(old.get('registry'))
+    files = managed(book, profile, registry)
+    shared = dependencies(book, pkg, files, registry)
     rules = contract()
     versions = {'@11ty/eleventy': rules['eleventy']}
-    for name in PACKAGES:
-        meta, _ = packed(name)
-        versions[meta['name']] = meta['version']
+    versions.update({key: entry['version'] for key, entry in shared.items()})
     state = dict(files={k: digest(v) for k, v in files.items() if k != 'package-lock.json'},
                  scripts=scripts, packages=versions, packageManager=rules['packageManager'])
-    changes, conflicts = [], []
-    for key, current in read(book / 'package.json')['devDependencies'].items():
-        if key in versions and current != pkg['devDependencies'][key]:
+    changes, conflicts, remove = [], [], []
+    if registry:
+        state['registry'] = {key: entry['integrity'] for key, entry in shared.items()}
+    current_deps = read(book / 'package.json')['devDependencies']
+    for key in shared:
+        path = '.bindery/' + key.split('/')[1] + '.tgz'
+        previous = old.get('packages', {}).get(key) if old.get('registry') else 'file:' + path
+        if current_deps.get(key) not in (None, previous, pkg['devDependencies'][key]):
             conflicts.append('devDependencies.' + key)
+        if registry:
+            archive = book / path
+            if archive.is_symlink() or not archive.resolve().is_relative_to(book.resolve()):
+                raise ValueError('unsafe archive ' + path)
+            if archive.exists():
+                if digest(archive.read_bytes()) != old['files'].get(path):
+                    conflicts.append(path)
+                else:
+                    remove.append(path)
+                    changes.append('remove ' + path)
     for key, value in scripts.items():
         current = pkg['scripts'].get(key)
         if current != value:
@@ -315,12 +342,19 @@ def sync(book, profile, apply=False):
                 conflicts.append(name)
         pending[name] = data
     if apply and not conflicts:
+        if registry and pending:
+            for key, expected in state['registry'].items():
+                spec = key + '@' + versions[key]
+                if registry_integrity(spec) != expected:
+                    raise ValueError('npm integrity differs for ' + spec)
         for name, data in pending.items():
             target = book / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
             if target.suffix == '.sh':
                 target.chmod(0o755)
+        for name in remove:
+            (book / name).unlink()
     return changes + list(pending), conflicts
 
 
@@ -351,7 +385,11 @@ def main():
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--ci', action='store_true', help='fail on drift')
     parser.add_argument('--apply', action='store_true', help='write planned sync changes')
+    parser.add_argument('--registry', action='store_true',
+                        help='switch sync to exact npmjs.org pins after publication')
     args = parser.parse_args()
+    if args.registry and args.command != 'sync':
+        parser.error('--registry requires sync')
     if args.apply and args.command != 'sync':
         parser.error('--apply requires sync')
     rules = contract()
@@ -360,7 +398,7 @@ def main():
         try:
             row = inspect(args.root / name, rules)
             if 'profile' in row:
-                changes, conflicts = sync(args.root / name, row['profile'], args.apply)
+                changes, conflicts = sync(args.root / name, row['profile'], args.apply, args.registry)
                 if args.apply and changes and not conflicts:
                     row = inspect(args.root / name, rules)
                 packages = {}

@@ -121,8 +121,6 @@ jobs:
           node-version: "26"
       - run: npm install -g npm@11.20.0
       - run: npm ci --ignore-scripts --no-audit
-      - name: Test shared Eleventy utilities
-        run: node --test scripts/tests/eleventy-tools.test.mjs
 
       - name: Bindery unit tests
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
@@ -135,10 +133,11 @@ jobs:
           if ! git cat-file -e "$BEFORE:config/myst/profiles.json" 2>/dev/null; then BEFORE=HEAD^1; fi
           python3 scripts/myst_sync.py exceptions --base "$BEFORE" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Test the shared MyST packages and their versions
+      - name: Test the shared textbook packages and their versions
         run: |
           scripts/release-package.sh myst-tools --check
           scripts/release-package.sh myst-media --check
+          npm run eleventy:packages
 
       - name: Validate Claude plugin marketplace
         run: python3 -m json.tool .claude-plugin/marketplace.json > /dev/null

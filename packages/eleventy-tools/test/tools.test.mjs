@@ -2,8 +2,7 @@ import { after, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { verifySite } from '../../packages/eleventy-tools/index.js';
-import { htmlTheme } from '../../packages/eleventy-reader/index.js';
+import { verifySite } from '../index.js';
 
 // The remaining modules read .bindery/book.json from the working directory.
 const home = process.cwd();
@@ -14,8 +13,8 @@ writeFileSync(folder + '/.bindery/book.json', JSON.stringify({
 }));
 process.chdir(folder);
 delete process.env.VERCEL;
-const { book } = await import('../../packages/eleventy-tools/book.js');
-const { configureBook, prefixUrls } = await import('../../packages/eleventy-tools/config.js');
+const { book } = await import('../book.js');
+const { configureBook, prefixUrls } = await import('../config.js');
 process.chdir(home);
 after(() => rmSync(folder, { recursive: true, force: true }));
 
@@ -43,14 +42,6 @@ test('keep book overrides and passthrough paths', () => {
   assert.equal(result.pathPrefix, '/sample/');
   assert(calls.some(([name, target]) => name === 'addWatchTarget' && target === './tex/'));
   assert(calls.some(([name, map]) => name === 'addPassthroughCopy' && map.assets && map.figures));
-});
-
-test('key the OpenStax dark theme off the html element', () => {
-  const css = htmlTheme('a {}\nbody.dark-mode {\n}\nbody.dark-mode .x {}');
-  assert(!css.includes('body.dark-mode'));
-  assert(css.includes('html.dark-mode body .x {}'));
-  assert(css.includes('color-scheme: dark'));
-  assert.throws(() => htmlTheme('a {}'), /dark-mode/);
 });
 
 test('reject missing media, broken results and incorrect record counts', t => {

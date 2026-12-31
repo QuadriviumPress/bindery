@@ -25,7 +25,7 @@ pointer-bump commits to keep in sync.
 
 ## Contents
 
-For Eleventy, see the [maintenance guide](doc/eleventy.md) and [capability matrix](doc/eleventy-inventory.md). Run `scripts/quire eleventy audit --ci` to check the fleet or `scripts/quire eleventy sync --json` to preview package updates.
+For Eleventy, see the [maintenance guide](doc/eleventy.md) and [capability matrix](doc/eleventy-inventory.md). Run `npm run eleventy:audit` to check the fleet, `npm run eleventy:sync` to preview updates or `npm run eleventy:packages` to test both packages against npm.
 
 See the [MyST fleet inventory](doc/myst-inventory.md) and [drift audit guide](doc/myst-drift.md) for template comparisons and migration previews. Run `scripts/quire myst status` from Bindery and [preview fleet updates](doc/myst-drift.md#synchronize-local-checkouts) with `scripts/quire myst diff`.
 For coordinated package releases, [preview and stage upgrades](doc/myst-drift.md#coordinated-package-upgrades) with `scripts/quire myst upgrade --dry-run` and check progress with `scripts/quire myst rollout-status`. `scripts/quire myst audit` summarizes drift, upgrades and open migrations for the whole fleet.
@@ -41,6 +41,8 @@ Start with the [MyST publishing handbook](doc/myst-handbook.md) for authoring, g
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | Deploys `docs/index.html` to `quadriviumpress.github.io/bindery` |
 | [`scripts/`](scripts/) | Catalog query/clone/compliance/pages-generation tooling -- see below |
 | [`doc/codex-proofread.md`](doc/codex-proofread.md) | Fleet-wide Codex spelling/typo pass (`scripts/codex-proofread.sh`) |
+| [`packages/eleventy-tools/`](packages/eleventy-tools/) | Shared Eleventy CLI, build, search, PDF and site checks |
+| [`packages/eleventy-reader/`](packages/eleventy-reader/) | Shared Eleventy reader, styles and navigation |
 | [`packages/myst-tools/`](packages/myst-tools/) | Shared npm package and [capability requirements](doc/myst-drift.md#composing-a-book-profile) for MyST books |
 | [`config/`](config/) | Canonical Dependabot and Claude-settings templates |
 | [`structure/repos.json`](structure/repos.json) | Machine-readable catalog of org repositories |
