@@ -7,10 +7,6 @@ set -euo pipefail
 # Otherwise multiple downloads can write the same ZIP at the same time.
 unset DISPLAY WAYLAND_DISPLAY
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null
-if [[ -f scripts/print-images.py ]]; then
-  python3 scripts/print-images.py prepare
-  trap 'python3 scripts/print-images.py restore' EXIT
-fi
 for spec in typst/lapreprint-typst docx/default; do
   format=${spec%/*}
   name=${spec#*/}

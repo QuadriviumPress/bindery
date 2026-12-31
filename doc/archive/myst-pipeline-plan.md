@@ -1,5 +1,7 @@
 # Speeding up MyST builds and publication
 
+The timing pilot has ended. Its historical workflow is linked below.
+
 Proposed 28 December 2026. Scope covers the 21 active MyST books in the
 [Bindery catalogue](../../structure/repos.json). Keep local author commands
 working and measure PR feedback separately from Pages publication.
@@ -31,7 +33,6 @@ The [timing report](../../scripts/myst_timings.py) reads GitHub using the authen
 python3 scripts/myst_timings.py > timings.json
 python3 scripts/myst_timings.py opticsTextbook --workflow deploy --limit 3
 python3 scripts/myst_timings.py modernPhysics --workflow exports
-python3 scripts/myst_timings.py --workflow myst-pilot
 ```
 
 By default the report requests up to ten successful CI and ten successful
@@ -52,7 +53,7 @@ first job start gives a modeled median of 101 seconds, assuming unchanged
 job durations and final handoff. This optimistic estimate excludes added
 runner contention and cannot establish production savings.
 
-The [manual workflow](../../.github/workflows/myst-pilot.yml) runs in Bindery.
+The [manual workflow](https://github.com/QuadriviumPress/bindery/blob/828d979fea709611bd0da91c2cc832b65eec23da/.github/workflows/myst-pilot.yml) runs in Bindery.
 It resolves each book's main SHA once for both audit and build. Run canaries
 first, then extended after the Optics cache scripts reach its main branch.
 Compare widths 2 and 6 with unchanged pins. Each matrix has its own limit.

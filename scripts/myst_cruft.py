@@ -73,13 +73,22 @@ def scan(repo, revision):
             ".html", ".css", ".py", ".sh", ".svg", ".ipynb", ".tex", ".xml"
         } and not path.startswith(("source/", "h5p/libraries/")):
             text = unquote(data.decode(errors="replace"))
-            for token in re.findall(r"(?<![\w.@+-])[\w.@+-]+\.[a-zA-Z0-9]{1,10}\b", text):
+            for token in re.findall(r"(?<![\w.@+-])[\w.@+-]+(?:\(\d+\))?\.[a-zA-Z0-9]{1,10}\b", text):
                 mentions[token].add(path)
+            for media_id in re.findall(r"\{(?:animation|audio)\}[ \t]+([\w-]+)\s*$", text, re.M):
+                mentions[media_id + ".svg"].add(path)
         rows.append(dict(book=repo.name, revision=revision, path=path, mode=mode,
                          object=oid, bytes=len(data),
                          sha256=hashlib.sha256(data).hexdigest() if kind == "blob" else ""))
+    paths = {row["path"] for row in rows}
     for row in rows:
         path = row["path"]
+        image = Path(path)
+        row["print_for"] = ""
+        if image.suffix.lower() in {".jpg", ".jpeg"}:
+            web = image.with_suffix(".avif")
+            if str(web) in paths and mentions[web.name] - {str(web)}:
+                row["print_for"] = str(web)
         refs = sorted(mentions[Path(path).name] - {path})
         row.update(mentions=len(refs), example=refs[0] if refs else "")
     return rows
@@ -100,6 +109,12 @@ def classify(row):
         return "KEEP", "source or conversion evidence"
     if p.startswith(("doc/", "docs/")) or "AUDIT" in p or p == "QA-REPORT.md":
         return "REVIEW", "check publication, currency and unique guidance"
+    if Path(p).name == "ATTRIBUTIONS.md":
+        return "KEEP", "asset attribution ledger"
+    if p == "images/simulation-placeholder.png":
+        return "KEEP", "default simulation fallback"
+    if row.get("print_for"):
+        return "KEEP", "JPEG original used for print"
     if p.startswith(("images/", "img/", "assets/", "icons/")) and not row["mentions"]:
         return "REVIEW", "no literal filename detected, check dynamic uses and attribution"
     if p.startswith(("scripts/", "plugins/", "css/", "pwa/", ".github/", "templates/")):

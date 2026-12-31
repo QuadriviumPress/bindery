@@ -123,12 +123,16 @@ lockfile digest must match the package. Keep publishing in dependency order.
 Merge Bindery first and check both npm integrity values against the staged
 locks before releasing the starter and books.
 
-When a release also changes managed files or adapters in the books, open a
-[transition](#staged-releases) and migrate each book in one change. The
+When a release also changes managed files or adapters in the books, use a
+[coordinated release](#coordinated-releases). The
 rollout workflow and Dependabot open version-only pull requests, so skip the
 workflow for such a release and close any such Dependabot pull requests.
 
 ## Continuous enforcement
+
+Standard CI and deployment commands run `npm run verify` once as part of
+the book build. Drift checks enforce the scripts. Custom build commands
+still run the shared verifier directly when installed.
 
 The [reusable CI workflow](../.github/workflows/ci.yml) runs a separate
 read-only **MyST drift** job on book pull requests and manual CI runs.
@@ -155,15 +159,15 @@ repository. Use `--json` for full details.
 
 | Condition | CI result |
 |---|---|
-| Contract error, missing TOC target or migration outside a reviewed transition | Fail |
+| Contract error, missing TOC target or pending file migration | Fail |
 | Shared package or pinned dependency at another version outside an open migration | Fail |
-| Edited managed block, file or asset outside a reviewed transition | Fail |
+| Edited managed block, file or asset | Fail |
 | Local alias of a managed command, local copy of a shared module or repeated renderer pin | Fail |
 | Custom `pre` or `post` hook on a managed command or `test` | Fail |
 | Workflow or job that the profile does not declare | Fail |
 | Relaxed `structure` flag, `verify` step that can hide a failure, or undeclared `error_rules` entry | Fail |
 | New infrastructure exception or redundant profile setting | Fail the contract |
-| Compatibility allowance without an open migration or transition | Fail the contract |
+| Compatibility allowance without an open migration | Fail the contract |
 | Missing `AGENTS.md` heading | Fail |
 | Missing image description detected by the audit or unclosed figure | Fail |
 | Explicit solution without a matching exercise label | Fail |
@@ -190,7 +194,7 @@ requires the repository’s branch rules to require that check.
   metadata, missing TOC targets, infrastructure drift and capability mismatches. These fail the audit.
 - **Migrations** match a known previous implementation. They also fail
   `--check`. Use `--dry-run` to see unified diffs.
-- **Review** lists work covered by an open migration or transition.
+- **Review** lists work covered by an open migration.
 - **Recognized variations** are workflows rendered from a book profile.
   A different theme color is accepted only when the rendered
   template file matches byte for byte.
@@ -357,8 +361,11 @@ books do not install the package. Select `audio` before `export` to install the 
 styles and stable clip URLs. Add any new plugin to the shared package.
 
 The [shared print driver](../packages/myst-tools/build-exports.sh) handles
-two-edition TeX, executed notebooks and Typst. Typst books package print
-downloads during deployment and copy configured outputs for local previews.
+two-edition TeX, single-edition XeLaTeX, executed notebooks and Typst.
+The package owns image substitution, float repair and Word preparation.
+Keep the export slug and book-specific conversion settings in the book's
+[print adapters](../packages/myst-tools/README.md#print-backends).
+Typst books package print downloads during deployment and copy configured outputs for local previews.
 The other print books call the shared [exports workflow](../.github/workflows/exports.yml).
 
 ```yaml
@@ -625,33 +632,13 @@ canaries' main branch package versions, deployment runs and live sites.
 After merging the remaining PRs run `verify` to repeat those checks for
 every book. Preview and verification never open PRs. Then close the migration.
 
-## Staged releases
+## Coordinated releases
 
-Use the optional `transition` in the baseline when a change has to reach
-files that each book owns. No transition is open. The 2.1 to 2.2 navigation
-change used one and closed on 28 December 2026. Its `previous` map records SHA-256
-hashes of the reviewed old files in each checkout. For navigation these were
-`myst.yml`, `scripts/site-check.json` and `SOURCES.md`. Update them together. The template
-and individual books can move independently. The new state must satisfy
-the normal checks. For a managed migration, list every pending path for
-that book, including lockfiles if applicable, and keep the normal migration
-rules. Test the starter separately. The CSS migration uses Bindery's
-canonical stylesheet even while the starter is on the old version.
+For book-owned files, update each book's configuration, content and lockfile together.
+Run the fleet audit on the proposed checkouts before publishing Bindery.
+Pending file changes and navigation errors block CI. Only the version allowances
+listed under [bounded migrations](#bounded-migrations) can defer package updates.
 
-1. Record the prior version, owner and review date. Test both releases,
-   a partial migration within one book and a rollback. A matching previous
-   set moves only the listed changes to review in CI. Unrelated failures
-   still block. After the review date pending changes block again.
-2. Land compatibility in Bindery first. Update the starter, pilot books and
-   remaining books in separate changes. Use `scripts/quire myst status`
-   for pending books. The diff command reports manual navigation updates
-   separately from patches. Sync never rewrites credits or book YAML.
-3. Review the weekly CI summaries for pending books. To roll back, restore
-   the complete prior set for the affected book. Once all default branches
-   pass without pending notices, remove the transition and rerun self-check.
-   Never refresh old hashes simply to clear an unexpected difference.
-
-The weekly browser tests exercise the new header even during rollout.
 Build with `BASE_URL=/NAME` and run `npm run myst:browser -- --pages --book NAME`
 from Bindery. The tests activate home and credits with Enter, check browser
 history and inspect the catalogue URL at 320 and 1280 pixels.

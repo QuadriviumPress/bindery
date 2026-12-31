@@ -31,8 +31,7 @@ def validate(base, names):
     migration = base.get("migration")
     legacy = allowances(base)
     if not migration:
-        return [f"baseline: {key} needs an open migration or transition" for key in legacy
-                if "transition" not in base]
+        return [f"baseline: {key} needs an open migration" for key in legacy]
     errors = []
     date.fromisoformat(migration["deadline"])
     if migration["target"] != base["version"]:
@@ -83,7 +82,7 @@ def status(base, root, rows, today=None):
     migration = base.get("migration")
     if not migration:
         return [], []
-    changed = {row["book"] for row in rows if row.get("changes") or row.get("transition")}
+    changed = {row["book"] for row in rows if row.get("changes")}
     steps = migration.get("packages", {})
     pending, problems = [], []
     for book in migration["repositories"]:

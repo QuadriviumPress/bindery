@@ -1,7 +1,6 @@
 import importlib.util
 from pathlib import Path
 import unittest
-import subprocess
 
 import yaml
 
@@ -41,30 +40,5 @@ class TimingTests(unittest.TestCase):
 
     def test_myst_concurrency(self):
         workflows = ROOT / ".github/workflows"
-        pilot = yaml.safe_load((workflows / "myst-pilot.yml").read_text())
-        # PyYAML reads the unquoted workflow key on as True.
-        width = pilot[True]["workflow_dispatch"]["inputs"]["width"]
-        self.assertEqual(width["default"], "6")
-        self.assertIn("2", width["options"])
-        for job in ("audit", "build"):
-            self.assertEqual(pilot["jobs"][job]["strategy"]["max-parallel"], "${{ fromJSON(inputs.width) }}")
         checks = yaml.safe_load((workflows / "bindery-selfcheck.yml").read_text())
         self.assertEqual(checks["jobs"]["myst-integration"]["strategy"]["max-parallel"], 6)
-
-    def test_pilot_is_read_only_and_pinned(self):
-        pilot = yaml.safe_load((ROOT / ".github/workflows/myst-pilot.yml").read_text())
-        self.assertEqual(pilot["permissions"], {"contents": "read"})
-        jobs = pilot["jobs"]
-        self.assertEqual(set(jobs), {"plan", "audit", "build", "verdict"})
-        for name in ["audit", "build"]:
-            self.assertEqual(jobs[name]["needs"], "plan")
-            checkout = next(s["with"] for s in jobs[name]["steps"] if "repository" in s.get("with", {}))
-            self.assertEqual(checkout["ref"], "${{ matrix.sha }}")
-            self.assertFalse(checkout["persist-credentials"])
-        self.assertEqual(set(jobs["verdict"]["needs"]), {"audit", "build"})
-        verdict = jobs["verdict"]["steps"][0]["run"]
-        for audit, build in [("failure", "success"), ("success", "failure"),
-                             ("skipped", "success"), ("success", "success")]:
-            script = verdict.replace("${{ needs.audit.result }}", audit).replace("${{ needs.build.result }}", build)
-            result = subprocess.run(["bash", "-e", "-c", script])
-            self.assertEqual(result.returncode == 0, audit == build == "success")

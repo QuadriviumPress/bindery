@@ -1,6 +1,5 @@
 """Compare local MyST books with the Bindery contract. Read-only by default."""
 import argparse
-from datetime import date
 import json
 from pathlib import Path
 import re
@@ -12,7 +11,7 @@ import yaml
 
 from lib.myst_media import assets, styles, preparation, configuration, render_yaml
 from lib.myst_shared import BLOCKS, adapter_errors, render_block
-from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors, transition_review
+from lib.myst_contract import BASE_CONFIG, commands, extend, navigation_errors
 from lib.myst_package import MEDIA, MEDIA_VERSION, PACKAGE, READING_HISTORY, RULES, SOURCE, package_status, requirements, verify_package
 from lib.myst_sync import END_STYLE, READING, STYLE, apply, plan, preview, sha
 from lib import myst_exceptions, myst_migration
@@ -38,16 +37,11 @@ def contract():
     jsonschema.validate({"baseline": base, "profiles": profiles}, load(CONFIG / "contract.schema.json"))
     if problems := myst_migration.validate(base, targets(base, profiles)):
         raise ValueError("\n".join(problems))
-    if release := base.get("transition"):
-        date.fromisoformat(release["reviewDate"])
-        if release["from"] == base["version"] or set(release["previous"]) - targets(base, profiles).keys():
-            raise ValueError("Invalid transition version or book")
     verify_package(base)
     for name, profile in profiles.items():
         derive(profile)
         if ("figures" in profile["capabilities"]) != ("figures" in profile):
             raise ValueError(f"{name} needs both a figures profile and capability")
-        profile["siteCheck"] = True
         profile["capabilities"].insert(0, "pwa")
         if set(profile["capabilities"]) - RULES.keys():
             raise ValueError(f"{name} uses an undefined capability")
@@ -83,7 +77,7 @@ def contract():
 
 
 def targets(base, profiles):
-    template = {"capabilities": ["pwa"], "siteCheck": True, "hiddenPages": ["sources"]}
+    template = {"capabilities": ["pwa"], "hiddenPages": ["sources"]}
     return {base["template"]: template, **profiles}
 
 
@@ -174,27 +168,25 @@ def audit(book, base, profile, reference):
     for key, expected in commands(base, profile).items():
         compare("package.json", key, scripts.get(key), expected)
     search = {}
-    if profile.get("siteCheck"):
-        try:
-            checks = load(book / "scripts/site-check.json")
-            jsonschema.validate(checks, load(CONFIG / "site-check.schema.json"))
-            search = checks.get("search", {})
-            compare("scripts/site-check.json", "themeColor", checks.get("themeColor"), profile.get("themeColor"))
-            if not any(search.values()):
-                errors.append("scripts/site-check.json needs a searchable page")
-            for slug in profile.get("hiddenPages", []):
-                compare("scripts/site-check.json", slug, search.get(slug), False)
-            for asset in profile.get("requiredAssets", []):
-                if asset not in checks.get("required", []):
-                    errors.append(f"scripts/site-check.json must require {asset}")
-                if asset not in checks.get("staticFiles", []) and not any(
-                        asset.startswith(d + "/") for d in checks.get("staticDirs", [])):
-                    errors.append(f"scripts/site-check.json needs a stable URL for {asset}")
-        except jsonschema.ValidationError as exc:
-            errors.append(f"scripts/site-check.json {exc.json_path}: {exc.message}")
-        except (OSError, ValueError) as exc:
-            errors.append(f"scripts/site-check.json: {exc}")
-
+    try:
+        checks = load(book / "scripts/site-check.json")
+        jsonschema.validate(checks, load(CONFIG / "site-check.schema.json"))
+        search = checks.get("search", {})
+        compare("scripts/site-check.json", "themeColor", checks.get("themeColor"), profile.get("themeColor"))
+        if not any(search.values()):
+            errors.append("scripts/site-check.json needs a searchable page")
+        for slug in profile.get("hiddenPages", []):
+            compare("scripts/site-check.json", slug, search.get(slug), False)
+        for asset in profile.get("requiredAssets", []):
+            if asset not in checks.get("required", []):
+                errors.append(f"scripts/site-check.json must require {asset}")
+            if asset not in checks.get("staticFiles", []) and not any(
+                    asset.startswith(d + "/") for d in checks.get("staticDirs", [])):
+                errors.append(f"scripts/site-check.json needs a stable URL for {asset}")
+    except jsonschema.ValidationError as exc:
+        errors.append(f"scripts/site-check.json {exc.json_path}: {exc.message}")
+    except (OSError, ValueError) as exc:
+        errors.append(f"scripts/site-check.json: {exc}")
     config = yaml.safe_load((book / "myst.yml").read_text())
     if config.get("extends") == BASE_CONFIG:
         config = extend(yaml.safe_load((SOURCE / "myst.base.yml").read_text()), config)
@@ -257,8 +249,7 @@ def audit(book, base, profile, reference):
                 errors.append(f"{style} needs one shared reading styles block")
                 status = "error"
             elif sha(prefix + marker) != spec["sha256"]:
-                previous = base.get("transition", {}).get("previous", {}).get(book.name, {})
-                if (book != reference or style in previous) and sha(prefix + marker) in spec.get("previous", []):
+                if book != reference and sha(prefix + marker) in spec.get("previous", []):
                     changes.append(style)
                     status = "migration"
                 elif sha(prefix + marker) in READING_HISTORY and myst_migration.accepts_earlier_styles(base, book.name):
@@ -344,14 +335,10 @@ def audit(book, base, profile, reference):
                 "QuadriviumPress/bindery/.github/workflows/exports.yml@main")
         compare("exports.yml", "inputs", job.get("with", {}), profile.get("exports"))
     nav = navigation_errors(project, site)
-    if profile.get("siteCheck") and search.get("sources") is not False:
+    if search.get("sources") is not False:
         nav.append("scripts/site-check.json must check sources search exclusion")
-    pending = transition_review(book, base, changes, nav)
-    if pending:
-        review.append(pending)
-    else:
-        errors.extend(nav)
-    return dict(book=book.name, transition=pending, upgrades=upgrades, toolchain=toolchain, errors=errors, review=review, accepted=accepted, changes=changes,
+    errors.extend(nav)
+    return dict(book=book.name, upgrades=upgrades, toolchain=toolchain, errors=errors, review=review, accepted=accepted, changes=changes,
                 files=files, workflow_inputs=workflows, presentation_gap=gap, capabilities=observed, scripts=scripts, style=site.get("options", {}).get("style"),
                 editorial=editorial)
 
@@ -408,8 +395,7 @@ def ci_report(results, version):
     failed = False
     for row in results:
         blocking = list(row["errors"])
-        if not row.get("transition"):
-            blocking.extend(f"Pending migration for {path}" for path in row["changes"])
+        blocking.extend(f"Pending migration for {path}" for path in row["changes"])
         review = list(row["review"])
         editorial = row.get("editorial", {})
         for issue in editorial.get("findings", []):

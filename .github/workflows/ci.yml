@@ -87,8 +87,8 @@ jobs:
           install-ipykernel: ${{ inputs.install-ipykernel }}
           install-command: ${{ inputs.install-command }}
 
-      - name: Run shared MyST verification independently of book wrappers
-        if: hashFiles('node_modules/@quadriviumpress/myst-tools/verify-myst.mjs') != ''
+      - name: Verify custom MyST builds that bypass the standard command
+        if: inputs.build-command != 'npm run check' && hashFiles('node_modules/@quadriviumpress/myst-tools/verify-myst.mjs') != ''
         run: node node_modules/@quadriviumpress/myst-tools/verify-myst.mjs
 
       - name: Pre-build step

@@ -20,6 +20,12 @@ mentions are hints. Inspect TOC entries, asset ledgers, figure generators,
 dynamic imports, print exports and published pages before retiring an asset.
 The inventory never deletes files.
 
+The `print_for` column links a JPEG to a referenced AVIF in the same
+directory. Single audio and animation directives can select an SVG by ID.
+Check explicit placeholders and multi-clip figures separately. Preserve
+editable notation and figure sources, including files that only the
+original edition's conversion tools read.
+
 The weekly compliance job runs the fleet audit. In addition to tracked build
 output and shared configuration, it checks source ledgers, [pinned inputs](../config/myst/preserved-inputs.json),
 loose copies of archived HTML, generated chapter reviews and H5P development

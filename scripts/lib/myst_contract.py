@@ -1,6 +1,4 @@
-"""Shared command composition and narrowly scoped release transitions."""
-from datetime import date
-import hashlib
+"""Shared MyST commands, configuration and navigation rules."""
 
 
 def commands(base, profile):
@@ -48,25 +46,3 @@ def navigation_errors(project, site):
     if len(sources) != 1 or sources[0].get("searchable") is not False:
         errors.append("myst.yml include SOURCES.md once with searchable: false")
     return errors
-
-
-def transition_review(book, base, changes, nav_errors):
-    """Only an exact reviewed set can downgrade pending changes to review."""
-    release = base.get("transition")
-    if not release:
-        return None
-    previous = release["previous"].get(book.name, {})
-    pending = set(changes)
-    if nav_errors:
-        pending.update(("myst.yml", "scripts/site-check.json", "SOURCES.md"))
-    if not pending or pending != previous.keys():
-        return None
-    for path, digest in previous.items():
-        if hashlib.sha256((book / path).read_bytes()).hexdigest() != digest:
-            return None
-    due = date.fromisoformat(release["reviewDate"])
-    if date.today() > due:
-        return None  # An expired transition no longer covers pending changes.
-    status = "review by"
-    return (f"Pending {release['from']} -> {base['version']} ({release['owner']}, "
-            f"{status} {due}): {', '.join(sorted(pending))}")

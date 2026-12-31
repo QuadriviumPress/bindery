@@ -71,7 +71,7 @@ def collect(task):
     for page in range(1, 11):
         runs = api(book, f"workflows/{workflow}.yml/runs?status=completed&per_page=50&page={page}")["workflow_runs"]
         for run in runs:
-            event = run["display_title"] if workflow == "myst-pilot" else run["event"]
+            event = run["event"]
             row = dict(book=book, workflow=workflow, event=event, sha=run["head_sha"],
                        attempt=run["run_attempt"], url=run["html_url"], status=run["conclusion"],
                        start=stamp(run["created_at"]), finish=stamp(run["updated_at"]))
@@ -128,7 +128,7 @@ def summarize(rows, window):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("books", nargs="*")
-    parser.add_argument("--workflow", action="append", choices=["ci", "deploy", "exports", "myst-pilot"])
+    parser.add_argument("--workflow", action="append", choices=["ci", "deploy", "exports"])
     parser.add_argument("--limit", type=int, default=10)
     parser.add_argument("--window", type=int, default=180, help="Batch window in seconds")
     args = parser.parse_args()
@@ -138,7 +138,7 @@ if __name__ == "__main__":
     if args.limit < 1 or args.window < 0 or set(args.books) - set(books):
         parser.error("Check active MyST names, limit and window")
     tasks = [(b, w, args.limit) for w in args.workflow or ["ci", "deploy"]
-             for b in (["bindery"] if w == "myst-pilot" else args.books or books)]
+             for b in (args.books or books)]
     with ThreadPoolExecutor(4) as pool:
         results = [row for group in pool.map(collect, tasks) for row in group]
     json.dump(summarize(results, args.window), sys.stdout, indent=2)

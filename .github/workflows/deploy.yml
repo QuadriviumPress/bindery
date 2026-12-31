@@ -28,10 +28,6 @@ on:
       pre-build-command:
         type: string
         default: ""
-      post-build-command:
-        description: Optional command after the main build (PWA polish, copy exports, summaries).
-        type: string
-        default: ""
       output-dir:
         description: Directory to publish to Pages (required).
         type: string
@@ -125,8 +121,8 @@ jobs:
           typst-version: ${{ inputs.typst-version }}
           install-command: ${{ inputs.install-command }}
 
-      - name: Run shared MyST verification independently of book wrappers
-        if: hashFiles('node_modules/@quadriviumpress/myst-tools/verify-myst.mjs') != ''
+      - name: Verify custom MyST builds that bypass the standard command
+        if: inputs.build-command != 'npm run deploy' && hashFiles('node_modules/@quadriviumpress/myst-tools/verify-myst.mjs') != ''
         run: node node_modules/@quadriviumpress/myst-tools/verify-myst.mjs
 
       - name: Pre-build step
@@ -139,10 +135,6 @@ jobs:
 
       - name: Build
         run: ${{ inputs.build-command }}
-
-      - name: Post-build step
-        if: inputs.post-build-command != ''
-        run: ${{ inputs.post-build-command }}
 
       # MyST's static export writes a placeholder host (http://pre.render) into
       # these files. Pages serves each page at an address ending in "/".

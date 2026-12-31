@@ -69,6 +69,8 @@ class MystCiTests(unittest.TestCase):
             self.assertLess(direct, commands.index("${{ inputs.build-command }}"))
             setup = next(i for i, step in enumerate(steps) if step.get("id") == "setup")
             self.assertLess(setup, direct)
+            task = "check" if name == "ci.yml" else "deploy"
+            self.assertIn(f"inputs.build-command != 'npm run {task}'", steps[direct]["if"])
             self.assertTrue(steps[setup]["uses"].endswith("/book-setup@main"))
             action = yaml.safe_load((HOME / ".github/actions/book-setup/action.yml").read_text())
             stages = action["runs"]["steps"]
@@ -79,7 +81,7 @@ class MystCiTests(unittest.TestCase):
         steps = workflow("deploy.yml")["build"]["steps"]
         names = [step.get("name") for step in steps]
         index = names.index("Write public addresses in the sitemap")
-        self.assertGreater(index, names.index("Post-build step"))
+        self.assertGreater(index, names.index("Build"))
         self.assertLess(index, names.index("Upload Pages artifact"))
         self.assertIn("steps.pages.outputs", steps[index]["env"]["SITE_URL"])
         self.assertEqual(steps[names.index("Setup Pages")]["id"], "pages")

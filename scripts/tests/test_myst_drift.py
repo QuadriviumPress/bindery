@@ -55,6 +55,7 @@ class DriftTest(unittest.TestCase):
         (self.book / "package-lock.json").write_text(json.dumps({"packages": {
             "": pkg, "node_modules/mystmd": {"version": self.base["pins"]["mystmd"]}}}))
         (self.book / "scripts").mkdir()
+        (self.book / "scripts/site-check.json").write_text('{"search":{"ch":true,"sources":false}}')
         for file in ("README.md", "SOURCES.md", "AGENTS.md", "index.md"):
             (self.book / file).write_text("sample")
         (self.book / "AGENTS.md").write_text("".join(
@@ -89,52 +90,13 @@ site:
     def git(self, *args):
         subprocess.run(["git", "-C", self.book, *args], check=True, capture_output=True)
 
-    def test_transition_requires_complete_set_and_keeps_editorial_gate(self):
-        style = self.book / drift.STYLE
-        current = style.read_bytes()
-        old = b"/* old */\n" + drift.END_STYLE
-        style.write_bytes(old)
-        self.base["files"][drift.STYLE]["previous"] = [drift.sha(old)]
-        self.base["transition"] = {
-            "from": "2.0.0", "owner": "press", "reviewDate": "2999-01-01",
-            "previous": {"book": {drift.STYLE: drift.sha(old), drift.DEPLOY: drift.sha(b"legacy")}},
-        }
-        status, output = self.ci()
-        self.assertEqual(status, 0)
-        self.assertIn("review by 2999-01-01", output)
-        self.base["transition"]["reviewDate"] = "2000-01-01"
-        self.assertEqual(self.ci()[0], 1)  # Expired transitions stop covering drift.
-        self.base["transition"]["reviewDate"] = "2999-01-01"
-        self.assertIn("-legacy", drift.sync(self.book, self.ref, self.audit()))
-        style.write_bytes(current)
-        self.assertEqual(self.ci()[0], 1)  # mixed release
-        self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
-        self.assertEqual(self.ci()[0], 0)
-        self.target.write_bytes(b"legacy")
-        style.write_bytes(old)
-        self.assertEqual(self.ci()[0], 0)  # rollback
-        (self.book / "index.md").write_text(":::{figure} x.png\n:::\n")
-        self.assertEqual(self.ci()[0], 1)
-        (self.book / "index.md").write_text("sample")
-        style.write_bytes(old + b"unknown")
-        self.assertEqual(self.ci()[0], 1)
-        style.write_bytes(old)
-        del self.base["transition"]
-        self.assertEqual(self.ci()[0], 1)
-
-    def test_navigation_transition_and_unknown_edits(self):
+    def test_navigation_errors_always_block(self):
         self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
         config = self.book / "myst.yml"
         current = config.read_text()
         old = current.replace("url: /sources", "url: /SOURCES")
         config.write_text(old)
-        (self.book / "scripts/site-check.json").write_text("{}")
-        previous = {name: drift.sha((self.book / name).read_bytes())
-                    for name in ("SOURCES.md", "myst.yml", "scripts/site-check.json")}
-        self.base["transition"] = {"from": "2.1.0", "owner": "press", "reviewDate": "2999-01-01",
-                                   "previous": {"book": previous}}
-        self.assertEqual(self.ci()[0], 0)
-        self.assertIn("Pending 2.1.0", self.ci()[1])
+        self.assertEqual(self.ci()[0], 1)
         for change in (old + "# edit", current.replace("style:", "logo_url: /, style:"),
                        current.replace("searchable: false", "searchable: true"),
                        current.replace("Book catalogue", "Library")):
@@ -178,9 +140,9 @@ site:
             command = drift.commands(self.base, {"capabilities": ["pwa", *capabilities]})
             self.assertEqual(command["deploy"], command["check"].replace(" --check-links", ""))
 
-    def test_optional_site_tools(self):
+    def test_required_site_tools(self):
         self.assertFalse(self.audit()["errors"])
-        self.profile.update(siteCheck=True)
+        (self.book / "scripts/site-check.json").unlink()
         errors = "\n".join(self.audit()["errors"])
         for missing in ("scripts/site-check.json",):
             self.assertIn(missing, errors)
@@ -433,7 +395,7 @@ site:
         self.assertNotIn("exports.yml", str(self.audit()["errors"]))
 
     def test_site_coverage(self):
-        self.profile.update(siteCheck=True, hiddenPages=["answers"], requiredAssets=["audio/player.js"])
+        self.profile.update(hiddenPages=["answers"], requiredAssets=["audio/player.js"])
         site = self.book / "scripts/site-check.json"
         site.write_text('{"search":{"ch":true,"sources":false}}')
         row = self.audit()

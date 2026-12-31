@@ -29,6 +29,13 @@ pipeline. Use `build-exports.sh --notebook [pdf|docx|all]` for an executed
 single edition with a local TeX-to-Word adapter. The Word build always
 regenerates its intermediate TeX first.
 
+For the single-edition XeLaTeX books, run `build-exports.sh --xelatex SLUG [pdf|docx|all]`.
+The package prepares print images, adjusts generated TeX and sanitizes it for
+Word. Each book supplies its own TeX-to-Word adapter. If an interrupted build
+leaves a print snapshot, run
+`python3 node_modules/@quadriviumpress/myst-tools/print-images.py restore`
+from the book root before editing chapters.
+
 Use `build-exports.sh --typst` for a site with native Typst and DOCX
 exports. The backend prepares templates, restores a validated cache or runs
 the book's pdf and docx scripts, then builds HTML, installs offline support

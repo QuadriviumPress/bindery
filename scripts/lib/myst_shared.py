@@ -75,5 +75,7 @@ def adapter_errors(book, profile, scripts):
         slug = export["name"]
         require("scripts/tex-to-docx.py", "from tex_to_docx import main")
         if profile.get("smokeChapter"):
-            require("scripts/build-exports.sh", f"exec bash node_modules/@quadriviumpress/myst-tools/build-exports.sh {slug} {book.name} ")
+            require("scripts/build-exports.sh", f"{backend} {slug} {book.name} ")
+        elif "execution" not in profile["capabilities"]:
+            require("scripts/build-exports.sh", f'{backend} --xelatex {slug} "$@"')
     return errors

@@ -2,21 +2,30 @@
 # Run from the book root. Both editions share the same
 # intermediate TeX, so always build the full edition immediately before Word.
 set -euo pipefail
+tools=$(cd "$(dirname "$0")" && pwd)
+prepare_images() {
+  python3 "$tools/print-images.py" prepare
+  trap 'python3 "$tools/print-images.py" restore' EXIT
+}
+
 # Named backends also support books without a student edition.
 case "${1:-}" in
   --typst)
     shift
-    exec bash "$(dirname "$0")/typst-exports.sh" "$@"
+    prepare_images
+    bash "$tools/typst-exports.sh" "$@"
+    exit 0
+    ;;
+  --xelatex)
+    shift
+    exec bash "$tools/xelatex-exports.sh" "$@"
     ;;
   --notebook)
     case "${2:-all}" in
       pdf|docx|all) ;;
       *) echo "Expected pdf|docx|all" >&2; exit 2 ;;
     esac
-    if [[ -f scripts/print-images.py ]]; then
-      python3 scripts/print-images.py prepare
-      trap 'python3 scripts/print-images.py restore' EXIT
-    fi
+    prepare_images
     # pdf+tex keeps the intermediate needed for the Word edition.
     npx myst build --tex --execute
     if [[ ${2:-all} != pdf ]]; then python3 scripts/tex-to-docx.py; fi
@@ -27,10 +36,7 @@ slug=${1:?Missing export slug}
 site=${MYST_SITE_URL:-https://quadriviumpress.github.io/${2:?Missing repository}}
 unset DISPLAY WAYLAND_DISPLAY
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null
-if [[ -f scripts/print-images.py ]]; then
-  python3 scripts/print-images.py prepare
-  trap 'python3 scripts/print-images.py restore' EXIT
-fi
+prepare_images
 build=(npx myst build)
 if [[ -f scripts/run-myst.mjs ]]; then build=(node scripts/run-myst.mjs build); fi
 if [[ -f scripts/check-exports.py ]]; then build+=(--strict); fi

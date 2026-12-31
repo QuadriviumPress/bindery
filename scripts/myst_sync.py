@@ -28,12 +28,8 @@ def fleet_audit(root, base, profiles, rows):
         problems.append(str(exc))
     print(f"{sum(not (r['errors'] or r['changes']) for r in rows)} of {len(rows)} repositories conform. "
           f"{stale} need package updates.\n")
-    for release, deadline in (("migration", "deadline"), ("transition", "reviewDate")):
-        if release in base:
-            late = myst_migration.overdue({"deadline": base[release][deadline]})
-            print(f"Open {release} until {base[release][deadline]} ({base[release]['owner']}).\n")
-            if release == "transition" and (late or not any(r.get("transition") for r in rows)):
-                problems.append("Close the expired or completed transition in baseline.json")
+    if migration := base.get("migration"):
+        print(f"Open migration until {migration['deadline']} ({migration['owner']}).\n")
     if pending:
         print("Pending migration: " + ", ".join(pending) + "\n")
     scan = FunctionScan()
@@ -149,8 +145,6 @@ def main():
     try:
         for row in rows:
             name = row["book"]
-            if row.get("transition") and not row["changes"]:
-                print(f"{name}: {row['transition']} (manual navigation update)", file=sys.stderr)
             if row["changes"] and (not args.book or name == args.book):
                 updates.update(plan(root / name, reference, row, base, profiles[name]))
         if args.action == "diff" or args.dry_run:

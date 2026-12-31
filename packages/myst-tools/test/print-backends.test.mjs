@@ -34,16 +34,33 @@ test('local previews allow missing editions, deployment requires all configured 
 
 test('notebook backend builds TeX before Word and propagates failures', t => {
   const cwd = fixture(t);
-  for (const command of ['npx', 'python3']) {
-    writeFileSync(join(cwd, command), '#!/bin/sh\necho "$*" >>steps\nexit "${FAIL:-0}"\n', { mode: 0o755 });
+  mkdirSync(join(cwd, 'scripts'));
+  writeFileSync(join(cwd, 'scripts/tex-to-docx.py'), 'open("steps", "a").write("docx\\n")');
+  mkdirSync(join(cwd, 'source'));
+  for (const path of ['chapter.md', 'source/original.md', 'photo.avif', 'photo.jpg']) {
+    writeFileSync(join(cwd, path), 'photo.avif');
   }
+  writeFileSync(join(cwd, 'npx'), '#!/bin/sh\nset -e\ngrep -Fxq photo.jpg chapter.md\n' +
+    'grep -Fxq photo.avif source/original.md\necho "$*" >>steps\nexit "${FAIL:-0}"\n', { mode: 0o755 });
   const script = fileURLToPath(new URL('../build-exports.sh', import.meta.url));
   const run = (target, FAIL = '0') => spawnSync('bash', [script, '--notebook', target],
     { cwd, env: { PATH: cwd + ':' + process.env.PATH, FAIL } }).status;
   assert.equal(run('docx'), 0);
   assert.equal(run('pdf'), 0);
   assert.equal(run('all', '17'), 17);
+  assert.equal(readFileSync(join(cwd, 'chapter.md'), 'utf8'), 'photo.avif');
+  assert.ok(!existsSync(join(cwd, '_build/print-images.json')));
   assert.equal(run('unknown'), 2);
   const tex = 'myst build --tex --execute\n';
-  assert.equal(readFileSync(join(cwd, 'steps'), 'utf8'), tex + 'scripts/tex-to-docx.py\n' + tex + tex);
+  assert.equal(readFileSync(join(cwd, 'steps'), 'utf8'), tex + 'docx\n' + tex + tex);
+});
+
+test('print TeX separates ellipses from words and preserves AMS commands', t => {
+  const cwd = fixture(t);
+  const path = join(cwd, 'chapter.tex');
+  writeFileSync(path, '\\dotswe \\dotsb \\dots{}out');
+  const script = fileURLToPath(new URL('../print-floats.py', import.meta.url));
+  const result = spawnSync('python3', [script, cwd]);
+  assert.equal(result.status, 0, result.stderr.toString());
+  assert.equal(readFileSync(path, 'utf8'), '\\dots{}we \\dotsb \\dots{}out');
 });

@@ -23,7 +23,7 @@ HOME = Path(__file__).resolve().parents[2]
 class MigrationTest(unittest.TestCase):
     def setUp(self):
         self.base = json.loads((HOME / "config/myst/baseline.json").read_text())
-        for key in ("migration", "transition", "previousPins", "previousToolchains"):
+        for key in ("migration", "previousPins", "previousToolchains"):
             self.base.pop(key, None)
         for spec in self.base["files"].values():
             spec.pop("previous", None)
