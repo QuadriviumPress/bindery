@@ -690,6 +690,8 @@ matches already checked by the drift audit.
 
 | Selection | Bindery owns | Book owns |
 |---|---|---|
+| chapterValidation | Markdown, style, reference, image, label and alt text checks, reports and reusable Node tests | Chapter mappings in `scripts/config.json`, content under `content/ChapNN…/` and edition-specific tests |
+| Typst print backend | Published PDF and Word link checker and regression test | Download page and export definitions |
 | figures | Matplotlib SVG output, metadata and figure cleanup | Artwork, palette, DPI, padding and metadata overrides |
 | notation | VexFlow rendering, SVG labels and overlays | Definitions, font metrics, subset and print conversion |
 | quizGenerator | H5P builders, metadata, images and output checking | Questions and whether to update Markdown fallback text |

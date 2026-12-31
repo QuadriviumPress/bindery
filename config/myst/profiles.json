@@ -215,6 +215,7 @@
     "media": [
       "simulation"
     ],
+    "chapterValidation": true,
     "docxNavigation": true,
     "printBackend": "typst",
     "memory": 8,

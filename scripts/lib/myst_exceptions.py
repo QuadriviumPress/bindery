@@ -14,7 +14,7 @@ from .myst_shared import renderer_pins
 
 # Settings that describe what a book needs. Extend Bindery to support a new need.
 CONFIGURATION = {"capabilities", "figureExtras", "smokeChapter", "themeColor", "quizGenerator", "sourceFormat", "pythonSources", "spelling", "memory", "printBackend",
-                 "hiddenPages", "requiredAssets", "canary", "docxNavigation", "localStatic", "media", "exports", "visualSamples"}
+                 "hiddenPages", "requiredAssets", "chapterValidation", "canary", "docxNavigation", "localStatic", "media", "exports", "visualSamples"}
 # Retired per-book overrides. Kept only to name them when they reappear.
 WORKAROUNDS = {"afterHtml", "localPlugins", "exceptions", "workflows"}
 STRICTER = {"--print", "--no-unused-images"}
@@ -197,7 +197,7 @@ _SHARED = {}
 def shared_modules():
     if not _SHARED:
         sources = [*SOURCE.glob("*"), *SOURCE.glob("pwa/*"), *MEDIA_SOURCE.glob("*"),
-                   *(HOME / "config/myst/shared").glob("*")]
+                   *(HOME / "config/myst/shared").rglob("*")]
         for source in sources:
             if source.suffix in MODULES and source.is_file():
                 _SHARED[source.name] = hashlib.sha256(source.read_bytes()).hexdigest()

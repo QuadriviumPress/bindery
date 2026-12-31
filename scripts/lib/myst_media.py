@@ -26,6 +26,13 @@ def assets(profile):
                            "pdf_layout.py", "pdf_blocks.py", "pdf_text.py", "pdf_figures.py"],
         }[source])
     paths = {"scripts/" + name: shared / name for name in modules}
+    if profile.get("chapterValidation"):
+        directory = shared / "chapter-validation"
+        for source in sorted(directory.rglob("*.js")):
+            paths["scripts/" + source.relative_to(directory).as_posix()] = source
+    if profile.get("printBackend") == "typst":
+        paths["scripts/build/check-downloads.js"] = shared / "check-downloads.js"
+        paths["scripts/tests/check-downloads.test.js"] = shared / "check-downloads.test.js"
     if "figures" in caps:
         paths["scripts/figures/figure_output.py"] = shared / "figure_output.py"
     if source == "libretexts":

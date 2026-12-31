@@ -88,6 +88,7 @@
           "smokeChapter": {"type": "string", "pattern": "^chapters/[a-zA-Z0-9_-]+[.]md$"},
           "themeColor": {"$ref": "#/$defs/color"},
           "sourceFormat": {"enum": ["pdf-glyphs", "pdf-blocks", "html-index", "html-archive", "libretexts"]},
+          "chapterValidation": {"const": true},
           "quizGenerator": {"const": true},
           "pythonSources": {"const": true},
           "spelling": {"const": true},

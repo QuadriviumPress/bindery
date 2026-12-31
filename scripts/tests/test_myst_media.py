@@ -3,6 +3,17 @@ from lib.myst_media import START, END, styles, assets
 
 
 class MediaTest(unittest.TestCase):
+    def test_chapter_validation_is_opt_in(self):
+        checks = assets({"chapterValidation": True})
+        self.assertIn("scripts/validation/validate-alt-text.js", checks)
+        self.assertIn("scripts/transform/standardize-labels.js", checks)
+        self.assertIn("scripts/tests/directives.test.js", checks)
+        self.assertNotIn("scripts/config.json", checks)
+        self.assertNotIn("scripts/build/check-downloads.js", checks)
+        downloads = assets({"printBackend": "typst"})
+        self.assertIn("scripts/build/check-downloads.js", downloads)
+        self.assertTrue(all(p.is_file() for p in [*checks.values(), *downloads.values()]))
+
     def test_owned_css(self):
         profile = {"media": ["simulation"]}
         css = styles(profile, "before" + START + "old" + END + "after")
