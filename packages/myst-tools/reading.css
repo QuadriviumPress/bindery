@@ -1,4 +1,10 @@
 /* QuadriviumPress reading styles. Managed by Bindery. */
+/* MyST sizes its columns in ch. With the desktop sidebar visible, reuse
+   the page tracks so the larger article font cannot shift the text left. */
+@media screen and (min-width: 1280px) {
+  main.article-grid > article.content.col-screen { grid-template-columns: subgrid; }
+}
+
 @media screen {
   .myst-top-nav-bar > div:first-child { min-width: 0; flex-shrink: 1; }
   .myst-top-nav-bar .myst-home-link { min-width: 0; }

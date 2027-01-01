@@ -151,6 +151,16 @@ async function layout(page, name, slug) {
         if (!style.getPropertyValue('--qp-accent') || parseFloat(style.fontSize) < 16) issues.push('reading style');
         if (style.getPropertyValue('--qp-caption').trim() !== (theme === 'dark' ? '#c3cedb' : '#48586b')) issues.push('caption palette');
         if (document.documentElement.scrollWidth > innerWidth) issues.push('page overflow');
+        const sidebar = document.querySelector('.myst-primary-sidebar-pointer')?.getBoundingClientRect();
+        if (innerWidth >= 1280 && sidebar?.width) {
+          for (const block of article.querySelectorAll(':scope > :is(h1, p)')) {
+            const box = block.getBoundingClientRect();
+            if (box.width && box.left < sidebar.right) {
+              issues.push('primary sidebar overlaps article text');
+              break;
+            }
+          }
+        }
         issues.push(...window.qpTypography(article));
         const equation = article.querySelector('.katex-display');
         if (equation && getComputedStyle(equation).display !== 'block') issues.push('KaTeX stylesheet unavailable');
