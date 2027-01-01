@@ -64,6 +64,11 @@ Every active MyST book additionally provides:
 - `myst.yml` metadata containing `title`, `short_title`, `description`,
   `authors`, `license`, `open_access: true`, `github`, `keywords`, and a
   non-empty `toc`.
+- Left sidebar entries that name each chapter or appendix topic. For numbered
+  entries, use labels such as `Chapter 2. Acceleration` and `Appendix A. Units`.
+  MyST displays a page's `short_title` in the sidebar when present. Omit it
+  when the page title already works, and keep the topic in any shorter label.
+  Apply the same rule in scripts that generate page metadata.
 - `SOURCES.md` recording the primary source, edition license, and the policy
   for attributing figures and other third-party components.
 - Pull-request CI that gates on `verify`/`check`, and a Pages deployment that
