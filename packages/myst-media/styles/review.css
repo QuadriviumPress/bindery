@@ -1,0 +1,21 @@
+/* Bindery quick review */
+@media screen {
+  article.content details.qp-review {
+    margin-block: 0.65rem;
+    --qp-role: var(--qp-green);
+  }
+  article.content details.qp-review > summary {
+    cursor: pointer;
+    min-height: 3rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  article.content details.qp-review[open] > summary {
+    border-bottom: 1px solid var(--qp-rule);
+  }
+  article.content details.qp-review .myst-admonition-body > p:last-child {
+    font-size: 0.94em;
+    font-weight: 600;
+  }
+}
+/* End Bindery quick review */

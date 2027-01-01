@@ -60,7 +60,18 @@ def media_reader(profile):
     return {"animation", "h5p"} <= set(profile.get("media", []))
 
 
+REVIEW_START = "/* Bindery quick review */"
+REVIEW_END = "/* End Bindery quick review */"
+
+
 def styles(profile, text):
+    # Review questions also work in books without a media plugin.
+    if REVIEW_START in text or REVIEW_END in text:
+        if (text.count(REVIEW_START) != 1 or text.count(REVIEW_END) != 1
+                or text.index(REVIEW_START) > text.index(REVIEW_END)):
+            raise ValueError("Expected one Bindery quick review block")
+        review = (ROOT / "styles/review.css").read_text().rstrip()
+        text = text.partition(REVIEW_START)[0] + review + text.partition(REVIEW_END)[2]
     if not profile.get("media"):
         return text
     if text.count(START) != 1 or text.count(END) != 1 or text.index(START) > text.index(END):

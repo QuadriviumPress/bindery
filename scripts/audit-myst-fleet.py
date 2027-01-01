@@ -36,9 +36,9 @@ RAW_MARKUP = re.compile(
 REVIEW_KINDS = {"figure-weak-alt", "image-weak-alt", "figure-caption-fragment"}
 # Count pages with recognizable structures. A page can use several formats.
 ELEMENTS = {
-    "objectives": r"(?:learning )?(?:objectives?|goals?)$",
+    "objectives": r"(?:learning )?(?:objectives?|goals?)$|chapter checklist$",
     "examples": r"(?:worked |sample )?examples?\b|sample problem\b",
-    "exercises": r"(?:(?:practice|conceptual|review|skill building|concept review) )?(?:problems?|exercises?)\b|(?:pre|post)-?lab\b",
+    "exercises": r"(?:(?:practice|conceptual|review|skill building|concept review) )?(?:problems?|exercises?)\b|(?:pre|post)-?lab\b|(?:practice|check your understanding|test yourself)$",
     "solutions": r"(?:solutions?|answers?)\b",
     "summaries": r"(?:(?:chapter |executive )?summary|key takeaways?|in summary|big ideas|upshot)\b",
 }
@@ -61,6 +61,9 @@ def named_element(line: str, directive: re.Match | None) -> str | None:
             return DIRECTIVE_ELEMENTS[kind]
         if kind not in {"admonition", "note", "important", "tip", "dropdown"}:
             return None
+    # Some CNXML imports nest the question and answer inside a practice block.
+    elif match := re.fullmatch(r"\s*(?:>\s*)+\*\*([^*]+)\*\*\s*", line):
+        title = match[1]
     elif match := re.match(r"^\s*(?:#{1,6}\s+|\*\*)(.+)", line):
         title = match[1]
     else:
@@ -84,6 +87,9 @@ def inspect_page(path: Path, root: Path) -> dict:
     findings: list[dict] = []
     roles: dict[str, int] = {}
     elements = set()
+    quick_reviews = 0
+    chapter_checks = 0
+    guided_tasks = 0
     exercises = []
     solutions = []
     in_figure = False
@@ -111,6 +117,16 @@ def inspect_page(path: Path, root: Path) -> dict:
                 else:
                     literal = fence
                     continue
+        if directive and directive[1] in {"admonition", "tip"} and number < len(lines):
+            if option := re.match(r"^\s*:class:\s*(.+)", lines[number]):
+                classes = set(option[1].split())
+                if directive[1] == "tip" and "qp-chapter" in classes:
+                    guided_tasks += 1
+                elif {"dropdown", "qp-review"} <= classes:
+                    if "qp-chapter" in classes:
+                        chapter_checks += 1
+                    else:
+                        quick_reviews += 1
         if element := named_element(line, directive):
             elements.add(element)
         if directive and directive[1] in ROLES:
@@ -168,6 +184,9 @@ def inspect_page(path: Path, root: Path) -> dict:
         "approx_words": len(WORD.findall(content)),
         "roles": roles,
         "elements": sorted(elements),
+        "quick_reviews": quick_reviews,
+        "chapter_checks": chapter_checks,
+        "guided_tasks": guided_tasks,
         "exercise_labels": exercises,
         "solutions": solutions,
         "findings": findings,
@@ -204,6 +223,9 @@ def inspect_book(root: Path, name: str) -> dict:
         "capabilities": capabilities,
         "roles": {key: sum(p["roles"].get(key, 0) for p in pages)
                   for key in ROLES},
+        "quick_reviews": sum(page["quick_reviews"] for page in pages),
+        "chapter_checks": sum(page["chapter_checks"] for page in pages),
+        "guided_tasks": sum(page["guided_tasks"] for page in pages),
         "element_pages": {key: sum(key in page["elements"] for page in pages) for key in ELEMENTS},
         "solution_review": [{**sol, "linked": sol["target"] in labels} for sol in solutions
                             if sol["target"] not in labels or not sol["dropdown"]],
@@ -212,11 +234,24 @@ def inspect_book(root: Path, name: str) -> dict:
     }
 
 
+def review_candidates(books: list[dict], element: str):
+    """List chapter sources for editorial review, excluding front and back matter."""
+    for book in books:
+        for page in book["pages"]:
+            path = Path(page["path"])
+            if (path.parts[0] in {"chapters", "content", "experiments"}
+                    and path.suffix in {".md", ".myst"} and element not in page["elements"]):
+                yield f'{book["book"]}/{path}'
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--book", help="Inventory only one active MyST book")
-    parser.add_argument("--json", action="store_true", help="Print detailed JSON")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--missing", choices=ELEMENTS,
+                        help="List Markdown teaching pages without a recognized activity for review")
+    output.add_argument("--json", action="store_true", help="Print detailed JSON")
     args = parser.parse_args()
     catalog = json.loads((args.root / "bindery/structure/repos.json").read_text(encoding="utf-8"))
     names = [entry["name"] for entry in catalog["repos"] if entry.get("format") == "myst"
@@ -226,6 +261,10 @@ def main() -> None:
             parser.error(f"not an active MyST book: {args.book}")
         names = [args.book]
     books = [inspect_book(args.root, name) for name in names]
+    if args.missing:
+        for path in review_candidates(books, args.missing):
+            print(path)
+        return
     if args.json:
         print(json.dumps({"books": books}, indent=2))
         return

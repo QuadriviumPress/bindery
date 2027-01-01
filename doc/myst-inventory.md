@@ -29,32 +29,32 @@ Local source snapshot. Alt findings are candidates for editorial inspection. Bui
 
 ## Editorial coverage
 
-Counts are pages with a recognized heading, bold label or directive. A dash means the audit found no matching markup. The last column counts solution directives needing a link or visibility review.
+Counts are pages with a recognized heading, bold label or directive. Quick review counts starting-page questions. Chapter checks and guided tasks count individual activities. A dash means the audit found no matching markup. The last column counts solution directives needing a link or visibility review.
 
-| Book | Objectives | Examples | Exercises | Solutions | Summaries | Solutions to review |
-|---|---:|---:|---:|---:|---:|---:|
-| opiniatedMystmdBookTemplate | 1 | 1 | 1 | 1 | 1 | 0 |
-| atomicPhysicsForEveryone | 11 | 6 | 11 | 3 | 7 | 0 |
-| beginningStatistics | 11 | 11 | 11 | 11 | 11 | 0 |
-| dynamicsTextbook | 13 | 13 | 14 | 12 | 13 | 0 |
-| energyAndHumanAmbitions | — | 17 | 20 | — | 21 | 0 |
-| generalChemistry | 24 | 24 | 24 | 24 | 24 | 0 |
-| generalOrganicBiologicalChemistry | 20 | 18 | 21 | 20 | 20 | 0 |
-| introductoryChemistry | 84 | 82 | 99 | 99 | 84 | 0 |
-| modernClassicalMechanics | — | 10 | 8 | — | 3 | 0 |
-| modernPhysics | 14 | 14 | 14 | 14 | 14 | 0 |
-| modernPhysicsLab | 14 | — | 15 | 1 | — | 0 |
-| musicTheory | — | 4 | 3 | — | 1 | 0 |
-| opticsTextbook | 1 | 9 | 17 | 6 | 12 | 0 |
-| physicsOfMusic | 15 | 15 | 15 | 15 | 15 | 0 |
-| physicsOfWaves | — | 4 | 14 | — | — | 0 |
-| principlesOfMechanics | — | 10 | 10 | 10 | — | 0 |
-| quantumComputingForTheQuantumCurious | 1 | 5 | — | 1 | 9 | 0 |
-| quantumMechanics | 12 | 12 | 12 | 12 | 12 | 0 |
-| thermodynamics | — | 11 | 11 | 10 | 10 | 0 |
-| understandingMusicTheory | — | — | — | — | 1 | 0 |
-| universityPhysicsIClassicalMechanics | — | 13 | 13 | 13 | 13 | 0 |
-| variationalPrinciples | 1 | 17 | 14 | 2 | 17 | 0 |
+| Book | Objectives | Examples | Exercises | Solutions | Summaries | Quick review | Chapter checks | Guided tasks | Solutions to review |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| opiniatedMystmdBookTemplate | 1 | 1 | 1 | 1 | 1 | — | — | — | 0 |
+| atomicPhysicsForEveryone | 11 | 6 | 11 | 3 | 7 | 3 | 11 | — | 0 |
+| beginningStatistics | 11 | 11 | 11 | 11 | 11 | 3 | 11 | — | 0 |
+| dynamicsTextbook | 13 | 13 | 14 | 12 | 13 | 3 | 12 | — | 0 |
+| energyAndHumanAmbitions | — | 17 | 20 | — | 21 | 3 | 8 | 12 | 0 |
+| generalChemistry | 24 | 24 | 24 | 24 | 24 | 3 | 24 | — | 0 |
+| generalOrganicBiologicalChemistry | 20 | 18 | 21 | 20 | 20 | 3 | 20 | — | 0 |
+| introductoryChemistry | 84 | 82 | 99 | 99 | 84 | 3 | 16 | — | 0 |
+| modernClassicalMechanics | — | 10 | 8 | — | 3 | 3 | — | 14 | 0 |
+| modernPhysics | 14 | 14 | 14 | 14 | 14 | 3 | 14 | — | 0 |
+| modernPhysicsLab | 14 | — | 15 | 1 | — | 3 | — | 14 | 0 |
+| musicTheory | — | 4 | 4 | — | 1 | 3 | — | 123 | 0 |
+| opticsTextbook | 1 | 9 | 18 | 6 | 12 | 3 | 11 | — | 0 |
+| physicsOfMusic | 15 | 15 | 15 | 15 | 15 | 3 | 15 | — | 0 |
+| physicsOfWaves | 14 | 4 | 14 | — | — | 3 | 14 | — | 0 |
+| principlesOfMechanics | 10 | 10 | 10 | 10 | 10 | 3 | — | 10 | 0 |
+| quantumComputingForTheQuantumCurious | 1 | 5 | 9 | 1 | 9 | 3 | 7 | 3 | 0 |
+| quantumMechanics | 12 | 12 | 12 | 12 | 12 | 3 | 12 | — | 0 |
+| thermodynamics | — | 11 | 11 | 10 | 10 | 3 | 10 | — | 0 |
+| understandingMusicTheory | — | 11 | 26 | 26 | 1 | 3 | — | 46 | 0 |
+| universityPhysicsIClassicalMechanics | 13 | 13 | 13 | 13 | 13 | 3 | — | 13 | 0 |
+| variationalPrinciples | 1 | 17 | 14 | 2 | 17 | 3 | — | 19 | 0 |
 
 ## opiniatedMystmdBookTemplate
 
@@ -82,7 +82,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Learning objectives and key takeaways use MyST callouts, and worked examples use admonitions. Source questions and answer lists retain their numbering, including deliberately empty even-numbered answer slots. Answer groups are dropdowns. This preserves the source pedagogy; newly authored exercises should use the standard exercise/solution directives. Appendix probability tables retain their original high-resolution scans and descriptive alternative text.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure && python3 scripts/verify_book.py`
 
 ## dynamicsTextbook
 
@@ -93,7 +93,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Learning objectives use `{note}` and key takeaways and important equations use `{important}`. Worked examples use `{prf:example}` with visible solutions. Each `{exercise}` links to its answer in Appendix C. Preserve source numbers and the return links. After PDF extraction run `python3 scripts/link_references.py` to restore labels and callouts.
 
-- Verification runs `myst-tools verify && myst-tools structure --no-unused-images && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure --no-unused-images && python3 scripts/verify_book.py`
 
 ## energyAndHumanAmbitions
 
@@ -103,7 +103,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Worked examples use `{prf:example}` with source numbers and labels. Definitions remain numbered callouts. Keep the ordered problem lists and their original numbering.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure && python3 scripts/verify_book.py`
 
 ## generalChemistry
 
@@ -116,7 +116,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 >
 > Preserve source attribution and third-party credits. Make editorial corrections in Markdown and document substantive changes in SOURCES.md. Rerunning the importer overwrites converted pages.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure && python3 scripts/verify_book.py`
 
 ## generalOrganicBiologicalChemistry
 
@@ -126,7 +126,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Learning objectives, key takeaways, and source callouts become MyST admonitions. Source question and answer groups retain their original numbering and order: the HTML does not always pair individual questions with answers, so the conversion preserves that pedagogy. Glossary definitions become footnotes; tables become MyST list tables. Every figure has alternative text, drawn from its title or surrounding source context for retained instructional artwork and written explicitly for replacements. An import is not a new scientific or medical edition; source-era statements remain except for documented figure-related corrections.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure && python3 scripts/verify_book.py`
 
 ## introductoryChemistry
 
@@ -136,7 +136,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Worked examples and end-of-section problems use `{exercise}` with `{solution}` dropdowns. The source’s own “Example N” and “Exercise N” labels stay in the problem text, because later sentences cite those numbers. Even-numbered answers were not in the student HTML. Display math is `$$` rather than numbered `{math}` blocks; the source does not cross-reference equation numbers. Cancellation strokes on units are not drawn; KaTeX rejects the combining strike used for them, and the sentence above each factor still says the unit cancels. Margin definitions from the HTML are kept in parentheses after the bold term.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure && node scripts/verify-book.mjs`
 
 ## modernClassicalMechanics
 
@@ -173,7 +173,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Experiment 5 includes a worked prediction with a dropdown solution. Keep assessed lab answers in the instructor notes. Regenerate the comparison panels with `python3 scripts/slit-comparison.py`.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure && node scripts/verify-book.mjs`
 
 ## musicTheory
 
@@ -193,7 +193,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Problems are bold `**Problem X.Y**` on child pages, as described in [`doc/STYLE_GUIDE.md`](https://github.com/QuadriviumPress/opticsTextbook/blob/main/doc/STYLE_GUIDE.md). Callouts already use `{note}`, `{important}`, `{tip}`, and `{warning}`. There is no `{exercise}` or `{solution}` directive. Rewriting problem sets is deferred.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run lint:quiet && node scripts/validation/validate-content.js --quiet && npm run standardize:labels:check -- --quiet && npm run validate:style:quiet && npm run validate:alt-text -- --strict && npm test`
+- Verification runs `myst-tools verify && myst-tools structure && npm run lint -- --quiet && node scripts/validation/validate-content.js --quiet && npm run standardize:labels -- --check --quiet && npm run validate:style -- --quiet && npm run validate:alt-text -- --strict && npm test`
 
 ## physicsOfMusic
 
@@ -214,7 +214,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Problems are `{exercise}` directives with a manual `:enumerator:`. Chapter numbers are typed into headings, and the sampled chapters do not hide answers in `{solution}` dropdowns. Source numbering is kept until a later presentation pass.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure && python3 scripts/verify_book.py`
 
 ## principlesOfMechanics
 
@@ -222,7 +222,10 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Stylesheet `css/custom.css`
 - deploy inputs `[{"build-command": "npm run deploy", "output-dir": "_build/html", "pre-build-command": "node_modules/.bin/myst-tools fetch-exports principles-of-mechanics"}]`
 - Presentation gap recorded by the book
-> Problems are `{exercise}` directives with a manual `:enumerator:` under `## Problems`. They do not use `{solution}` dropdowns. Adding hidden solutions is deferred so the converted problem numbers stay as published.
+> Each chapter opens with learning objectives and includes a summary. The new self-check uses
+> `N.0` and a linked dropdown solution. Keep it separate from the source problems.
+>
+> Problems are `{exercise}` directives with a manual `:enumerator:` under `## Problems`. The original problems do not use `{solution}` dropdowns. Adding hidden solutions is deferred so the converted problem numbers stay as published.
 
 - Verification runs `myst-tools verify && myst-tools structure`
 
@@ -261,7 +264,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Worked examples use `{prf:example}`. Exercises retain their source labels and numbers. Each existing answer is a linked `{solution}` dropdown. Exercise 10.1 has no supplied answer.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure && python3 scripts/verify_book.py`
 
 ## understandingMusicTheory
 
@@ -271,7 +274,7 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Chapters do not use `{exercise}` or `{solution}`. Notation is rendered by the `notation:*` scripts. Exercise markup is deferred.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure && node scripts/verify-book.mjs`
 
 ## universityPhysicsIClassicalMechanics
 
@@ -279,6 +282,9 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Stylesheet `css/custom.css`
 - deploy inputs `[{"build-command": "npm run deploy", "output-dir": "_build/html", "pre-build-command": "node_modules/.bin/myst-tools fetch-exports university-physics-i-classical-mechanics"}]`
 - Presentation gap recorded by the book
+> Each chapter opens with learning objectives. The new self-check uses
+> `N.0` and a linked dropdown solution. Keep it separate from the source problems.
+>
 > End-of-chapter problems use `{exercise}` with `ch-N-problem-M` labels and an `:enumerator:` of `N.M`. Keep those labels, since they are published link targets. Prose links keep the source's wording, such as "Problem 1 from Chapter 3". `### Other questions` in chapter 13 is a heading outside the exercises.
 >
 > The source supplies no answers to these problems, so do not add empty `{solution}` dropdowns. The `### Solution` headings belong to the worked examples. Keep those examples as visible, numbered sections, because the text cites their numbers.
@@ -293,4 +299,4 @@ Counts are pages with a recognized heading, bold label or directive. A dash mean
 - Presentation gap recorded by the book
 > Problem sets are `### Problems` headings rather than `{exercise}` / `{solution}` directives. The converted reference markup is kept until a later presentation pass.
 
-- Verification runs `myst-tools verify && myst-tools structure && npm run check:project`
+- Verification runs `myst-tools verify && myst-tools structure && python3 scripts/verify_book.py`

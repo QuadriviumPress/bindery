@@ -14,6 +14,15 @@ class MediaTest(unittest.TestCase):
         self.assertIn("scripts/build/check-downloads.js", downloads)
         self.assertTrue(all(p.is_file() for p in [*checks.values(), *downloads.values()]))
 
+    def test_review_styles_without_media_plugin(self):
+        before = "local\n/* Bindery quick review */old/* End Bindery quick review */\nmore"
+        css = styles({}, before)
+        self.assertIn("details.qp-review", css)
+        self.assertTrue(css.startswith("local\n") and css.endswith("\nmore"))
+        self.assertEqual(styles({}, css), css)
+        with self.assertRaises(ValueError):
+            styles({}, css + before)
+
     def test_owned_css(self):
         profile = {"media": ["simulation"]}
         css = styles(profile, "before" + START + "old" + END + "after")

@@ -1,4 +1,5 @@
 """Import combined HTML chapters from Saylor and Lardbucket editions."""
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -135,3 +136,12 @@ def convert_tables(body, token):
         table.insert_before(token(f'{fence}{{list-table}}\n:header-rows: {headers}', block=True))
         table.insert_after(token(fence, block=True))
         table.replace_with(replacement)
+
+
+def chapter_question(path):
+    """Append the edition's opening question after its chapter navigation."""
+    reviews = json.loads(Path(__file__).with_name('chapter-questions.json').read_text(encoding='utf-8'))
+    question, answer = reviews[path.name]
+    if not question.endswith('?') or not answer.strip():
+        raise ValueError(f'Incomplete study question for {path}')
+    return f'\n\n```{{admonition}} {question}\n:class: dropdown qp-review qp-chapter\n\n{answer}\n```'

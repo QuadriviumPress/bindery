@@ -106,3 +106,55 @@ For standalone chapter PDFs, use a unique export ID for each chapter and
 reference it from that page's `downloads`. MyST resolves IDs across the book.
 Check the filename on at least two different chapter pages and verify that
 unavailable downloads disappear in a build without exports.
+
+## Quick review on the starting page
+
+After the reading directions, give readers three short questions from the
+book. Put the question in the title so readers can predict the answer before
+opening the explanation. End with a descriptive link to the relevant lesson.
+Keep these questions independent of graded work and source problem numbers.
+
+````markdown
+## Quick review
+
+Try each question before opening it. Follow the link inside to review the topic.
+
+```{admonition} Can a moving body have zero net force?
+:class: dropdown qp-review
+
+Yes. Its velocity then remains constant in an inertial frame. Motion in a straight line at steady speed is one example.
+
+[Review Newtonian motion](chapters/ch-02-newtonian-motion.md)
+```
+````
+
+Use Bindery’s `packages/myst-media/styles/review.css` block after the managed
+reading styles. Keep the book’s print exclusions and preserve this section
+in any importer that rewrites the starting page.
+
+## Chapter openers
+
+Place one activity after the chapter navigation, outside any navigation-only
+print exclusion. Use an unnumbered dropdown for a question with a short
+explanation. For an open investigation, use a visible tip titled *As you
+read* or *Notebook prompt*. Keep assessed answers out of lab prompts.
+
+````markdown
+```{admonition} Can a vector have a constant magnitude and a nonzero derivative?
+:class: dropdown qp-review qp-chapter
+
+Yes. A rotating unit vector changes direction even though its length stays one.
+```
+
+```{tip} As you read
+:class: qp-chapter
+
+Sketch a potential well. Displace the particle slightly to either side and predict the force direction.
+```
+````
+
+The inventory distinguishes these activities from the three questions on the
+starting page. For the combined HTML imports in Beginning Statistics and the
+two General Chemistry books, edit `scripts/chapter-questions.json` and keep
+the generated Markdown and manifest in sync. For hand-edited conversions,
+compare a fresh import in a separate directory before replacing chapters.

@@ -10,7 +10,7 @@ const profiles = require('../config/myst/profiles.json');
 const { template } = require('../config/myst/baseline.json');
 const { values: opts, positionals } = parseArgs({ allowPositionals: true, options: {
   book: { type: 'string' }, dir: { type: 'string' }, output: { type: 'string' }, baseline: { type: 'string' },
-  accessibility: { type: 'boolean' }, pages: { type: 'boolean' }
+  reviews: { type: 'boolean' }, accessibility: { type: 'boolean' }, pages: { type: 'boolean' }
 }});
 const root = path.resolve(positionals[0] || path.join(__dirname, '../..'));
 // Only serve the theme's exact CSS and fonts. Never evaluate the fixture's JavaScript.
@@ -347,6 +347,33 @@ async function navigationAndSearch(page, dir, url) {
   await page.locator('article.content').first().waitFor();
 }
 
+async function quickReview(page, url) {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await open(page, url);
+  await hydrated(page);
+  const cards = page.locator('article.content details.qp-review');
+  assert.equal(await cards.count(), 3, 'Expected three review questions');
+  for (const card of await cards.all()) {
+    const summary = card.locator(':scope > summary');
+    const answer = card.locator('.myst-admonition-body');
+    assert((await summary.innerText()).trim().endsWith('?'));
+    assert(!(await answer.isVisible()), 'Answer should start closed');
+    await summary.press('Enter');
+    await answer.waitFor();
+    assert(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
+      el.getBoundingClientRect().right <= innerWidth), 'Review overflows the viewport');
+    const link = answer.getByRole('link');
+    const target = new URL(await link.evaluate(a => a.href));
+    assert.equal(target.origin, new URL(url).origin);
+    assert(target.href.startsWith(url) && target.pathname !== new URL(url).pathname);
+    const response = await page.request.get(target.href);
+    assert.equal(response.status(), 200, target.href);
+    await response.dispose();
+    await summary.press('Space');
+    await answer.waitFor({ state: 'hidden' });
+  }
+}
+
 async function interactions(page, url, sample, profile) {
   if (sample.solution) {
     await open(page, url + sample.solution);
@@ -444,7 +471,7 @@ async function longChapter(page, url) {
 
 async function check(browser, name) {
   const dir = opts.dir || path.join(root, name, '_build/html');
-  const sample = samples(dir, name);
+  const sample = opts.reviews ? null : samples(dir, name);
   const server = await serve(dir, opts.pages ? '/' + name + '/' : '/');
   const context = await browser.newContext({ reducedMotion: 'reduce', colorScheme: 'light' });
   const page = await context.newPage();
@@ -455,6 +482,11 @@ async function check(browser, name) {
       const asset = new URL(route.request().url()).pathname.match(/^\/npm\/katex@0\.15\.2\/dist\/(katex\.min\.css|fonts\/[-a-zA-Z0-9_.]+)$/);
       return asset ? route.fulfill({ path: asset[1] === 'katex.min.css' ? themeCSS : path.join(math, asset[1]) }) : route.abort();
     });
+    if (opts.reviews) {
+      await quickReview(page, server.url);
+      console.log('Reviewed', name);
+      return;
+    }
     for (const slug of sample.pages) {
       await open(page, server.url + slug);
       await layout(page, name, slug);
@@ -486,7 +518,7 @@ async function check(browser, name) {
 }
 
 if (require.main === module) (async () => {
-  const books = [template, ...Object.keys(profiles)];
+  const books = opts.reviews ? Object.keys(profiles) : [template, ...Object.keys(profiles)];
   assert(!opts.dir || opts.book, '--dir requires --book');
   if (opts.book) assert(books.includes(opts.book), 'Unknown MyST book');
   assert(!opts.baseline || (opts.output && path.resolve(opts.baseline) !== path.resolve(opts.output)));

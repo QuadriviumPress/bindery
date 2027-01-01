@@ -258,16 +258,15 @@ def audit(book, base, profile, reference):
                 else:
                     errors.append(f"{style} contains unrecognized shared reading styles")
                     status = "error"
-            if profile.get("media"):
-                try:
-                    updated = styles(profile, local.decode()).encode()
-                    if updated != local:
-                        local = updated
-                        status = "migration"
-                        if style not in changes:
-                            changes.append(style)
-                except ValueError as exc:
-                    errors.append(str(exc))
+            try:
+                updated = styles(profile, local.decode()).encode()
+                if updated != local:
+                    local = updated
+                    status = "migration"
+                    if style not in changes:
+                        changes.append(style)
+            except ValueError as exc:
+                errors.append(str(exc))
             files[style] = dict(status=status, sha256=sha(original), expected=sha(READING.read_bytes() + local),
                                 shared=sha(prefix + marker))
             continue
@@ -363,15 +362,17 @@ def markdown(results, version):
               f"| {len(row['changes'])} | {', '.join(row.get('capabilities', []))} |")
     print("\n## Editorial coverage\n")
     print("Counts are pages with a recognized heading, bold label or directive. "
+          "Quick review counts starting-page questions. Chapter checks and guided tasks count individual activities. "
           "A dash means the audit found no matching markup. "
           "The last column counts solution directives needing a link or visibility review.\n")
-    print("| Book | Objectives | Examples | Exercises | Solutions | Summaries | Solutions to review |")
-    print("|---|---:|---:|---:|---:|---:|---:|")
+    print("| Book | Objectives | Examples | Exercises | Solutions | Summaries | Quick review | Chapter checks | Guided tasks | Solutions to review |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     for row in results:
         ed = row.get("editorial")
         if ed:
             counts = " | ".join(str(n or "—") for n in ed["element_pages"].values())
-            print(f"| {row['book']} | {counts} | {len(ed['solution_review'])} |")
+            activities = " | ".join(str(ed[k] or "—") for k in ("quick_reviews", "chapter_checks", "guided_tasks"))
+            print(f"| {row['book']} | {counts} | {activities} | {len(ed['solution_review'])} |")
     for row in results:
         print(f"\n## {row['book']}\n")
         for key, label in (("errors", "Correct"), ("changes", "Preview migration for"),

@@ -42,6 +42,46 @@ python3 scripts/myst_inventory.py > doc/myst-infrastructure.tmp &&
   mv doc/myst-infrastructure.tmp doc/myst-infrastructure.md
 ```
 
+## Find chapters to review
+
+Run the shared inventory before adding a study aid. For example, these
+commands list pages where the audit found no objectives or practice.
+
+```bash
+python3 scripts/audit-myst-fleet.py --missing objectives
+python3 scripts/audit-myst-fleet.py --book opticsTextbook --missing exercises
+```
+
+Choose `objectives`, `examples`, `exercises`, `solutions` or `summaries`.
+The list covers existing Markdown and MyST files in `chapters/`, `content/`
+and `experiments/` from the book configuration. Review each candidate
+before editing. A checklist can state objectives at the end of a chapter,
+and solutions may belong to worked examples or a separate appendix.
+
+Follow the [presentation guide](../skills/quadrivium-myst-presentation/SKILL.md)
+for new material. For a short self-check in a numbered book, see
+[Principles of Mechanics](https://github.com/QuadriviumPress/principlesOfMechanics/blob/main/chapters/ch-01-units-and-vectors.md).
+Link to the exercise from the opening navigation and put its dropdown
+solution immediately after it. Preserve source numbering and credit the
+additions in the book’s sources page.
+
+## Check the starting page
+
+The inventory counts individual Quick review questions separately from
+chapter practice. The [presentation guide](../skills/quadrivium-myst-presentation/SKILL.md)
+shows the dropdown markup. Bindery sync maintains the marked block from
+[review.css](../packages/myst-media/styles/review.css) in each participating
+book, including books without media plugins.
+
+After building a book, run the keyboard and narrow-screen check in Bindery.
+It uses Chromium at 360 pixels wide, opens and closes all three questions,
+and requests their local lesson links. Omit `--book` to check all active
+books with local HTML builds. Use `--pages` for builds with a repository prefix.
+
+```bash
+npm run myst:browser -- --reviews --book opticsTextbook
+```
+
 ## Shared infrastructure and duplication
 
 Run `npm ci` in Bindery to install the pinned Acorn parser. Then run

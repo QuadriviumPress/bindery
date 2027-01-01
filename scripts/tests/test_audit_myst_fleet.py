@@ -87,6 +87,57 @@ $\text{solution}$
             {"path": "b.md", "line": 7, "target": "ex:one", "dropdown": False, "linked": True},
         ])
 
+    def test_quick_reviews_ignore_literal_examples_and_other_dropdowns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            page = root / "index.md"
+            page.write_text("""```{admonition} Why?
+:class: qp-review dropdown
+Answer
+```
+```{tip} As you read
+:class: qp-chapter
+Try it.
+```
+```{admonition} Predict?
+:class: qp-chapter dropdown qp-review
+Answer
+```
+```{admonition} Other
+:class: dropdown
+```
+````markdown
+```{admonition} Example
+:class: dropdown qp-review
+```
+````
+""")
+            report = AUDIT.inspect_page(page, root)
+            for key in ("quick_reviews", "chapter_checks", "guided_tasks"):
+                self.assertEqual(report[key], 1)
+
+    def test_imported_activities(self):
+        for line, expected in [
+            ("::::{admonition} Chapter Checklist", "objectives"),
+            ("## 3.4 Check Your Understanding", "exercises"),
+            ("**Test Yourself**", "exercises"),
+            ("> **Practice**", "exercises"),
+            ("> > **Solution**", "solutions"),
+            ("> **Example**", "examples"),
+            ("## Practice in music", None),
+            ("> **Solution** is a word.", None),
+        ]:
+            with self.subTest(line=line):
+                self.assertEqual(AUDIT.named_element(line, AUDIT.DIRECTIVE.match(line)), expected)
+
+    def test_review_candidates_only_lists_unmatched_teaching_pages(self):
+        pages = [{"path": path, "elements": []} for path in
+                 ("index.md", "front/credits.md", "content/a.myst", "chapters/b.ipynb", "experiments/c.md")]
+        pages.append({"path": "chapters/d.md", "elements": ["examples"]})
+        books = [{"book": "sample", "pages": pages}]
+        self.assertEqual(list(AUDIT.review_candidates(books, "examples")),
+                         ["sample/content/a.myst", "sample/experiments/c.md"])
+
     def test_truncated_and_placeholder_descriptions(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

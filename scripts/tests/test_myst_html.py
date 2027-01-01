@@ -59,6 +59,15 @@ class HtmlImportTest(unittest.TestCase):
         self.assertEqual(normalize_inline_math(r"\[a + \(b\)\]"), "\n$$\na + b\n$$\n")
         self.assertEqual(normalize_inline_math(r"\(x\)"), "$x$")
 
+    def test_chapter_question_uses_book_data(self):
+        from indexed_html import chapter_question
+        data = self.root / "scripts/chapter-questions.json"
+        data.write_text('{"one.md": ["Why?", "Explanation."], "two.md": ["What?", ""]}')
+        self.assertEqual(chapter_question(Path("chapters/one.md")),
+                         "\n\n```{admonition} Why?\n:class: dropdown qp-review qp-chapter\n\nExplanation.\n```")
+        with self.assertRaises(ValueError):
+            chapter_question(Path("chapters/two.md"))
+
     def test_combined_pages_links_symbols_and_spans(self):
         from indexed_html import clean_math_text, convert_tables, discover_pages, rewrite_links
         (self.root / "index.html").write_text(

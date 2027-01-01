@@ -195,3 +195,12 @@ def write_back(sections: list, image_map: dict) -> list:
         out.write_text(body + text, encoding="utf-8")
         print(f"wrote {out.relative_to(ROOT)}")
     return pending
+
+
+def quick_review(index: Path) -> str:
+    """Keep the locally authored review when regenerating the home page."""
+    if not index.exists():
+        return ""
+    text = index.read_text(encoding="utf-8")
+    section = re.search(r"^## Quick review\n.*?(?=^## |\Z)", text, re.M | re.S)
+    return section[0].rstrip() + "\n\n" if section else ""
