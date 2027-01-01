@@ -579,7 +579,7 @@ retired since an earlier revision. When you add a profile setting or a
 
 ## Bounded migrations
 
-The open migration moves the books to myst-tools 2.15.1 for the desktop sidebar fix. To move books to a new package release, or through
+No migration is open. To move books to a new package release, or through
 `previousPins`, `previousToolchains` or `previous` file hashes, add one
 `migration` to the baseline:
 
