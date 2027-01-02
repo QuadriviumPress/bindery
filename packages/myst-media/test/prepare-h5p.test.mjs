@@ -137,3 +137,22 @@ test( 'packaged templates and npm player work without a local runtime', t => {
   }
   assert.equal( fs.readFileSync( path.join( output, 'player/main.bundle.js' ), 'utf8' ), 'player' );
 } );
+
+test('the offline H5P player uses the existing document for library requests', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const html = fs.readFileSync(new URL('../h5p/embed.html', import.meta.url), 'utf8');
+  const container = {};
+  let options;
+  runInNewContext(html.match(/<script>([\s\S]+?)<\/script>/)[1], {
+    URL, URLSearchParams,
+    window: { location: new URL('https://example.org/book/h5p/embed.html?id=review') },
+    document: { getElementById: () => container },
+    H5PStandalone: { H5P: function (element, config) {
+      assert.equal(element, container);
+      options = config;
+    } }
+  });
+  assert.equal(options.embedType, 'div');
+  assert.equal(options.h5pJsonPath, 'https://example.org/book/h5p/content/review');
+  assert.equal(options.librariesPath, 'https://example.org/book/h5p/libraries');
+});

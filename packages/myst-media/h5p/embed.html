@@ -28,6 +28,9 @@
   // URL as root-relative when it resolves images and other media.
   var embedRoot = new URL('.', window.location.href);
   new H5PStandalone.H5P(container, {
+    // The book already isolates this player in a same-origin iframe. A nested
+    // about:blank frame cannot reliably fetch cached libraries while offline.
+    embedType: 'div',
     h5pJsonPath: new URL('content/' + encodeURIComponent(id), embedRoot).href,
     librariesPath: new URL('libraries', embedRoot).href,
     frameJs: new URL('player/frame.bundle.js', embedRoot).href,
