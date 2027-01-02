@@ -62,3 +62,8 @@ PDF, DOCX and EPUB downloads are outside the offline edition.
 For a local test, run the site's normal build with its Pages base path, save
 the book, disconnect and open an unvisited chapter directly. Verify that a
 failed update preserves it and that removing one book leaves other books intact.
+
+Static editions omit the pinned theme's root Thebe JavaScript and CSS files
+from offline saves when the optimizer confirms the notebook loader is guarded.
+The files remain online. Notebook editions and unknown theme versions retain
+the full runtime offline.

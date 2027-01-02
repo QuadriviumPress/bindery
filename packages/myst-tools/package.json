@@ -1,6 +1,6 @@
 {
   "name": "@quadriviumpress/myst-tools",
-  "version": "2.16.0",
+  "version": "2.17.0",
   "description": "Shared verification, offline setup, publishing checks and photo tools for MyST books",
   "license": "MIT",
   "repository": {

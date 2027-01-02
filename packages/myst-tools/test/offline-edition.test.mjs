@@ -25,3 +25,20 @@ test('offline index covers local routes and changes only with edition content', 
   put('chapter/index.html', 'new');
   assert.notEqual(index().version, first.version);
 });
+
+test('only guarded static editions skip root Thebe runtime files', t => {
+  const root = mkdtempSync(join(tmpdir(), 'edition-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'chapter'));
+  const keep = ['chapter/thebe-core.min.js', 'thebe-notes.js', 'index.html'];
+  const runtime = ['thebe-core.css', 'thebe-lite.min.js', '123.thebe-core.min.js'];
+  for (const name of [...keep, ...runtime]) writeFileSync(join(root, name), 'x');
+  const read = () => JSON.parse(readFileSync(join(root, 'offline-edition.json')));
+  indexEdition(root, { staticBook: true });
+  const small = read();
+  assert.deepEqual(small.files.sort(), keep.sort());
+  assert.equal(small.bytes, keep.length);
+  indexEdition(root);
+  assert.deepEqual(read().files.sort(), [...keep, ...runtime].sort());
+  assert.notEqual(read().version, small.version);
+});

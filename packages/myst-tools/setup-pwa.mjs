@@ -107,6 +107,6 @@ export async function setupPwa({ themeColor, h5p }) {
     fs.writeFileSync(file, installKeyboard(html));
   }
 
-  indexEdition(output);
+  indexEdition(output, { staticBook: optimize.staticBook });
   console.log(`PWA assets installed in _build/html for scope ${basePath}`);
 }

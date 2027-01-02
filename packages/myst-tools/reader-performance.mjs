@@ -166,7 +166,7 @@ export function readerOptimizer(output, config, basePath = '/') {
     }
     return sizes.get(name);
   }
-  return async (html, file) => {
+  const optimize = async (html, file) => {
     // Refresh a previous reader pass when rebuilding an existing output tree.
     html = html.includes('<style id="qp-reader-performance">')
       ? html.replace(/<style id="qp-reader-performance">[\s\S]*?<\/style>/, () => style)
@@ -237,4 +237,5 @@ export function readerOptimizer(output, config, basePath = '/') {
     }
     return extractReactStream(result + html.slice(offset), file, output, basePath);
   };
+  return Object.assign(optimize, { staticBook });
 }
