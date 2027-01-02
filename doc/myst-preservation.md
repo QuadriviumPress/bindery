@@ -98,3 +98,5 @@ For a new version update the archive name and digest in the shared
 `quiz-runtime.mjs`, inventory pins and tests. Sync the owned scripts,
 run the quiz checks, prepare and build both books, and verify the published
 activities, chapter fallbacks where present and offline reader.
+
+See the [January 2027 functional audit](myst-functional-audit.md) for the disposition of the file review and follow-up tests.
