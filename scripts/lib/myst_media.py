@@ -26,7 +26,7 @@ def assets(profile):
                            "pdf_layout.py", "pdf_blocks.py", "pdf_text.py", "pdf_figures.py"],
         }[source])
     paths = {"scripts/" + name: shared / name for name in modules}
-    if profile.get("chapterPdfs"):
+    if profile.get("legacyChapters"):
         paths["scripts/chapter_pdfs.py"] = ROOT.parent / "myst-tools/chapter_pdfs.py"
     if profile.get("chapterValidation"):
         directory = shared / "chapter-validation"

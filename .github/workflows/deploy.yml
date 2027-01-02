@@ -134,8 +134,9 @@ jobs:
         run: ${{ inputs.pre-build-command }}
 
       - name: Install chapter PDF tools
-        if: hashFiles('scripts/chapter_pdfs.py') != ''
+        if: hashFiles('myst.yml') != ''
         run: |
+          if ! grep -q 'chapter_pdfs.py' package.json; then exit 0; fi
           python3 -m pip install --target "$RUNNER_TEMP/chapter-tools" PyMuPDF==1.26.7 PyYAML==6.0.3
           echo "PYTHONPATH=$RUNNER_TEMP/chapter-tools${PYTHONPATH:+:$PYTHONPATH}" >> "$GITHUB_ENV"
 

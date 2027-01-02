@@ -8,13 +8,14 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from myst_drift import HOME, contract
-from lib.myst_tools import WORKER, OFFLINE
+
+WORKER = "node_modules/@quadriviumpress/myst-tools/pwa/service-worker.js"
 
 
 def exercise(book, profile, base):
     with TemporaryDirectory() as folder:
         root = Path(folder)
-        for path in (WORKER, OFFLINE, ".github/workflows/ci.yml", ".github/workflows/deploy.yml"):
+        for path in (".github/workflows/ci.yml", ".github/workflows/deploy.yml"):
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(book / path, root / path)
         (root / "scripts").mkdir()
