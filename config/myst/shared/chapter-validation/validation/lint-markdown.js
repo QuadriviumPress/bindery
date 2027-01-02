@@ -40,7 +40,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const { ensureDirectory } = require('../shared-utils');
 const { ReportGenerator, MarkdownReportBuilder } = require('../report-utils');
 
 class MystLinter {
@@ -128,8 +127,6 @@ class MystLinter {
   _checkBlankLinesInMath(lines, filePath) {
     const issues = [];
     let inMathBlock = false;
-    let mathStart = 0;
-    let hasLabel = false;
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -137,8 +134,6 @@ class MystLinter {
       // Detect math block start
       if (/```\{math\}/.test(line)) {
         inMathBlock = true;
-        mathStart = i;
-        hasLabel = false;
         continue;
       }
 
@@ -150,7 +145,6 @@ class MystLinter {
 
       // Check for label inside math block
       if (inMathBlock && /:label:\s*\S+/.test(line)) {
-        hasLabel = true;
         // Check if there's a blank line after label
         if (i + 1 < lines.length && lines[i + 1].trim() === '') {
           issues.push({

@@ -221,18 +221,6 @@ function resolveImagePath(imagePath, mdDir, contentDir) {
 }
 
 /**
- * Find the corresponding .ai file for an image.
- *
- * @param {string} imagePath - Image file path
- * @returns {string|null} AI file path or null
- */
-function findCorrespondingAiFile(imagePath) {
-  const basePath = imagePath.substring(0, imagePath.lastIndexOf('.'));
-  const aiPath = basePath + '.ai';
-  return fs.existsSync(aiPath) ? aiPath : null;
-}
-
-/**
  * Find the corresponding image file for a .ai file.
  *
  * @param {string} aiPath - AI file path

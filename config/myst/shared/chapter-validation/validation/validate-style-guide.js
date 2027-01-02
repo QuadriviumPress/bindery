@@ -272,14 +272,6 @@ class StyleGuideValidator {
   _checkCalloutBoxUsage(lines, filePath) {
     const issues = [];
 
-    // Define proper usage patterns
-    const calloutGuidelines = {
-      note: ['learning objective', 'external resource', 'additional information', 'link', 'reference'],
-      important: ['key equation', 'law', 'principle', 'theorem', 'fundamental'],
-      tip: ['practical', 'shortcut', 'advice', 'hint', 'strategy'],
-      warning: ['common mistake', 'pitfall', 'error', 'caution', 'avoid']
-    };
-
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
 
@@ -287,9 +279,6 @@ class StyleGuideValidator {
       const calloutMatch = line.trim().match(/```\{(note|important|tip|warning|caution|attention|danger)\}/);
       if (calloutMatch) {
         const calloutType = calloutMatch[1];
-
-        // For now, just track usage - we could add content analysis later
-        // This is a placeholder for future enhancement to check if content matches intent
 
         // Check if using deprecated callout types
         if (['caution', 'attention', 'danger'].includes(calloutType)) {

@@ -10,6 +10,9 @@ def commands(base, profile):
     if profile.get("printBackend") == "typst":
         result["deploy"] = "npm run verify && bash scripts/deploy-site.sh && npx myst-tools check-site"
         result["build"] += " --copy-exports"
+    if profile.get("chapterValidation"):
+        # verify already runs the strict HTML build for both diagnostics.
+        result["check"] = "npm run verify && myst-tools pwa && myst-tools check-site"
     if profile.get("chapterPdfs"):
         result["build:chapters"] = "python3 node_modules/@quadriviumpress/myst-tools/chapter_pdfs.py"
         result["deploy"] = "npm run build:chapters -- --if-available && " + result["deploy"]

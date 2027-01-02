@@ -30,7 +30,6 @@
 const fs = require('fs');
 const path = require('path');
 const { runMystCommand } = require('../shared-utils');
-const { ReportGenerator, MarkdownReportBuilder } = require('../report-utils');
 
 /**
  * Run MyST validation with enhanced reporting.

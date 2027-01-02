@@ -411,47 +411,7 @@ def _coalesce_loose_artwork(rects):
     return [r for r in out if (r[2] - r[0]) * (r[3] - r[1]) >= 1500]
 
 
-def _ink_rects(page):
-    """Every drawing and image rectangle on the page, unmerged."""
-    out = []
-    for dr in page.get_drawings():
-        r = dr["rect"]
-        if r.is_empty or r.is_infinite or r.height > 600:
-            continue
-        out.append((r.x0, r.y0, r.x1, r.y1))
-    for block in page.get_text("dict")["blocks"]:
-        if block["type"] == 1:
-            out.append(tuple(block["bbox"]))
-    return out
-
-
-def _refine_cut(ink, rect, cut):
-    """Move a slab boundary into the nearest band of whitespace."""
-    span = rect[3] - rect[1]
-    bands = []
-    for r in sorted(ink, key=lambda r: r[1]):
-        if r[3] < rect[1] or r[1] > rect[3]:
-            continue
-        if r[2] < rect[0] or r[0] > rect[2]:
-            continue
-        if r[3] - r[1] > 0.55 * span:
-            continue                     # a figure-wide background patch
-        lo, hi = max(r[1], rect[1]), min(r[3], rect[3])
-        if bands and lo <= bands[-1][1] + 1.0:
-            bands[-1][1] = max(bands[-1][1], hi)
-        else:
-            bands.append([lo, hi])
-    gaps = [(bands[k][1], bands[k + 1][0]) for k in range(len(bands) - 1)
-            if bands[k + 1][0] - bands[k][1] > 4]
-    if not gaps:
-        return cut
-    best = min(gaps, key=lambda g: abs(0.5 * (g[0] + g[1]) - cut))
-    if abs(0.5 * (best[0] + best[1]) - cut) > 90:
-        return cut
-    return 0.5 * (best[0] + best[1])
-
-
-def _split_shared_artwork(caps, assignment, leftovers, ink=()):
+def _split_shared_artwork(caps, assignment):
     """Share one merged artwork block between the captions stacked against it.
 
     Some pages draw several figures so close together that no clustering

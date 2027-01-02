@@ -18,7 +18,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { getAllMarkdownFiles, ensurePath } = require('../shared-utils');
+const { getAllMarkdownFiles } = require('../shared-utils');
 
 /**
  * Extract image references from markdown content.
