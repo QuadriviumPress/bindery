@@ -9,7 +9,7 @@ END = "/* End Bindery media styles */"
 def assets(profile):
     shared = ROOT.parents[1] / "config/myst/shared"
     caps = profile.get("capabilities", [])
-    modules = []
+    modules = ["chapter_pdfs.py"] if profile.get("chapterPdfs") else []
     if "notation" in caps:
         modules.append("notation-engine.mjs")
     if profile.get("quizGenerator"):

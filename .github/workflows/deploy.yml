@@ -133,6 +133,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ${{ inputs.pre-build-command }}
 
+      - name: Install chapter PDF tools
+        if: hashFiles('scripts/chapter_pdfs.py') != ''
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/chapter-tools" PyMuPDF==1.26.7 PyYAML==6.0.3
+          echo "PYTHONPATH=$RUNNER_TEMP/chapter-tools${PYTHONPATH:+:$PYTHONPATH}" >> "$GITHUB_ENV"
+
       - name: Build
         run: ${{ inputs.build-command }}
 

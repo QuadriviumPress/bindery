@@ -10,6 +10,9 @@ def commands(base, profile):
     if profile.get("printBackend") == "typst":
         result["deploy"] = "npm run verify && bash scripts/deploy-site.sh && npx myst-tools check-site"
         result["build"] += " --copy-exports"
+    if profile.get("chapterPdfs"):
+        result["build:chapters"] = "python3 scripts/chapter_pdfs.py"
+        result["deploy"] = "npm run build:chapters -- --if-available && " + result["deploy"]
     if profile.get("printBackend") == "xelatex":
         result["deploy"] = "npm run build:pdf && myst clean --site --html --yes && " + result["deploy"]
     if "execution" in caps:

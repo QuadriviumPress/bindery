@@ -1,5 +1,6 @@
 {
   "atomicPhysicsForEveryone": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx"
@@ -13,6 +14,7 @@
     }
   },
   "beginningStatistics": {
+    "chapterPdfs": true,
     "capabilities": [
       "rendered",
       "pdf",
@@ -35,6 +37,7 @@
     }
   },
   "dynamicsTextbook": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx"
@@ -54,6 +57,7 @@
     }
   },
   "energyAndHumanAmbitions": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx"
@@ -72,6 +76,7 @@
     }
   },
   "generalChemistry": {
+    "chapterPdfs": true,
     "capabilities": [
       "rendered",
       "pdf",
@@ -94,6 +99,7 @@
     }
   },
   "generalOrganicBiologicalChemistry": {
+    "chapterPdfs": true,
     "capabilities": [
       "rendered",
       "pdf",
@@ -115,6 +121,7 @@
     }
   },
   "introductoryChemistry": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx"
@@ -131,6 +138,7 @@
     }
   },
   "modernClassicalMechanics": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx",
@@ -217,6 +225,7 @@
     "themeColor": "#136aac"
   },
   "modernPhysicsLab": {
+    "chapterPdfs": true,
     "capabilities": [
       "figures",
       "pdf",
@@ -234,6 +243,7 @@
     }
   },
   "musicTheory": {
+    "chapterPdfs": true,
     "capabilities": [
       "audio",
       "pdf",
@@ -301,6 +311,7 @@
     "themeColor": "#1164aa"
   },
   "physicsOfWaves": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx"
@@ -315,6 +326,7 @@
     }
   },
   "principlesOfMechanics": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx"
@@ -328,6 +340,7 @@
     }
   },
   "quantumComputingForTheQuantumCurious": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx"
@@ -367,6 +380,7 @@
     "themeColor": "#8d5a00"
   },
   "thermodynamics": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx"
@@ -383,6 +397,7 @@
     }
   },
   "understandingMusicTheory": {
+    "chapterPdfs": true,
     "capabilities": [
       "notation",
       "pdf",
@@ -398,6 +413,7 @@
     }
   },
   "universityPhysicsIClassicalMechanics": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx"
@@ -411,6 +427,7 @@
     }
   },
   "variationalPrinciples": {
+    "chapterPdfs": true,
     "capabilities": [
       "pdf",
       "docx"
