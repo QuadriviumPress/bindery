@@ -374,6 +374,7 @@ A book verifier can import `root` and `pages` from
 from `scripts/site-check.json` and handles H5P when `h5p/embed.html` exists.
 The installer reads the worker and offline template from the pinned package, applies the book color and inserts keyboard navigation on MyST pages. Books keep their local CSS. Optics uses the
 same installer and scoped worker with its blue theme and existing artwork.
+See the [offline reading guide](../packages/myst-tools/README.md#offline-reading) for download behavior. Run `node --test scripts/test-myst-offline.mjs` with Chromium installed to test scoped updates, failure recovery and removal.
 
 ### Shared configuration
 
@@ -422,7 +423,7 @@ It rejects local copies, missing registrations and incorrect artifact names.
 
 ### Composing a book profile
 
-Every book inherits `standard` and `pwa` in [capabilities.json](../packages/myst-tools/capabilities.json).
+Every book inherits `standard`, including offline installation through `myst-tools site`, in [capabilities.json](../packages/myst-tools/capabilities.json).
 The audit combines it with all entries in the book's `capabilities` array.
 Each adds checks for dependencies, files, directories, scripts, verification
 steps, command flags or reusable workflow inputs. A vertical bar lists

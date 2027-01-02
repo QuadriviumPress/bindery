@@ -1,3 +1,4 @@
+import { indexEdition } from "./offline-edition.mjs";
 import { install as installKeyboard } from './keyboard.mjs';
 import { readerOptimizer } from './reader-performance.mjs';
 import fs from 'node:fs';
@@ -42,6 +43,7 @@ export async function setupPwa({ themeColor, h5p }) {
 
   fs.mkdirSync(path.join(output, 'icons'), { recursive: true });
   fs.writeFileSync(path.join(output, 'manifest.webmanifest'), `${JSON.stringify(manifest, null, 2)}\n`);
+  fs.copyFileSync(new URL("./pwa/download.js", import.meta.url), path.join(output, "offline-download.js"));
   const worker = new URL('./pwa/service-worker.js', import.meta.url);
   fs.copyFileSync(worker, path.join(output, 'service-worker.js'));
   if (!/^#[0-9a-f]{6}$/i.test(themeColor)) throw new Error('Invalid theme color');
@@ -85,6 +87,7 @@ export async function setupPwa({ themeColor, h5p }) {
     let html = fs.readFileSync(file, 'utf8');
     if (html.includes('name="generator" content="mystmd"')) {
       html = await optimize(html, file);
+      if (!html.includes('id="qp-download"')) html = html.replace("</body>", `<script defer id="qp-download" src="${url("offline-download.js")}"></script></body>`);
       html = html.includes('<script id="qp-reader-accessibility">')
         ? html.replace(/<script id="qp-reader-accessibility">[\s\S]*?<\/script>/, () => readerScript)
         : html.replace('</body>', () => readerScript + '\n</body>');
@@ -104,5 +107,6 @@ export async function setupPwa({ themeColor, h5p }) {
     fs.writeFileSync(file, installKeyboard(html));
   }
 
+  indexEdition(output);
   console.log(`PWA assets installed in _build/html for scope ${basePath}`);
 }

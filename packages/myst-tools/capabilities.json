@@ -1,11 +1,11 @@
 {
   "standard": {
+    "flags": {"build": "site"},
     "dependencies": ["mystmd", "sharp", "yaml"],
     "scripts": ["start", "build", "check", "verify"],
     "files": ["scripts/site-check.json"],
     "steps": {"check": ["npm run verify"]}
   },
-  "pwa": {},
   "animations": {"files": ["animations/lib/animlib.js"]},
   "h5p": {
     "dependencies": ["fflate"],

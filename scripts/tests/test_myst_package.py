@@ -40,7 +40,7 @@ class PackageTest(unittest.TestCase):
     def test_composition(self):
         schema = json.loads((tools.HOME / "config/myst/contract.schema.json").read_text())
         capabilities = schema["properties"]["profiles"]["additionalProperties"]["properties"]["capabilities"]
-        self.assertEqual(set(capabilities["items"]["enum"]), set(tools.RULES) - {"standard", "pwa"})
+        self.assertEqual(set(capabilities["items"]["enum"]), set(tools.RULES) - {"standard"})
         profile = {"capabilities": ["pdf", "notation", "h5p", "execution"]}
         pkg = {"scripts": {"pdf": "local export", "notation:render": "local renderer"}}
         with tempfile.TemporaryDirectory() as tmp:

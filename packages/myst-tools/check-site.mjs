@@ -4,7 +4,9 @@ import { join } from 'node:path';
 
 const root = '_build/html';
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
-const { search = {}, staticDirs = [], staticFiles = [], required = [], maxWebBytes, maxExportBytes, maxBytes } = json('scripts/site-check.json');
+const settings = json('scripts/site-check.json');
+if ('maxBytes' in settings) throw new Error('Replace maxBytes with maxWebBytes and maxExportBytes');
+const { search = {}, staticDirs = [], staticFiles = [], required = [], maxWebBytes, maxExportBytes } = settings;
 // Some book-theme builds keep the manifest in site/ and publish to _public/.
 const assetDir = existsSync(join(root, '_public')) ? '_public' : 'build';
 const assets = json(assetDir === '_public' ? '_build/site/public.json' : join(root, 'public.json'));
@@ -52,7 +54,6 @@ for (const [name, actual, limit] of [['web', webBytes, maxWebBytes], ['export', 
 for (const file of required) {
   if (!published.has(file) || !size(file)) throw new Error('Missing or empty public asset: ' + file);
 }
-if (maxBytes !== undefined && bytes > maxBytes) throw new Error(`Public assets exceed ${maxBytes} bytes: ${bytes}`);
 console.log(`Verified ${published.size} public files (${bytes} bytes including available exports).`);
 
 if (Object.keys(search).length) {

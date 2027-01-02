@@ -25,8 +25,8 @@ class AssetBudgets(unittest.TestCase):
                 (root / 'scripts/site-check.json').write_text(json.dumps(limits))
                 return subprocess.run(['node', CHECK], cwd=root, capture_output=True, text=True)
 
-            result = run(maxWebBytes=3, maxExportBytes=7, maxBytes=10)
+            result = run(maxWebBytes=3, maxExportBytes=7)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('web assets exceed', run(maxWebBytes=2).stderr)
             self.assertIn('export assets exceed', run(maxExportBytes=6).stderr)
-            self.assertIn('Public assets exceed', run(maxBytes=9).stderr)
+            self.assertIn("Replace maxBytes", run(maxBytes=9).stderr)

@@ -10,11 +10,14 @@ import myst_cruft as cruft
 class InventoryTests(unittest.TestCase):
     def test_indirect_references_use_the_scanned_revision(self):
         files = {
-            "chapter.md": b"photo%281%29.avif\n:::{animation} wave\n:::{audio} note\n",
+            "chapter.md": b"photo%281%29.avif\n:::{animation} wave\n:::{audio} note, chord\n",
             "images/photo(1).avif": b"",
             "images/photo(1).JPG": b"",
             "images/wave.svg": b"",
             "images/note.svg": b"",
+            "images/chord.svg": b"",
+            "demo.py": b'save(fig, "diagram")',
+            "images/diagram.svg": b"",
             "images/unused.jpg": b"",
             "images/unused.avif": b"",
             "images/other/photo(1).jpg": b"",

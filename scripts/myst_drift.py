@@ -42,7 +42,6 @@ def contract():
         derive(profile)
         if ("figures" in profile["capabilities"]) != ("figures" in profile):
             raise ValueError(f"{name} needs both a figures profile and capability")
-        profile["capabilities"].insert(0, "pwa")
         if set(profile["capabilities"]) - RULES.keys():
             raise ValueError(f"{name} uses an undefined capability")
     catalog = {r["name"]: r for r in load(HOME / "structure/repos.json")["repos"]
@@ -77,7 +76,7 @@ def contract():
 
 
 def targets(base, profiles):
-    template = {"capabilities": ["pwa"], "hiddenPages": ["sources"]}
+    template = {"capabilities": [], "hiddenPages": ["sources"]}
     return {base["template"]: template, **profiles}
 
 
@@ -217,8 +216,7 @@ def audit(book, base, profile, reference):
         errors.append(f"myst.yml incomplete TOC {editorial['missing_toc_files']}")
     caps = editorial["capabilities"]
     caps["figures"] = (book / "requirements-figures.txt").is_file()
-    caps.update(pwa="myst-tools site" in scripts.get("build", ""),
-                rendered="--rendered" in scripts.get("build", "").split())
+    caps["rendered"] = "--rendered" in scripts.get("build", "").split()
     for retired in ("scripts/keyboard.mjs", "scripts/export-metadata.mjs", "scripts/fetch-exports.sh",
                     "pwa/service-worker.js", "pwa/offline.html"):
         if (book / retired).exists():

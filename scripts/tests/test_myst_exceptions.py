@@ -73,7 +73,7 @@ class ExceptionTest(unittest.TestCase):
                 self.assertTrue(policy.relaxed({"verify": VERIFY + bypass, "x": "node x | tee log"}))
 
     def test_managed_commands_and_hooks(self):
-        profile = {"capabilities": ["pwa"], "media": ["animation", "h5p"]}
+        profile = {"capabilities": [], "media": ["animation", "h5p"]}
         scripts = {**policy.commands(self.base, profile), **policy.preparation(profile), "verify": VERIFY,
                    "test": "npm run check", "clean": "myst clean", "check:project": "node scripts/x.mjs"}
         self.assertEqual(policy.command_errors(self.base, profile, scripts), [])

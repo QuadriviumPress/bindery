@@ -34,6 +34,11 @@ self.addEventListener('fetch', (event) => {
   const target = new URL(request.url);
   if (request.method !== 'GET' || target.origin !== base.origin || !target.pathname.startsWith(base.pathname)) return;
 
+  // Bulk requests go directly into the staging cache. Never report a stale
+  // edition index as a successful online update check.
+  if ((request.cache === 'reload' && request.credentials === 'omit') ||
+      target.pathname === base.pathname + 'offline-edition.json') return;
+
   // Chapter JSON, configuration, and CSS use stable URLs. Revalidate online so
   // a deployment reaches returning readers; retain successful responses offline.
   event.respondWith((async () => {
@@ -47,6 +52,21 @@ self.addEventListener('fetch', (event) => {
       }
       return response;
     } catch {
+      const prefix = 'offline-book:' + base.href + ':';
+      const state = await caches.open(prefix + 'state');
+      const saved = await state.match(scoped('offline-edition.json'));
+      if (saved) {
+        const cache = await caches.open(prefix + (await saved.json()).version);
+        target.search = '';
+        target.hash = '';
+        target.pathname = target.pathname.split("/").map(part => encodeURIComponent(decodeURIComponent(part))).join("/");
+        let hit = await cache.match(target.href);
+        if (!hit && request.mode === 'navigate') {
+          target.pathname = target.pathname.replace(/\/?$/, '/index.html');
+          hit = await cache.match(target.href);
+        }
+        if (hit) return hit;
+      }
       const pages = await caches.open(PAGE_CACHE);
       const staticAssets = await caches.open(STATIC_CACHE);
       const cached = (await pages.match(request)) || (await staticAssets.match(request));

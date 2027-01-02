@@ -34,5 +34,15 @@ test('offline install, cache rotation and fallback stay inside the registration 
   assert.ok(!stores.has(old));
   events.fetch({request:{method:'GET', url:scope+'missing', mode:'navigate'}, respondWith:capture});
   assert.equal(await result, scope+'offline.html');
+  const prefix = 'offline-book:' + scope + ':';
+  stores.set(prefix + 'state', { match: async () => ({ json: () => ({version:'saved'}) }) });
+  stores.set(prefix + 'saved', {
+    match: async url => [scope+'chapter/index.html', scope+'build/%24.js'].includes(url) ? url : undefined
+  });
+  for (const [path, file] of [['chapter?x=1', 'chapter/index.html'], ['chapter/', 'chapter/index.html'], ['build/$.js', 'build/%24.js']]) {
+    events.fetch({request:{method:'GET', url:scope+path, mode:'navigate'}, respondWith:capture});
+    assert.equal(await result, scope+file);
+  }
+  events.fetch({request:{method:'GET', url:scope+'offline-edition.json'}, respondWith:assert.fail});
   events.fetch({request:{method:'GET', url:'https://example.org/elsewhere'}, respondWith:assert.fail});
 });

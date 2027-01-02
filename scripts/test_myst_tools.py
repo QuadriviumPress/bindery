@@ -88,6 +88,6 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, default=HOME.parent)
     args = parser.parse_args()
     base, profiles = contract()
-    for name, profile in {base["template"]: {"capabilities": ["pwa"]}, **profiles}.items():
+    for name, profile in {base["template"]: {"capabilities": []}, **profiles}.items():
         exercise(args.root.resolve() / name, profile, base)
         print(name, "verifier and PWA passed")

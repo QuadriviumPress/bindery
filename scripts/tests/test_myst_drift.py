@@ -82,7 +82,7 @@ site:
 """)
         for file in (".nvmrc", ".node-version"):
             (self.book / file).write_text(self.base["engines"]["node"].removeprefix(">="))
-        self.profile = {"capabilities": ["pwa"]}
+        self.profile = {"capabilities": []}
 
     def audit(self):
         return drift.audit(self.book, self.base, self.profile, self.ref)
@@ -108,7 +108,7 @@ site:
 
     def test_rendered_commands_are_exact(self):
         self.target.write_bytes((self.ref / drift.DEPLOY).read_bytes())
-        self.profile.update(capabilities=["pwa", "rendered"])
+        self.profile.update(capabilities=["rendered"])
         path = self.book / "package.json"
         package = json.loads(path.read_text())
         expected = drift.commands(self.base, self.profile)
@@ -137,7 +137,7 @@ site:
 
     def test_deploy_is_strict_without_external_link_checks(self):
         for capabilities in ([], ["rendered"], ["execution"]):
-            command = drift.commands(self.base, {"capabilities": ["pwa", *capabilities]})
+            command = drift.commands(self.base, {"capabilities": capabilities})
             self.assertEqual(command["deploy"], command["check"].replace(" --check-links", ""))
 
     def test_required_site_tools(self):

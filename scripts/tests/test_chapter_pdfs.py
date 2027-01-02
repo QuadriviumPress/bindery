@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-module = runpy.run_path(str(Path(__file__).resolve().parents[2] / "config/myst/shared/chapter_pdfs.py"))
+module = runpy.run_path(str(Path(__file__).resolve().parents[2] / "packages/myst-tools/chapter_pdfs.py"))
 ranges = module["ranges"]
 
 

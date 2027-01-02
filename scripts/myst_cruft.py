@@ -3,6 +3,8 @@ import argparse
 import collections
 import csv
 import hashlib
+from lib.myst_media import assets, styles, START, END, REVIEW_START, REVIEW_END
+from lib.myst_infrastructure import derive, render, DEPENDABOT, WORKFLOWS
 import json
 import os
 from pathlib import Path
@@ -75,8 +77,12 @@ def scan(repo, revision):
             text = unquote(data.decode(errors="replace"))
             for token in re.findall(r"(?<![\w.@+-])[\w.@+-]+(?:\(\d+\))?\.[a-zA-Z0-9]{1,10}\b", text):
                 mentions[token].add(path)
-            for media_id in re.findall(r"\{(?:animation|audio)\}[ \t]+([\w-]+)\s*$", text, re.M):
-                mentions[media_id + ".svg"].add(path)
+            if path.endswith(".py"):
+                for name in re.findall(r"""\bsave\(fig,\s*['"]([\w-]+)['"]""", text):
+                    mentions[name + ".svg"].add(path)
+            for ids in re.findall(r"\{(?:animation|audio)\}[ \t]+([\w, \t-]+)$", text, re.M):
+                for media_id in ids.split(","):
+                    mentions[media_id.strip() + ".svg"].add(path)
         rows.append(dict(book=repo.name, revision=revision, path=path, mode=mode,
                          object=oid, bytes=len(data),
                          sha256=hashlib.sha256(data).hexdigest() if kind == "blob" else ""))
@@ -136,6 +142,29 @@ def classify(row):
     return "KEEP", "configuration or other retained input"
 
 
+def managed_hashes(root):
+    """Only suppress exact matches to current Bindery sources."""
+    base = json.loads((CONFIG / "baseline.json").read_text())
+    profiles = json.loads((CONFIG / "profiles.json").read_text())
+    template = base["template"]
+    profiles[template] = {"capabilities": []}
+    result = {}
+    for name, profile in profiles.items():
+        derive(profile)
+        for path, source in assets(profile).items():
+            result[name, path] = hashlib.sha256(source.read_bytes()).hexdigest()
+        for path in [DEPENDABOT, *WORKFLOWS]:
+            text = (root / template / path).read_text()
+            if hashlib.sha256(text.encode()).hexdigest() == base["files"][path]["sha256"]:
+                result[name, path] = hashlib.sha256(render(path, text, profile).encode()).hexdigest()
+        css = (HOME / "packages/myst-tools/reading.css").read_text().rstrip()
+        if profile.get("media"):
+            css += f"\n\n{START}\n{END}"
+        css += f"\n\n{REVIEW_START}\n{REVIEW_END}\n"
+        result[name, "css/custom.css"] = hashlib.sha256(styles(profile, css).encode()).hexdigest()
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, nargs="?", help="Directory for detailed reports")
@@ -156,10 +185,13 @@ def main():
         count = len({item["book"] for item in group})
         for row in group:
             row.update(copies=len(group), books=count)
+    managed = managed_hashes(args.root)
     for row in rows:
         if not row["sha256"]:
             row.update(copies=1, books=1)
         row["action"], row["reason"] = classify(row)
+        if row["sha256"] == managed.get((row["book"], row["path"])):
+            row.update(action="KEEP", reason="matches Bindery-managed source")
     print(f"{len(rows)} entries in {len(books())} repositories, {sum(r['bytes'] for r in rows):,} bytes")
     for action, count in sorted(collections.Counter(r['action'] for r in rows).items()):
         print(f"{action:10} {count:6}")

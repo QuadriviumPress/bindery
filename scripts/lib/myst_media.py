@@ -9,7 +9,7 @@ END = "/* End Bindery media styles */"
 def assets(profile):
     shared = ROOT.parents[1] / "config/myst/shared"
     caps = profile.get("capabilities", [])
-    modules = ["chapter_pdfs.py"] if profile.get("chapterPdfs") else []
+    modules = []
     if "notation" in caps:
         modules.append("notation-engine.mjs")
     if profile.get("quizGenerator"):
@@ -26,6 +26,8 @@ def assets(profile):
                            "pdf_layout.py", "pdf_blocks.py", "pdf_text.py", "pdf_figures.py"],
         }[source])
     paths = {"scripts/" + name: shared / name for name in modules}
+    if profile.get("chapterPdfs"):
+        paths["scripts/chapter_pdfs.py"] = ROOT.parent / "myst-tools/chapter_pdfs.py"
     if profile.get("chapterValidation"):
         directory = shared / "chapter-validation"
         for source in sorted(directory.rglob("*.js")):

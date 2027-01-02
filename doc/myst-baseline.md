@@ -94,7 +94,7 @@ Every MyST book has a root `AGENTS.md` with these headings:
 
 - **Standard** — links here and to the presentation skill
 - **Commands** — `start`, `build`, `verify`, `check`, plus extra scripts
-- **Intentional differences** — extra package.json keys, extra scripts, layout, verifier, missing PWA
+- **Intentional differences** — extra package.json keys, extra scripts, layout, verifier
 - **Presentation gap** — how exercises and callouts are marked up today
 
 ## Presentation

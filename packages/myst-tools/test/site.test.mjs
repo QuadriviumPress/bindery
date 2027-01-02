@@ -37,7 +37,7 @@ test('site checks use published URLs and preserve excluded pages', t => {
   check();
   put('_build/html/myst.search.json', { records: [...records, { url: '/book/solutions/' }] });
   check(/Unexpected search visibility: solutions/);
-  put('scripts/site-check.json', { maxBytes: 1 });
+  put('scripts/site-check.json', { maxWebBytes: 1 });
   check(/exceed 1 bytes/);
 });
 

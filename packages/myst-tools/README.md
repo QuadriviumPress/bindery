@@ -43,3 +43,22 @@ and checks download links. Use `--typst --prepare-print` to warm templates
 before computing a cache key. The optional local script injection runs
 after HTML generation. The copy-exports module copies only print paths
 declared in myst.yml and requires all outputs for deployment.
+
+## Offline reading
+
+Every site build installs a scoped worker and indexes the local web edition.
+Open **Offline reading** in the book sidebar over HTTPS or localhost. In browsers
+with service workers, Cache Storage and Web Locks, the dialog shows the uncompressed
+size and available storage when the browser provides an estimate. Select
+**Download book** and keep the tab open until the save finishes. Installing the
+app and saving the book are independent actions.
+
+Open the dialog online to check for changes. **Update download** stages a second
+copy before switching editions, so leave room for both. **Remove download**
+clears the saved edition. Ordinary visited-page caching continues. Browsers
+may evict site storage. External embeds, online computation and separate
+PDF, DOCX and EPUB downloads are outside the offline edition.
+
+For a local test, run the site's normal build with its Pages base path, save
+the book, disconnect and open an unvisited chapter directly. Verify that a
+failed update preserves it and that removing one book leaves other books intact.

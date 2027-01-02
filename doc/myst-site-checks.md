@@ -35,7 +35,7 @@ templates omitted by the theme are skipped. Required paths must be listed,
 present and nonempty. The checker counts each deployed path once. PDF, DOCX and EPUB files
 in the manifest or under the published `exports/` directory count toward
 `maxExportBytes`. Other manifest files count toward `maxWebBytes`.
-The optional `maxBytes` still limits the sum. Theme bundles outside the
+Theme bundles outside the
 manifest are excluded. A budget measures published files, not page traffic.
 
 For new books, measure a clean build with representative exports. The initial

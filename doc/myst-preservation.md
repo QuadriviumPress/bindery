@@ -21,8 +21,8 @@ dynamic imports, print exports and published pages before retiring an asset.
 The inventory never deletes files.
 
 The `print_for` column links a JPEG to a referenced AVIF in the same
-directory. Single audio and animation directives can select an SVG by ID.
-Check explicit placeholders and multi-clip figures separately. Preserve
+directory. Audio lists, animation IDs and literal Python figure names can select SVGs.
+Check explicit placeholders separately. Exact matches to managed files are retained. Preserve
 editable notation and figure sources, including files that only the
 original edition's conversion tools read.
 
