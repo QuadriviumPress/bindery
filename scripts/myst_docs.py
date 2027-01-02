@@ -29,12 +29,14 @@ def render():
             "",
             "## Book capabilities",
             "",
+            "Every book includes offline reading. The table lists additional features.",
+            "",
             "| Repository | Features |",
             "|---|---|",
         ]
     )
     for name, profile in targets(base, profiles).items():
-        lines.append(f"| {name} | {', '.join(profile['capabilities'])} |")
+        lines.append(f"| {name} | {', '.join(profile['capabilities']) or '—'} |")
     return "\n".join(lines) + "\n"
 
 

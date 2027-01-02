@@ -56,27 +56,29 @@ Figure suites can also use individual Python scripts under scripts/figures.
 
 ## Book capabilities
 
+Every book includes offline reading. The table lists additional features.
+
 | Repository | Features |
 |---|---|
-| opiniatedMystmdBookTemplate | pwa |
-| atomicPhysicsForEveryone | pwa, pdf, docx |
-| beginningStatistics | pwa, rendered, pdf, docx |
-| dynamicsTextbook | pwa, pdf, docx |
-| energyAndHumanAmbitions | pwa, pdf, docx |
-| generalChemistry | pwa, rendered, pdf, docx |
-| generalOrganicBiologicalChemistry | pwa, rendered, pdf, docx |
-| introductoryChemistry | pwa, pdf, docx |
-| modernClassicalMechanics | pwa, pdf, docx, execution |
-| modernPhysics | pwa, animations, h5p, pdf, docx, figures |
-| modernPhysicsLab | pwa, figures, pdf, docx |
-| musicTheory | pwa, audio, pdf, docx |
-| opticsTextbook | pwa, pdf, docx |
-| physicsOfMusic | pwa, audio, notation, animations, h5p, pdf, docx, figures |
-| physicsOfWaves | pwa, pdf, docx |
-| principlesOfMechanics | pwa, pdf, docx |
-| quantumComputingForTheQuantumCurious | pwa, pdf, docx |
-| quantumMechanics | pwa, animations, h5p, pdf, docx, figures |
-| thermodynamics | pwa, pdf, docx |
-| understandingMusicTheory | pwa, notation, pdf, docx |
-| universityPhysicsIClassicalMechanics | pwa, pdf, docx |
-| variationalPrinciples | pwa, pdf, docx |
+| opiniatedMystmdBookTemplate | — |
+| atomicPhysicsForEveryone | pdf, docx |
+| beginningStatistics | rendered, pdf, docx |
+| dynamicsTextbook | pdf, docx |
+| energyAndHumanAmbitions | pdf, docx |
+| generalChemistry | rendered, pdf, docx |
+| generalOrganicBiologicalChemistry | rendered, pdf, docx |
+| introductoryChemistry | pdf, docx |
+| modernClassicalMechanics | pdf, docx, execution |
+| modernPhysics | animations, h5p, pdf, docx, figures |
+| modernPhysicsLab | figures, pdf, docx |
+| musicTheory | audio, pdf, docx |
+| opticsTextbook | pdf, docx |
+| physicsOfMusic | audio, notation, animations, h5p, pdf, docx, figures |
+| physicsOfWaves | pdf, docx |
+| principlesOfMechanics | pdf, docx |
+| quantumComputingForTheQuantumCurious | pdf, docx |
+| quantumMechanics | animations, h5p, pdf, docx, figures |
+| thermodynamics | pdf, docx |
+| understandingMusicTheory | notation, pdf, docx |
+| universityPhysicsIClassicalMechanics | pdf, docx |
+| variationalPrinciples | pdf, docx |

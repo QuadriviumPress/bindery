@@ -113,6 +113,11 @@ def classify(row):
         return "ARCHIVE", "historical record, check open findings and links"
     if p.startswith(("source/", "tex/", "schmidt-jones-sources/", "scripts/audio/sources/")):
         return "KEEP", "source or conversion evidence"
+    if p.startswith("assets/graphics/"):
+        if p.lower().endswith((".ai", ".ly", ".sib", ".mxl", ".musicxml", ".pages")) or ".pages/" in p.lower():
+            return "KEEP", "editable artwork, notation or Pages document"
+        if p.startswith("assets/graphics/form/XML/") and p.endswith(".xml"):
+            return "KEEP", "MusicXML notation source"
     if p.startswith(("doc/", "docs/")) or "AUDIT" in p or p == "QA-REPORT.md":
         return "REVIEW", "check publication, currency and unique guidance"
     if Path(p).name == "ATTRIBUTIONS.md":

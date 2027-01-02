@@ -22,8 +22,9 @@ The inventory never deletes files.
 
 The `print_for` column links a JPEG to a referenced AVIF in the same
 directory. Audio lists, animation IDs and literal Python figure names can select SVGs.
-Check explicit placeholders separately. Exact matches to managed files are retained. Preserve
-editable notation and figure sources, including files that only the
+Check explicit placeholders separately. Exact matches to managed files are retained.
+Editable notation, artwork and Pages bundles under `assets/graphics/` are source material. Standalone rendered images remain reviewable.
+Preserve figure sources, including files that only the
 original edition's conversion tools read.
 
 The weekly compliance job runs the fleet audit. In addition to tracked build

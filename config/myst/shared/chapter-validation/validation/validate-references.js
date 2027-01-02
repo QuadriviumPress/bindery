@@ -38,27 +38,8 @@ const { ReportGenerator, MarkdownReportBuilder } = require('../report-utils');
 function runMystValidation(html) {
   console.log("Running MyST validation...");
 
-  const results = {
-    buildOutput: '',
-    buildErrors: '',
-    checkOutput: '',
-    checkErrors: '',
-    returnCodes: []
-  };
-
-  // Standard HTML build
-  let result = html ?? runMystCommand(['npx', 'myst', 'build', '--html']);
-  results.buildOutput = result.stdout;
-  results.buildErrors = result.stderr;
-  results.returnCodes.push(result.returnCode);
-
-  // Link checking
-  result = runMystCommand(['npx', 'myst', 'build', '--check-links']);
-  results.checkOutput = result.stdout;
-  results.checkErrors = result.stderr;
-  results.returnCodes.push(result.returnCode);
-
-  return results;
+  const result = html ?? runMystCommand(['npx', 'myst', 'build', '--html', '--check-links']);
+  return { buildOutput: result.stdout, buildErrors: result.stderr, returnCode: result.returnCode };
 }
 
 /**
@@ -78,9 +59,7 @@ function parseMystOutput(validationResults) {
 
   const allOutput =
     validationResults.buildOutput + "\n" +
-    validationResults.buildErrors + "\n" +
-    validationResults.checkOutput + "\n" +
-    validationResults.checkErrors;
+    validationResults.buildErrors;
 
   const lines = allOutput.split('\n');
 
@@ -408,8 +387,8 @@ function main(html) {
   // Run MyST validation
   if (!options.manualOnly) {
     const results = runMystValidation(html);
-    if (results.returnCodes.some(code => code !== 0)) {
-      console.error(results.buildErrors, results.checkErrors);
+    if (results.returnCode !== 0) {
+      console.error(results.buildErrors);
       return 1;
     }
     mystIssues = parseMystOutput(results);

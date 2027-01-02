@@ -103,8 +103,6 @@ def audit(book, base, profile, reference):
             errors.append(f"{path} {field} expected {expected!r}, found {actual!r}")
 
     pkg = load(book / "package.json")
-    if profile.get("chapterPdfs") and pkg.get("devDependencies", {}).get(PACKAGE) == "2.15.1":
-        profile = dict(profile, legacyChapters=True)
     scripts = pkg["scripts"]
     lock = load(book / "package-lock.json")["packages"]
     if "toolsVersion" in base:

@@ -16,6 +16,11 @@ const fs = require('fs');
 const path = require('path');
 
 describe('validate-references', () => {
+  test('reuses combined HTML and link diagnostics including failure status', () => {
+    const result = runMystValidation({ stdout: 'html', stderr: 'links', returnCode: 1 });
+    assert.deepEqual(result, { buildOutput: 'html', buildErrors: 'links', returnCode: 1 });
+  });
+
   describe('parseMystOutput', () => {
     test('should be a function', () => {
       assert.equal(typeof parseMystOutput, 'function');
@@ -24,9 +29,7 @@ describe('validate-references', () => {
     test('should parse validation output into categorized issues', () => {
       const mockValidationResults = {
         buildOutput: '⚠️ WARNING: Image not found: test.png\n❌ ERROR: Syntax error in file.md',
-        buildErrors: '',
-        checkOutput: '⚠️ WARNING: External link check failed: http://example.com',
-        checkErrors: ''
+        buildErrors: '⚠️ WARNING: External link check failed: http://example.com'
       };
 
       const issues = parseMystOutput(mockValidationResults);
@@ -44,9 +47,7 @@ describe('validate-references', () => {
     test('should categorize image warnings correctly', () => {
       const mockValidationResults = {
         buildOutput: '⚠️ WARNING: Image not found: test.png',
-        buildErrors: '',
-        checkOutput: '',
-        checkErrors: ''
+        buildErrors: ''
       };
 
       const issues = parseMystOutput(mockValidationResults);
@@ -56,9 +57,7 @@ describe('validate-references', () => {
     test('should categorize syntax errors correctly', () => {
       const mockValidationResults = {
         buildOutput: '❌ ERROR: Syntax error in file.md',
-        buildErrors: '',
-        checkOutput: '',
-        checkErrors: ''
+        buildErrors: ''
       };
 
       const issues = parseMystOutput(mockValidationResults);

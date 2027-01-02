@@ -12,8 +12,6 @@ def commands(base, profile):
         result["build"] += " --copy-exports"
     if profile.get("chapterPdfs"):
         result["build:chapters"] = "python3 node_modules/@quadriviumpress/myst-tools/chapter_pdfs.py"
-        if profile.get("legacyChapters"):
-            result["build:chapters"] = "python3 scripts/chapter_pdfs.py"
         result["deploy"] = "npm run build:chapters -- --if-available && " + result["deploy"]
     if profile.get("printBackend") == "xelatex":
         result["deploy"] = "npm run build:pdf && myst clean --site --html --yes && " + result["deploy"]
