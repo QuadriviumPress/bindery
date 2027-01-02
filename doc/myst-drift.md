@@ -70,7 +70,7 @@ additions in the book’s sources page.
 The inventory counts individual Quick review questions separately from
 chapter practice. The [presentation guide](../skills/quadrivium-myst-presentation/SKILL.md)
 shows the dropdown markup. Bindery sync maintains the marked block from
-[review.css](../packages/myst-media/styles/review.css) in each participating
+[review.css](../config/myst/shared/review.css) in each participating
 book, including books without media plugins.
 
 After building a book, run the keyboard and narrow-screen check in Bindery.

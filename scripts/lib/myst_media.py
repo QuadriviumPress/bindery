@@ -72,7 +72,7 @@ def styles(profile, text):
         if (text.count(REVIEW_START) != 1 or text.count(REVIEW_END) != 1
                 or text.index(REVIEW_START) > text.index(REVIEW_END)):
             raise ValueError("Expected one Bindery quick review block")
-        review = (ROOT / "styles/review.css").read_text().rstrip()
+        review = (ROOT.parents[1] / "config/myst/shared/review.css").read_text().rstrip()
         text = text.partition(REVIEW_START)[0] + review + text.partition(REVIEW_END)[2]
     if not profile.get("media"):
         return text

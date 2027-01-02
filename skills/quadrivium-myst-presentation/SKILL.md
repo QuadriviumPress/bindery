@@ -128,7 +128,7 @@ Yes. Its velocity then remains constant in an inertial frame. Motion in a straig
 ```
 ````
 
-Use Bindery’s `packages/myst-media/styles/review.css` block after the managed
+Use Bindery’s `config/myst/shared/review.css` block after the managed
 reading styles. Keep the book’s print exclusions and preserve this section
 in any importer that rewrites the starting page.
 
