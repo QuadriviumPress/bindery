@@ -1,7 +1,7 @@
 # MyST functional audit, 2 January 2027
 
 This review covers 21 books and the template using MyST 1.15.0 and myst-tools
-2.16.0. The file cleanup is complete. The functional changes below are recommendations.
+2.16.0. The follow-up changes are summarized below.
 
 ## File cleanup
 
@@ -32,6 +32,36 @@ all block records and all 294 regenerated images matched between runs. The
 current renderer's front matter differs from the historical files. It emitted
 a page 2 SVG instead of the historical page 1 JPEG. The archived files are
 recoverable from Git. No chapter was regenerated in the working tree.
+
+## Implementation and verification
+
+The follow-up release of myst-tools 2.17.0 uses the optimizer's existing
+static-book decision for offline indexing. It preserves online resources,
+notebook runtimes and unknown themes. In a saved Thermodynamics edition,
+Chromium opened a deep link offline, rendered math, navigated with Arrow
+Right and found results for “entropy” without requesting Thebe.
+
+The offline test also exposed a separate problem in the nested H5P player.
+Its blank child frame could not retrieve the cached styles and scripts.
+With myst-media 1.4.1, the player mounts in the existing book iframe.
+A saved Modern Physics chapter displayed its animation and graded a quiz
+answer offline. External simulations still require their remote hosts.
+
+Optics now shares one strict HTML build between both validators and finishes
+the same output with offline setup and site checks. The tests cover failure
+of each stage. The unused Optics bindings, notation import, PDF cut helper and
+unused ink scan were removed. Before and after extraction produced identical
+document JSON across 481 Energy and Human Ambitions pages and 338
+Thermodynamics pages. Both notation checks passed.
+
+The six repeated function groups remain tracked. Paragraph and table methods
+use book-specific emitters, bibliography flushing captures surrounding state,
+font classification uses local font sets, and the chapter entry points call
+different conversion routines. The small URL formatting helper is separable,
+but a new shared conversion module for it alone would add another managed
+file to both books. Revisit it when more text helpers can move together.
+
+The findings below describe the pre-release baseline.
 
 ## Highest priority
 
